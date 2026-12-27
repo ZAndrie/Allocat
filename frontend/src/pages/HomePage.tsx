@@ -16,7 +16,7 @@ import {
   deleteTransaction,
   logExpense,
   transferBetweenBuckets,
-  type PocketPaceState,
+  type AllocatState,
 } from '../db';
 import { AppIcon } from '../components/Icon';
 import { SafeToSpendGauge } from '../components/SafeToSpendGauge';
@@ -25,7 +25,7 @@ import { IncomeSheet } from '../components/IncomeSheet';
 import { useToast } from '../components/ToastContext';
 
 interface HomePageProps {
-  state: PocketPaceState;
+  state: AllocatState;
 }
 
 export function HomePage({ state }: HomePageProps) {

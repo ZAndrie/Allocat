@@ -11,8 +11,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
       manifest: {
-        name: 'PocketPace — Student Money & Safe-to-Spend Tracker',
-        short_name: 'PocketPace',
+        name: 'Allocat — Student Money & Safe-to-Spend Tracker',
+        short_name: 'Allocat',
         description:
           'Offline-first daily cashflow companion built for college student allowances, auto-splits, and group pots.',
         theme_color: '#0D9488',

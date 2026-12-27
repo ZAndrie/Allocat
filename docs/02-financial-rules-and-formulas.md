@@ -1,6 +1,6 @@
 # 02 — Financial Rules, Formulas & Feature Constraints
 
-This document defines the **audited, canonical business logic** for PocketPace. It incorporates all mathematical fixes and edge-case safeguards resolved during the initial concept review.
+This document defines the **audited, canonical business logic** for Allocat. It incorporates all mathematical fixes and edge-case safeguards resolved during the initial concept review.
 
 ---
 
@@ -36,7 +36,7 @@ This document defines the **audited, canonical business logic** for PocketPace. 
 ## 3. Canonical Financial Formulas (Audited & Fixed)
 
 ### Formula 1: Two-Stage Daily Safe-to-Spend
-> **Why two stages?** Computing $S_{daily}$ directly from live $C_{liquid}$ after every expense shrinks the daily ceiling mid-day and misreports remaining cash for today. PocketPace therefore separates **Start-of-Day Ceiling** from **Live Remaining Today**.
+> **Why two stages?** Computing $S_{daily}$ directly from live $C_{liquid}$ after every expense shrinks the daily ceiling mid-day and misreports remaining cash for today. Allocat therefore separates **Start-of-Day Ceiling** from **Live Remaining Today**.
 
 #### Stage 1A — Effective Spendable Pool ($P_{spendable}$)
 $$P_{spendable} = C_{liquid} - B_{locked} - P_{shared} - O_{fixed}$$

@@ -10,13 +10,13 @@ import {
   deleteTransaction,
   getReceiptDataUrl,
   updateTransactionMeta,
-  type PocketPaceState,
+  type AllocatState,
 } from '../db';
 import { AppIcon } from '../components/Icon';
 import { useToast } from '../components/ToastContext';
 
 interface LedgerPageProps {
-  state: PocketPaceState;
+  state: AllocatState;
 }
 
 type FilterTab = 'ALL' | 'PERSONAL' | 'SHARED' | 'INCOME' | 'TRANSFERS';

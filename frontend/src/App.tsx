@@ -9,7 +9,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { formatPHP } from './core';
-import { usePocketPaceState } from './db';
+import { useAllocatState } from './db';
 import { ToastProvider } from './components/ToastContext';
 import { OnboardingPage } from './pages/OnboardingPage';
 import { HomePage } from './pages/HomePage';
@@ -28,7 +28,7 @@ const NAV_ITEMS = [
 ];
 
 function AppShell() {
-  const state = usePocketPaceState();
+  const state = useAllocatState();
   const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
 
   if (state.isLoading) {
@@ -38,7 +38,7 @@ function AppShell() {
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-600 text-2xl font-extrabold text-white animate-pulse shadow-sm">
             ₱
           </div>
-          <p className="text-sm font-semibold text-slate-500">Loading PocketPace...</p>
+          <p className="text-sm font-semibold text-slate-500">Loading Allocat...</p>
         </div>
       </div>
     );
@@ -59,7 +59,7 @@ function AppShell() {
           </div>
           <div className="min-w-0">
             <div className="text-base font-extrabold tracking-tight text-slate-900">
-              PocketPace
+              Allocat
             </div>
             <div className="text-[11px] font-medium text-slate-500 truncate">
               Student Cashflow Web App
@@ -146,7 +146,7 @@ function AppShell() {
           <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-600 text-sm font-extrabold text-white">
             ₱
           </div>
-          <span className="text-base font-extrabold text-slate-900">PocketPace</span>
+          <span className="text-base font-extrabold text-slate-900">Allocat</span>
         </div>
         <NavLink
           to="/settings"

@@ -32,12 +32,12 @@ import {
   markFixedObligationPaid,
   recordDebtRepayment,
   toggleSplitRule,
-  type PocketPaceState,
+  type AllocatState,
 } from '../db';
 import { useToast } from '../components/ToastContext';
 
 interface PlanPageProps {
-  state: PocketPaceState;
+  state: AllocatState;
 }
 
 export function PlanPage({ state }: PlanPageProps) {
@@ -407,7 +407,7 @@ export function PlanPage({ state }: PlanPageProps) {
             {unpaidObligations.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-4 text-xs text-slate-500">
                 No upcoming unpaid bills. Add boarding house rent, utilities, or org fees due
-                before your next allowance so PocketPace reserves them automatically.
+                before your next allowance so Allocat reserves them automatically.
               </div>
             ) : (
               <div className="space-y-2">

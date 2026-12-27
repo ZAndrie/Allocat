@@ -1,6 +1,6 @@
-# PocketPace — Production & Architecture Reference Docs
+# Allocat — Production & Architecture Reference Docs
 
-This directory is the **single source of truth** for PocketPace's engineering rules, financial logic, database design, hardware constraints, and production deployment path. Keep these documents updated whenever schemas, formulas, or deployment targets change.
+This directory is the **single source of truth** for Allocat's engineering rules, financial logic, database design, hardware constraints, and production deployment path. Keep these documents updated whenever schemas, formulas, or deployment targets change.
 
 ---
 
@@ -24,4 +24,4 @@ This directory is the **single source of truth** for PocketPace's engineering ru
 5. **Zero Co-Mingling**: `SHARED_POT` balances and transactions are **strictly excluded** from personal Daily Safe-to-Spend, personal burn-rate charts, and personal Net Savings Rate.
 6. **Portable Core Engine**: All financial formulas, split execution, and validation schemas live in `frontend/src/core/` with **zero React, DOM, or browser API imports**, so they can be reused directly in future Android builds.
 7. **PostgreSQL-Safe Laravel Migrations**: Local dev uses SQLite, production uses **Neon PostgreSQL**. Never use SQLite-only SQL, native DB `ENUM` types, or case-sensitive `LIKE` assumptions.
-8. **Hardware Discipline**: Keep this project outside OneDrive (`D:\Projects\PocketPace`), avoid Docker Desktop and Android Studio on the dev PC, and run only one dev server at a time when RAM is tight.
+8. **Hardware Discipline**: Keep this project outside OneDrive (`D:\Projects\Allocat`), avoid Docker Desktop and Android Studio on the dev PC, and run only one dev server at a time when RAM is tight.

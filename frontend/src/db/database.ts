@@ -22,7 +22,7 @@ export interface ReceiptBlobRecord {
   created_at: string;
 }
 
-export class PocketPaceDB extends Dexie {
+export class AllocatDB extends Dexie {
   userProfile!: EntityTable<UserProfile, 'id'>;
   accounts!: EntityTable<Account, 'id'>;
   buckets!: EntityTable<Bucket, 'id'>;
@@ -39,7 +39,7 @@ export class PocketPaceDB extends Dexie {
   receiptBlobs!: EntityTable<ReceiptBlobRecord, 'id'>;
 
   constructor() {
-    super('PocketPaceDB');
+    super('AllocatDB');
 
     this.version(1).stores({
       userProfile: 'id, updated_at',
@@ -64,4 +64,4 @@ export class PocketPaceDB extends Dexie {
   }
 }
 
-export const db = new PocketPaceDB();
+export const db = new AllocatDB();

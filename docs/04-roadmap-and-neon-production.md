@@ -74,7 +74,7 @@ DB_SSLMODE=require
 ## 4. Production Launch Checklist (When Ready for Stage 4+)
 
 - [ ] **HTTPS everywhere**: Required for Android PWA installation (`vite-plugin-pwa` Service Worker) and secure Sanctum Bearer tokens.
-- [ ] **Strict CORS (`config/cors.php`)**: Whitelist only your production frontend origin (e.g., `https://pocketpace.vercel.app`) — never `*` with credentials.
+- [ ] **Strict CORS (`config/cors.php`)**: Whitelist only your production frontend origin (e.g., `https://allocat.vercel.app`) — never `*` with credentials.
 - [ ] **Run migrations against Neon Direct URL**: `DB_URL="<direct-url>" php artisan migrate --force`.
 - [ ] **Receipt storage**: Configure Laravel `FILESYSTEM_DISK=s3` pointed at Cloudflare R2 (or S3) so receipt uploads persist across stateless deploys.
 - [ ] **Rate limiting**: Apply Laravel throttle middleware on `/api/v1/auth/*` and `/api/v1/sync/*`.

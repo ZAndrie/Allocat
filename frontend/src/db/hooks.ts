@@ -29,7 +29,7 @@ import {
 } from '../core';
 import { db } from './database';
 
-export interface PocketPaceState {
+export interface AllocatState {
   isLoading: boolean;
   profile: UserProfile | null;
   accounts: Account[];
@@ -54,7 +54,7 @@ export interface PocketPaceState {
   personalBucket: Bucket | null;
 }
 
-export function usePocketPaceState(): PocketPaceState {
+export function useAllocatState(): AllocatState {
   const todayDateKey = toLocalDateKey();
 
   const raw = useLiveQuery(async () => {

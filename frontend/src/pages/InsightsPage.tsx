@@ -10,12 +10,12 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { formatPHP } from '../core';
-import type { PocketPaceState } from '../db';
+import type { AllocatState } from '../db';
 import { AppIcon } from '../components/Icon';
 import { BurnRateChart } from '../components/BurnRateChart';
 
 interface InsightsPageProps {
-  state: PocketPaceState;
+  state: AllocatState;
 }
 
 export function InsightsPage({ state }: InsightsPageProps) {
@@ -46,7 +46,7 @@ export function InsightsPage({ state }: InsightsPageProps) {
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>PocketPace — Semester Financial Health Digest</title>
+  <title>Allocat — Semester Financial Health Digest</title>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; color: #0f172a; margin: 28px; }
     .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 18px; }
@@ -59,7 +59,7 @@ export function InsightsPage({ state }: InsightsPageProps) {
 <body>
   <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0d9488;padding-bottom:12px;">
     <div>
-      <div style="font-size:11px;font-weight:800;color:#0d9488;text-transform:uppercase;">PocketPace · ${semesterDigest.periodLabel}</div>
+      <div style="font-size:11px;font-weight:800;color:#0d9488;text-transform:uppercase;">Allocat · ${semesterDigest.periodLabel}</div>
       <h1 style="margin:4px 0 0;font-size:22px;">${profile.display_name}’s Financial Health Digest</h1>
     </div>
     <button class="no-print" onclick="window.print()" style="background:#0d9488;color:#fff;border:none;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;">Save / Print PDF</button>

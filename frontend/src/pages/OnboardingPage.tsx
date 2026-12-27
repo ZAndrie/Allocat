@@ -95,7 +95,7 @@ export function OnboardingPage() {
                 ₱
               </div>
               <div>
-                <h1 className="text-xl font-extrabold tracking-tight">PocketPace</h1>
+                <h1 className="text-xl font-extrabold tracking-tight">Allocat</h1>
                 <p className="text-xs text-teal-200/80">
                   Student Money, Expenses & Savings Web App
                 </p>
@@ -210,7 +210,7 @@ export function OnboardingPage() {
                     Your Allowance Rhythm
                   </h3>
                   <p className="mt-1 text-sm text-slate-500">
-                    Tell PocketPace when your next allowance arrives so it can compute today’s
+                    Tell Allocat when your next allowance arrives so it can compute today’s
                     safe spending cap.
                   </p>
                 </div>
@@ -288,7 +288,7 @@ export function OnboardingPage() {
                     Starting Balances
                   </h3>
                   <p className="mt-1 text-sm text-slate-500">
-                    PocketPace separates physical custody (Cash, GCash, Maya) from savings
+                    Allocat separates physical custody (Cash, GCash, Maya) from savings
                     buckets so balances never double-count.
                   </p>
                 </div>
@@ -471,7 +471,7 @@ export function OnboardingPage() {
                 className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-6 py-3 text-sm font-bold text-white shadow-xs hover:bg-teal-700 transition cursor-pointer disabled:opacity-50"
               >
                 <Check className="h-4 w-4" />
-                {busy ? 'Setting up...' : 'Launch PocketPace'}
+                {busy ? 'Setting up...' : 'Launch Allocat'}
               </button>
             )}
           </div>

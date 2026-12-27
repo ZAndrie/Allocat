@@ -27,14 +27,14 @@ import {
   deleteTransaction,
   transferBetweenAccounts,
   transferBetweenBuckets,
-  type PocketPaceState,
+  type AllocatState,
 } from '../db';
 import { AppIcon } from '../components/Icon';
 import { SharedPotDetailSheet } from '../components/SharedPotDetailSheet';
 import { useToast } from '../components/ToastContext';
 
 interface WalletsPageProps {
-  state: PocketPaceState;
+  state: AllocatState;
 }
 
 export function WalletsPage({ state }: WalletsPageProps) {

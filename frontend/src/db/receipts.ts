@@ -177,7 +177,7 @@ export async function openPrintableSharedPotReport(input: {
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>PocketPace — ${escapeHtml(input.pot.name)} Ledger</title>
+  <title>Allocat — ${escapeHtml(input.pot.name)} Ledger</title>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; color: #0f172a; margin: 28px; line-height: 1.45; }
     .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 18px 0; }
@@ -190,7 +190,7 @@ export async function openPrintableSharedPotReport(input: {
 <body>
   <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #7c3aed;padding-bottom:12px;">
     <div>
-      <div style="font-size:11px;font-weight:800;color:#7c3aed;letter-spacing:0.06em;text-transform:uppercase;">PocketPace · Isolated Group Pot Ledger</div>
+      <div style="font-size:11px;font-weight:800;color:#7c3aed;letter-spacing:0.06em;text-transform:uppercase;">Allocat · Isolated Group Pot Ledger</div>
       <h1 style="margin:4px 0 2px;font-size:22px;">${escapeHtml(input.pot.name)}</h1>
       <div style="font-size:12px;color:#64748b;">Custodian: ${escapeHtml(input.custodianName)} · Generated ${toLocalDateKey()}</div>
     </div>

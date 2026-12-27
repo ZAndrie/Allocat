@@ -30,13 +30,13 @@ import {
   resetAllLocalData,
   seedFullDemoData,
   updateUserProfile,
-  type PocketPaceState,
+  type AllocatState,
 } from '../db';
 import { AppIcon, PICKABLE_ICONS } from '../components/Icon';
 import { useToast } from '../components/ToastContext';
 
 interface SettingsPageProps {
-  state: PocketPaceState;
+  state: AllocatState;
 }
 
 function triggerDownload(content: string, filename: string, mime: string) {
@@ -127,7 +127,7 @@ export function SettingsPage({ state }: SettingsPageProps) {
     const json = await exportBackupJson();
     triggerDownload(
       json,
-      `pocketpace-backup-${state.todayDateKey}.json`,
+      `allocat-backup-${state.todayDateKey}.json`,
       'application/json'
     );
     showToast({ message: 'JSON backup downloaded', tone: 'success' });
@@ -135,7 +135,7 @@ export function SettingsPage({ state }: SettingsPageProps) {
 
   const handleExportCsv = async () => {
     const csv = await exportTransactionsCsv();
-    triggerDownload(csv, `pocketpace-ledger-${state.todayDateKey}.csv`, 'text/csv');
+    triggerDownload(csv, `allocat-ledger-${state.todayDateKey}.csv`, 'text/csv');
     showToast({ message: 'CSV ledger exported', tone: 'success' });
   };
 
@@ -156,7 +156,7 @@ export function SettingsPage({ state }: SettingsPageProps) {
   const handleReset = async () => {
     if (
       window.confirm(
-        'Clear all local PocketPace data on this browser? Export a JSON backup first if you want to keep it.'
+        'Clear all local Allocat data on this browser? Export a JSON backup first if you want to keep it.'
       )
     ) {
       await resetAllLocalData();
