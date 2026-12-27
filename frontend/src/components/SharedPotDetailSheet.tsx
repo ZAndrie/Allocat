@@ -198,8 +198,8 @@ export function SharedPotDetailSheet({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/55 backdrop-blur-[2px]">
-      <div className="w-full max-w-[440px] max-h-[92dvh] overflow-y-auto rounded-t-3xl bg-white p-5 pb-7 shadow-2xl space-y-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-[2px] p-4">
+      <div className="w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl ring-1 ring-slate-200 space-y-4">
         {/* Header */}
         <div className="flex items-start justify-between gap-2">
           <div>

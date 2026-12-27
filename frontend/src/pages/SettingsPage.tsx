@@ -165,23 +165,28 @@ export function SettingsPage({ state }: SettingsPageProps) {
   };
 
   return (
-    <div className="space-y-5 pb-6">
-      <header className="flex items-center gap-2.5 pt-1">
+    <div className="space-y-6 pb-6">
+      <header className="flex items-center gap-3">
         <button
           type="button"
           onClick={() => navigate(-1)}
           aria-label="Go back"
-          className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+          className="md:hidden flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
         >
           <ArrowLeft className="h-4 w-4" />
         </button>
         <div>
-          <h1 className="text-xl font-extrabold text-slate-900">Settings & Backup</h1>
-          <p className="text-xs text-slate-500">
-            Allowance cycle, 1-tap chips, and offline data tools
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+            Settings & Backup
+          </h1>
+          <p className="text-sm text-slate-500">
+            Allowance cycle, quick-log presets, campus categories, and local backup tools
           </p>
         </div>
       </header>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+      <div className="space-y-6">
 
       {/* Allowance & Safe-to-Spend Settings */}
       <form
@@ -276,12 +281,95 @@ export function SettingsPage({ state }: SettingsPageProps) {
 
         <button
           type="submit"
-          className="w-full rounded-xl bg-teal-600 py-2.5 text-xs font-bold text-white hover:bg-teal-700"
+          className="w-full rounded-xl bg-teal-600 py-2.5 text-xs font-bold text-white hover:bg-teal-700 cursor-pointer"
         >
           Save Engine Settings
         </button>
       </form>
 
+      {/* Local Backup & Future Sync Status */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3 shadow-2xs">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+            Offline Data & Cloud Sync Status
+          </h2>
+          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
+            <CloudOff className="h-3 w-3" />
+            {state.pendingSyncCount} local changes
+          </span>
+        </div>
+
+        <p className="text-xs text-slate-500">
+          Your data is stored locally in IndexedDB and queued for future Laravel + Neon cloud
+          sync. Export a JSON backup anytime to transfer devices safely.
+        </p>
+
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={handleExportJson}
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-teal-50 py-2.5 text-xs font-bold text-teal-800 hover:bg-teal-100 cursor-pointer"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Backup JSON
+          </button>
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-200 cursor-pointer"
+          >
+            <Upload className="h-3.5 w-3.5" />
+            Restore JSON
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="application/json"
+            onChange={handleImportJson}
+            className="hidden"
+          />
+        </div>
+
+        <button
+          type="button"
+          onClick={handleExportCsv}
+          className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+        >
+          <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
+          Export Ledger as CSV
+        </button>
+
+        <button
+          type="button"
+          onClick={async () => {
+            if (
+              window.confirm(
+                'Replace current local data with the 2-week Filipino student demo dataset?'
+              )
+            ) {
+              await resetAllLocalData();
+              await seedFullDemoData();
+              showToast({ message: 'Demo dataset loaded!', tone: 'success' });
+              navigate('/');
+            }
+          }}
+          className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 py-2.5 text-xs font-bold text-indigo-800 hover:bg-indigo-100 cursor-pointer"
+        >
+          <Sparkles className="h-3.5 w-3.5" />
+          Load Full 2-Week Demo Data
+        </button>
+
+        <button
+          type="button"
+          onClick={handleReset}
+          className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/70 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100 cursor-pointer"
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+          Reset All Local Data
+        </button>
+      </section>
+      </div>
+      <div className="space-y-6">
       {/* Quick-Log Chip Manager */}
       <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
         <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -405,93 +493,13 @@ export function SettingsPage({ state }: SettingsPageProps) {
         </div>
         <button
           type="submit"
-          className="w-full rounded-xl border border-slate-300 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50"
+          className="w-full rounded-xl border border-slate-300 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 cursor-pointer"
         >
           Add Category
         </button>
       </form>
-
-      {/* Local Backup & Future Sync Status */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-            Offline Data & Cloud Sync Status
-          </h2>
-          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
-            <CloudOff className="h-3 w-3" />
-            {state.pendingSyncCount} local changes
-          </span>
-        </div>
-
-        <p className="text-[11px] text-slate-500">
-          Your data is stored locally in IndexedDB and queued for future Laravel + Neon cloud
-          sync. Export a JSON backup anytime to transfer devices safely.
-        </p>
-
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={handleExportJson}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-teal-50 py-2.5 text-xs font-bold text-teal-800 hover:bg-teal-100"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Backup JSON
-          </button>
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-200"
-          >
-            <Upload className="h-3.5 w-3.5" />
-            Restore JSON
-          </button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="application/json"
-            onChange={handleImportJson}
-            className="hidden"
-          />
-        </div>
-
-        <button
-          type="button"
-          onClick={handleExportCsv}
-          className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
-        >
-          <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
-          Export Ledger as CSV
-        </button>
-
-        <button
-          type="button"
-          onClick={async () => {
-            if (
-              window.confirm(
-                'Replace current local data with the 2-week Filipino student demo dataset?'
-              )
-            ) {
-              await resetAllLocalData();
-              await seedFullDemoData();
-              showToast({ message: 'Demo dataset loaded!', tone: 'success' });
-              navigate('/');
-            }
-          }}
-          className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 py-2.5 text-xs font-bold text-indigo-800 hover:bg-indigo-100"
-        >
-          <Sparkles className="h-3.5 w-3.5" />
-          Load Full 2-Week Demo Data
-        </button>
-
-        <button
-          type="button"
-          onClick={handleReset}
-          className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/70 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
-        >
-          <RotateCcw className="h-3.5 w-3.5" />
-          Reset All Local Data
-        </button>
-      </section>
+      </div>
+      </div>
     </div>
   );
 }

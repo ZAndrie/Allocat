@@ -245,7 +245,7 @@ export function PlanPage({ state }: PlanPageProps) {
       </header>
 
       {/* Segmented Switcher */}
-      <div className="grid grid-cols-2 rounded-2xl bg-slate-200/70 p-1">
+      <div className="inline-grid grid-cols-2 rounded-xl bg-slate-200/70 p-1 w-full sm:w-auto sm:min-w-[340px]">
         <button
           type="button"
           onClick={() => setSectionTab('SPLITS')}
@@ -271,9 +271,9 @@ export function PlanPage({ state }: PlanPageProps) {
       </div>
 
       {sectionTab === 'SPLITS' ? (
-        <>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Auto-Split Rules Section */}
-          <section className="space-y-2.5">
+          <section className="lg:col-span-7 space-y-3 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
             <div className="flex items-center justify-between">
               <h2 className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
                 <Split className="h-3.5 w-3.5 text-teal-600" />
@@ -388,7 +388,7 @@ export function PlanPage({ state }: PlanPageProps) {
           </section>
 
           {/* Fixed Obligations (O_fixed) Section */}
-          <section className="space-y-2.5">
+          <section className="lg:col-span-5 space-y-3 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
             <div className="flex items-center justify-between">
               <h2 className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
                 <CalendarClock className="h-3.5 w-3.5 text-amber-600" />
@@ -493,7 +493,7 @@ export function PlanPage({ state }: PlanPageProps) {
               </div>
             )}
           </section>
-        </>
+        </div>
       ) : (
         /* Bi-Directional Debt & Borrowing Ledger (Module 2) */
         <section className="space-y-4">
@@ -540,7 +540,7 @@ export function PlanPage({ state }: PlanPageProps) {
               money friends owe you here.
             </div>
           ) : (
-            <div className="space-y-2.5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               {activeDebts.map((debt) => {
                 const isOwedByMe = debt.direction === 'OWED_BY_ME';
                 const paid = debt.principal_cents - debt.remaining_cents;
@@ -664,10 +664,10 @@ export function PlanPage({ state }: PlanPageProps) {
 
       {/* Modals */}
       {modal === 'NEW_RULE' && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
           <form
             onSubmit={handleAddRule}
-            className="w-full max-w-[440px] rounded-t-3xl bg-white p-5 pb-7 space-y-4"
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-4"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900">New Auto-Split Rule</h3>
@@ -750,10 +750,10 @@ export function PlanPage({ state }: PlanPageProps) {
       )}
 
       {modal === 'NEW_OBLIGATION' && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
           <form
             onSubmit={handleAddObligation}
-            className="w-full max-w-[440px] rounded-t-3xl bg-white p-5 pb-7 space-y-4"
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-4"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900">Add Fixed Obligation</h3>
@@ -820,10 +820,10 @@ export function PlanPage({ state }: PlanPageProps) {
       )}
 
       {modal === 'NEW_DEBT' && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
           <form
             onSubmit={handleAddDebt}
-            className="w-full max-w-[440px] rounded-t-3xl bg-white p-5 pb-7 space-y-4"
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-4"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900">Record Debt / Borrowing</h3>
@@ -915,10 +915,10 @@ export function PlanPage({ state }: PlanPageProps) {
       )}
 
       {modal === 'REPAY_DEBT' && activeDebt && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
           <form
             onSubmit={handleRepaySubmit}
-            className="w-full max-w-[440px] rounded-t-3xl bg-white p-5 pb-7 space-y-4"
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-4"
           >
             <div className="flex items-center justify-between">
               <div>

@@ -5,11 +5,10 @@ import {
   ArrowUpRight,
   Flame,
   MoonStar,
+  PiggyBank,
   Plus,
-  Settings,
   Sparkles,
   Trash2,
-  WifiOff,
   Zap,
 } from 'lucide-react';
 import { formatPHP, toLocalDateKey, type QuickLogPreset } from '../core';
@@ -36,9 +35,6 @@ export function HomePage({ state }: HomePageProps) {
   const [incomeOpen, setIncomeOpen] = useState(false);
   const [busyPresetId, setBusyPresetId] = useState<string | null>(null);
   const [sweeping, setSweeping] = useState(false);
-  const [isOnline] = useState(() =>
-    typeof navigator !== 'undefined' ? navigator.onLine : true
-  );
 
   const { profile, safeToSpend, defaultAccount, personalBucket } = state;
 
@@ -59,6 +55,11 @@ export function HomePage({ state }: HomePageProps) {
     [state.transactions, state.todayDateKey]
   );
 
+  const recentTransactions = useMemo(
+    () => (todayTransactions.length > 0 ? todayTransactions : state.transactions.slice(0, 7)),
+    [todayTransactions, state.transactions]
+  );
+
   const sweepTargetBucket = useMemo(() => {
     if (profile?.default_sweep_bucket_id) {
       const match = state.buckets.find((b) => b.id === profile.default_sweep_bucket_id);
@@ -71,7 +72,6 @@ export function HomePage({ state }: HomePageProps) {
     return null;
   }
 
-  // 3-Second One-Tap Quick-Log with instant Undo toast
   const handleQuickLog = async (preset: QuickLogPreset) => {
     if (busyPresetId) return;
     setBusyPresetId(preset.id);
@@ -133,296 +133,311 @@ export function HomePage({ state }: HomePageProps) {
   const isSweepTime = currentHour >= (profile.sweep_prompt_hour ?? 21);
 
   return (
-    <div className="space-y-5 pb-4">
-      {/* Compact Header */}
-      <header className="flex items-center justify-between pt-1">
+    <div className="space-y-6">
+      {/* Page Header + Primary Actions */}
+      <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <p className="text-xs font-medium text-slate-500">
-            Hi, {profile.display_name}
-          </p>
-          <h1 className="text-xl font-extrabold tracking-tight text-slate-900">
-            PocketPace
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+            Welcome back, {profile.display_name}
           </h1>
+          <p className="text-sm text-slate-500">
+            Daily campus cashflow overview · {state.todayDateKey}
+          </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          {!isOnline ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700">
-              <WifiOff className="h-3 w-3" />
-              Offline
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
-              Local-First
-            </span>
-          )}
+        <div className="flex items-center gap-2.5">
           <button
             type="button"
-            aria-label="Settings"
-            onClick={() => navigate('/settings')}
-            className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+            onClick={() => setExpenseOpen(true)}
+            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white shadow-xs hover:bg-slate-800 transition cursor-pointer"
           >
-            <Settings className="h-4 w-4" />
+            <ArrowUpRight className="h-4 w-4 text-rose-400" />
+            Log Expense
+          </button>
+          <button
+            type="button"
+            onClick={() => setIncomeOpen(true)}
+            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-bold text-white shadow-xs hover:bg-teal-700 transition cursor-pointer"
+          >
+            <ArrowDownLeft className="h-4 w-4 text-teal-100" />
+            Log Allowance / Inflow
           </button>
         </div>
       </header>
 
-      {/* Dual Streak & Swept Ribbon (Feature D) */}
-      {state.streaks && (
-        <div className="grid grid-cols-3 gap-2">
-          <div className="rounded-2xl border border-amber-200/80 bg-amber-50/70 px-3 py-2 flex items-center gap-2">
-            <Flame className="h-4 w-4 shrink-0 text-amber-600" />
-            <div className="min-w-0">
-              <div className="text-xs font-extrabold text-amber-950 tabular-nums">
-                {state.streaks.underBudgetStreak}d
+      {/* Top KPI Ribbon */}
+      {state.streaks && state.netSavingsRate && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="rounded-2xl border border-amber-200/80 bg-white p-4 shadow-2xs flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+              <Flame className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="text-lg font-extrabold text-slate-900 tabular-nums">
+                {state.streaks.underBudgetStreak} days
               </div>
-              <div className="truncate text-[10px] font-medium text-amber-800">
-                Under-cap
+              <div className="text-xs font-medium text-slate-500">Under-Budget Streak</div>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-teal-200/80 bg-white p-4 shadow-2xs flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
+              <Sparkles className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="text-lg font-extrabold text-slate-900 tabular-nums">
+                {state.streaks.noSpendStreak} days
+              </div>
+              <div className="text-xs font-medium text-slate-500">No-Spend Streak</div>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-indigo-200/80 bg-white p-4 shadow-2xs flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+              <PiggyBank className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="text-lg font-extrabold text-slate-900 tabular-nums">
+                {state.netSavingsRate.ratePercent}%
+              </div>
+              <div className="text-xs font-medium text-slate-500">
+                30d Savings Rate (20% goal)
               </div>
             </div>
           </div>
-          <div className="rounded-2xl border border-teal-200/80 bg-teal-50/70 px-3 py-2 flex items-center gap-2">
-            <Sparkles className="h-4 w-4 shrink-0 text-teal-600" />
-            <div className="min-w-0">
-              <div className="text-xs font-extrabold text-teal-950 tabular-nums">
-                {state.streaks.noSpendStreak}d
-              </div>
-              <div className="truncate text-[10px] font-medium text-teal-800">
-                No-Spend
-              </div>
+
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+              <MoonStar className="h-5 w-5" />
             </div>
-          </div>
-          <div className="rounded-2xl border border-indigo-200/80 bg-indigo-50/70 px-3 py-2">
-            <div className="text-xs font-extrabold text-indigo-950 tabular-nums truncate">
-              {formatPHP(state.streaks.totalSweptCents, { omitDecimalsIfZero: true })}
-            </div>
-            <div className="truncate text-[10px] font-medium text-indigo-800">
-              Swept total
+            <div>
+              <div className="text-lg font-extrabold text-slate-900 tabular-nums">
+                {formatPHP(state.streaks.totalSweptCents, { omitDecimalsIfZero: true })}
+              </div>
+              <div className="text-xs font-medium text-slate-500">Total Swept Savings</div>
             </div>
           </div>
         </div>
       )}
 
-      {/* Hero Daily Safe-to-Spend Gauge */}
-      <SafeToSpendGauge
-        result={safeToSpend}
-        nextAllowanceDate={profile.next_allowance_date}
-        rolloverMode={profile.rollover_mode}
-        onUpdateAllowanceDate={() => navigate('/settings')}
-      />
+      {/* Main 2-Column Web Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Main Column (7 cols) */}
+        <div className="lg:col-span-7 space-y-6">
+          <SafeToSpendGauge
+            result={safeToSpend}
+            nextAllowanceDate={profile.next_allowance_date}
+            rolloverMode={profile.rollover_mode}
+            onUpdateAllowanceDate={() => navigate('/settings')}
+          />
 
-      {/* Primary Action Pair */}
-      <div className="grid grid-cols-2 gap-2.5">
-        <button
-          type="button"
-          onClick={() => setExpenseOpen(true)}
-          className="flex items-center justify-center gap-2 rounded-2xl bg-slate-900 py-3.5 px-4 text-sm font-bold text-white shadow-sm active:scale-[0.98] transition"
-        >
-          <ArrowUpRight className="h-4 w-4 text-rose-400" />
-          Log Expense
-        </button>
-        <button
-          type="button"
-          onClick={() => setIncomeOpen(true)}
-          className="flex items-center justify-center gap-2 rounded-2xl bg-teal-600 py-3.5 px-4 text-sm font-bold text-white shadow-sm active:scale-[0.98] transition"
-        >
-          <ArrowDownLeft className="h-4 w-4 text-teal-100" />
-          Log Inflow
-        </button>
+          {/* 1-Tap Quick-Log Chips */}
+          <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
+                <Zap className="h-4 w-4 text-amber-500" />
+                1-Click Quick-Log Presets
+              </h2>
+              <button
+                type="button"
+                onClick={() => navigate('/settings')}
+                className="text-xs font-semibold text-teal-700 hover:underline cursor-pointer"
+              >
+                Customize chips
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {state.quickLogPresets.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  disabled={busyPresetId !== null}
+                  onClick={() => handleQuickLog(preset)}
+                  className="group flex flex-col justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-left transition hover:border-teal-400 hover:bg-white hover:shadow-xs active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-50 text-teal-700 group-hover:bg-teal-600 group-hover:text-white transition">
+                      <AppIcon name={preset.icon} className="h-4 w-4" />
+                    </div>
+                    <Plus className="h-4 w-4 text-slate-300 group-hover:text-teal-600" />
+                  </div>
+                  <div>
+                    <div className="truncate text-xs font-bold text-slate-800">
+                      {preset.label}
+                    </div>
+                    <div className="text-sm font-extrabold text-teal-700 tabular-nums">
+                      {formatPHP(preset.amount_cents, { omitDecimalsIfZero: true })}
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* Pocket Sweep Banner */}
+          {sweepTargetBucket && safeToSpend.rolloverSurplusCents > 0 && (
+            <section
+              className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                isSweepTime
+                  ? 'border-indigo-300 bg-indigo-50/90'
+                  : 'border-slate-200 bg-white shadow-xs'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white">
+                  {isSweepTime ? (
+                    <MoonStar className="h-5 w-5" />
+                  ) : (
+                    <Sparkles className="h-5 w-5" />
+                  )}
+                </div>
+                <div>
+                  <div className="text-sm font-bold text-slate-900">
+                    {isSweepTime ? '9:00 PM Pocket Sweep Ready' : 'End-of-Day Pocket Sweep'}
+                  </div>
+                  <p className="text-xs text-slate-600">
+                    Sweep{' '}
+                    <strong className="tabular-nums text-indigo-700">
+                      {formatPHP(safeToSpend.rolloverSurplusCents)}
+                    </strong>{' '}
+                    of today’s unused daily allowance straight into{' '}
+                    <strong>{sweepTargetBucket.name}</strong>?
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={sweeping}
+                onClick={handlePocketSweep}
+                className="shrink-0 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-indigo-700 transition cursor-pointer disabled:opacity-50"
+              >
+                Sweep Now
+              </button>
+            </section>
+          )}
+        </div>
+
+        {/* Right Activity Column (5 cols) */}
+        <div className="lg:col-span-5 space-y-5">
+          <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-sm font-extrabold text-slate-900">
+                  {todayTransactions.length > 0
+                    ? `Today’s Activity (${todayTransactions.length})`
+                    : 'Recent Activity'}
+                </h2>
+                <p className="text-xs text-slate-500">
+                  {todayTransactions.length > 0
+                    ? 'Live updates against today’s daily cap'
+                    : 'No entries logged yet today'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate('/ledger')}
+                className="text-xs font-semibold text-teal-700 hover:underline cursor-pointer"
+              >
+                Full Ledger →
+              </button>
+            </div>
+
+            {recentTransactions.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center">
+                <p className="text-xs font-semibold text-slate-600">
+                  No transactions recorded yet.
+                </p>
+                <p className="mt-1 text-[11px] text-slate-400">
+                  Click a quick-log preset or Log Allowance to begin.
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {recentTransactions.slice(0, 8).map((tx) => {
+                  const cat = tx.category_id ? categoryMap.get(tx.category_id) : null;
+                  const bkt = tx.bucket_id ? bucketMap.get(tx.bucket_id) : null;
+                  const isExpense = tx.transaction_type === 'EXPENSE';
+                  const isIncome = tx.transaction_type === 'INCOME';
+
+                  return (
+                    <div
+                      key={tx.id}
+                      className="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-0"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                            tx.is_shared_pot
+                              ? 'bg-violet-50 text-violet-700'
+                              : isIncome
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : isExpense
+                                  ? 'bg-slate-100 text-slate-700'
+                                  : 'bg-indigo-50 text-indigo-700'
+                          }`}
+                        >
+                          <AppIcon
+                            name={cat?.icon ?? (isIncome ? 'Banknote' : 'Wallet')}
+                            className="h-4 w-4"
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="truncate text-xs font-bold text-slate-800">
+                              {tx.note || cat?.name || tx.transaction_type}
+                            </span>
+                            {tx.is_shared_pot && (
+                              <span className="shrink-0 rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold text-violet-700">
+                                Shared
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[11px] text-slate-400 truncate">
+                            {cat?.name ?? bkt?.name ?? tx.transaction_type} ·{' '}
+                            {toLocalDateKey(tx.occurred_at)}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span
+                          className={`text-xs font-extrabold tabular-nums ${
+                            isIncome
+                              ? 'text-emerald-700'
+                              : isExpense
+                                ? 'text-slate-900'
+                                : 'text-indigo-700'
+                          }`}
+                        >
+                          {isIncome ? '+' : isExpense ? '-' : ''}
+                          {formatPHP(tx.amount_cents)}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label="Delete transaction"
+                          onClick={async () => {
+                            await deleteTransaction(tx.id);
+                            showToast({
+                              message: 'Transaction deleted & balance restored',
+                              tone: 'info',
+                            });
+                          }}
+                          className="rounded-lg p-1 text-slate-300 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        </div>
       </div>
 
-      {/* 1-Tap Quick-Log Chips */}
-      <section>
-        <div className="flex items-center justify-between mb-2">
-          <h2 className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
-            <Zap className="h-3.5 w-3.5 text-amber-500" />
-            1-Tap Quick Log
-          </h2>
-          <button
-            type="button"
-            onClick={() => navigate('/settings')}
-            className="text-xs font-semibold text-teal-700 hover:underline"
-          >
-            Edit chips
-          </button>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2">
-          {state.quickLogPresets.map((preset) => (
-            <button
-              key={preset.id}
-              type="button"
-              disabled={busyPresetId !== null}
-              onClick={() => handleQuickLog(preset)}
-              className="group flex items-center justify-between rounded-2xl border border-slate-200/90 bg-white px-3 py-2.5 text-left shadow-2xs transition hover:border-teal-400 active:scale-[0.97] disabled:opacity-60"
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700 group-hover:bg-teal-600 group-hover:text-white transition">
-                  <AppIcon name={preset.icon} className="h-4 w-4" />
-                </div>
-                <div className="min-w-0">
-                  <div className="truncate text-xs font-bold text-slate-800">
-                    {preset.label}
-                  </div>
-                  <div className="text-xs font-extrabold text-teal-700 tabular-nums">
-                    {formatPHP(preset.amount_cents, { omitDecimalsIfZero: true })}
-                  </div>
-                </div>
-              </div>
-              <Plus className="h-4 w-4 shrink-0 text-slate-300 group-hover:text-teal-600" />
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* Evening / Anytime Pocket Sweep Card */}
-      {sweepTargetBucket && safeToSpend.rolloverSurplusCents > 0 && (
-        <section
-          className={`rounded-2xl border p-3.5 flex items-center justify-between gap-3 ${
-            isSweepTime
-              ? 'border-indigo-300 bg-indigo-50/90'
-              : 'border-slate-200 bg-white'
-          }`}
-        >
-          <div className="flex items-start gap-2.5 min-w-0">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white">
-              {isSweepTime ? (
-                <MoonStar className="h-4 w-4" />
-              ) : (
-                <Sparkles className="h-4 w-4" />
-              )}
-            </div>
-            <div className="min-w-0">
-              <div className="text-xs font-bold text-slate-900">
-                {isSweepTime ? '9 PM Pocket Sweep Ready' : 'Sweep Today’s Surplus'}
-              </div>
-              <p className="text-[11px] text-slate-600">
-                Move{' '}
-                <strong className="tabular-nums text-indigo-700">
-                  {formatPHP(safeToSpend.rolloverSurplusCents)}
-                </strong>{' '}
-                into {sweepTargetBucket.name}?
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            disabled={sweeping}
-            onClick={handlePocketSweep}
-            className="shrink-0 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold text-white shadow-xs hover:bg-indigo-700 active:scale-95 disabled:opacity-50"
-          >
-            Sweep
-          </button>
-        </section>
-      )}
-
-      {/* Today's Activity */}
-      <section>
-        <div className="flex items-center justify-between mb-2">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-            Today’s Activity ({todayTransactions.length})
-          </h2>
-          <button
-            type="button"
-            onClick={() => navigate('/ledger')}
-            className="text-xs font-semibold text-teal-700 hover:underline"
-          >
-            View all
-          </button>
-        </div>
-
-        {todayTransactions.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-200 bg-white/70 px-4 py-6 text-center">
-            <p className="text-xs font-semibold text-slate-600">
-              No transactions logged yet today.
-            </p>
-            <p className="mt-0.5 text-[11px] text-slate-400">
-              Tap a quick-log chip above or log your allowance drop.
-            </p>
-          </div>
-        ) : (
-          <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200/80 bg-white overflow-hidden">
-            {todayTransactions.slice(0, 8).map((tx) => {
-              const cat = tx.category_id ? categoryMap.get(tx.category_id) : null;
-              const bkt = tx.bucket_id ? bucketMap.get(tx.bucket_id) : null;
-              const isExpense = tx.transaction_type === 'EXPENSE';
-              const isIncome = tx.transaction_type === 'INCOME';
-
-              return (
-                <div
-                  key={tx.id}
-                  className="flex items-center justify-between gap-3 px-3.5 py-3"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-                        tx.is_shared_pot
-                          ? 'bg-violet-50 text-violet-700'
-                          : isIncome
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : isExpense
-                              ? 'bg-slate-100 text-slate-700'
-                              : 'bg-indigo-50 text-indigo-700'
-                      }`}
-                    >
-                      <AppIcon
-                        name={cat?.icon ?? (isIncome ? 'Banknote' : 'Wallet')}
-                        className="h-4 w-4"
-                      />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="truncate text-xs font-bold text-slate-800">
-                          {tx.note || cat?.name || tx.transaction_type}
-                        </span>
-                        {tx.is_shared_pot && (
-                          <span className="shrink-0 rounded-md bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold text-violet-700">
-                            Shared
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-[11px] text-slate-400 truncate">
-                        {cat?.name ?? bkt?.name ?? tx.transaction_type}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span
-                      className={`text-xs font-extrabold tabular-nums ${
-                        isIncome
-                          ? 'text-emerald-700'
-                          : isExpense
-                            ? 'text-slate-900'
-                            : 'text-indigo-700'
-                      }`}
-                    >
-                      {isIncome ? '+' : isExpense ? '-' : ''}
-                      {formatPHP(tx.amount_cents)}
-                    </span>
-                    <button
-                      type="button"
-                      aria-label="Delete transaction"
-                      onClick={async () => {
-                        await deleteTransaction(tx.id);
-                        showToast({
-                          message: 'Transaction deleted & balance restored',
-                          tone: 'info',
-                        });
-                      }}
-                      className="rounded-lg p-1 text-slate-300 hover:bg-rose-50 hover:text-rose-600"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* Modals */}
+      {/* Centered Web Modals */}
       <ExpenseSheet
         isOpen={expenseOpen}
         onClose={() => setExpenseOpen(false)}

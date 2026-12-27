@@ -1,5 +1,14 @@
 import { BrowserRouter, NavLink, Navigate, Route, Routes } from 'react-router-dom';
-import { BarChart3, Home, ReceiptText, Split, Wallet } from 'lucide-react';
+import {
+  BarChart3,
+  Home,
+  ReceiptText,
+  Settings,
+  Split,
+  Wallet,
+  WifiOff,
+} from 'lucide-react';
+import { formatPHP } from './core';
 import { usePocketPaceState } from './db';
 import { ToastProvider } from './components/ToastContext';
 import { OnboardingPage } from './pages/OnboardingPage';
@@ -11,24 +20,25 @@ import { LedgerPage } from './pages/LedgerPage';
 import { SettingsPage } from './pages/SettingsPage';
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Home', icon: Home },
-  { to: '/wallets', label: 'Wallets', icon: Wallet },
-  { to: '/plan', label: 'Plan', icon: Split },
-  { to: '/insights', label: 'Insights', icon: BarChart3 },
+  { to: '/', label: 'Dashboard', icon: Home },
+  { to: '/wallets', label: 'Wallets & Pots', icon: Wallet },
+  { to: '/plan', label: 'Plan & Debts', icon: Split },
+  { to: '/insights', label: 'Insights & Radar', icon: BarChart3 },
   { to: '/ledger', label: 'Ledger', icon: ReceiptText },
 ];
 
 function AppShell() {
   const state = usePocketPaceState();
+  const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
 
   if (state.isLoading) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-[#F7F9FB]">
-        <div className="flex flex-col items-center gap-2">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-teal-600 text-xl font-extrabold text-white animate-pulse">
+        <div className="flex flex-col items-center gap-3">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-600 text-2xl font-extrabold text-white animate-pulse shadow-sm">
             ₱
           </div>
-          <p className="text-xs font-semibold text-slate-500">Loading PocketPace...</p>
+          <p className="text-sm font-semibold text-slate-500">Loading PocketPace...</p>
         </div>
       </div>
     );
@@ -39,9 +49,117 @@ function AppShell() {
   }
 
   return (
-    <div className="min-h-dvh bg-slate-100 sm:py-4">
-      <div className="relative mx-auto flex min-h-dvh sm:min-h-[calc(100dvh-2rem)] max-w-[440px] flex-col bg-[#F7F9FB] sm:rounded-3xl sm:border sm:border-slate-200/90 sm:shadow-xl">
-        <main className="flex-1 px-4 pt-4 pb-24">
+    <div className="min-h-dvh bg-[#F7F9FB] text-slate-900 flex flex-col md:flex-row">
+      {/* Desktop Left Sidebar */}
+      <aside className="hidden md:flex md:w-64 lg:w-68 md:shrink-0 md:flex-col md:sticky md:top-0 md:h-dvh border-r border-slate-200/90 bg-white">
+        {/* Brand */}
+        <div className="flex items-center gap-3 px-5 py-5 border-b border-slate-100">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-600 text-lg font-extrabold text-white shadow-xs">
+            ₱
+          </div>
+          <div className="min-w-0">
+            <div className="text-base font-extrabold tracking-tight text-slate-900">
+              PocketPace
+            </div>
+            <div className="text-[11px] font-medium text-slate-500 truncate">
+              Student Cashflow Web App
+            </div>
+          </div>
+        </div>
+
+        {/* Navigation Links */}
+        <nav aria-label="Primary navigation" className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === '/'}
+              className={({ isActive }) =>
+                `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
+                  isActive
+                    ? 'bg-teal-50 text-teal-800 shadow-2xs ring-1 ring-teal-200/70'
+                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                }`
+              }
+            >
+              <Icon className="h-4.5 w-4.5 shrink-0" />
+              <span>{label}</span>
+            </NavLink>
+          ))}
+
+          <div className="pt-4 mt-4 border-t border-slate-100">
+            <NavLink
+              to="/settings"
+              className={({ isActive }) =>
+                `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
+                  isActive
+                    ? 'bg-teal-50 text-teal-800 shadow-2xs ring-1 ring-teal-200/70'
+                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                }`
+              }
+            >
+              <Settings className="h-4.5 w-4.5 shrink-0" />
+              <span>Settings & Backup</span>
+            </NavLink>
+          </div>
+        </nav>
+
+        {/* Sidebar Live Summary Card */}
+        {state.safeToSpend && (
+          <div className="p-4 border-t border-slate-100 space-y-2.5">
+            <div className="rounded-2xl bg-slate-900 p-3.5 text-white">
+              <div className="flex items-center justify-between text-[11px] text-slate-400">
+                <span>Safe to Spend Today</span>
+                <span className="font-semibold text-teal-300">
+                  {state.safeToSpend.daysRemaining}d left
+                </span>
+              </div>
+              <div className="mt-1 text-xl font-extrabold tabular-nums">
+                {formatPHP(state.safeToSpend.remainingTodayCents)}
+              </div>
+              <div className="mt-1 text-[11px] text-slate-400 tabular-nums">
+                Liquid: {formatPHP(state.safeToSpend.liquidCashCents, { omitDecimalsIfZero: true })}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between px-1 text-[11px] text-slate-500">
+              <span className="truncate font-medium">{state.profile.display_name}</span>
+              {!isOnline ? (
+                <span className="inline-flex items-center gap-1 font-semibold text-amber-700">
+                  <WifiOff className="h-3 w-3" />
+                  Offline
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  Local Storage
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+      </aside>
+
+      {/* Mobile Compact Header (< md) */}
+      <header className="md:hidden sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white/95 backdrop-blur px-4 py-3">
+        <div className="flex items-center gap-2">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-600 text-sm font-extrabold text-white">
+            ₱
+          </div>
+          <span className="text-base font-extrabold text-slate-900">PocketPace</span>
+        </div>
+        <NavLink
+          to="/settings"
+          className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 text-slate-600"
+          aria-label="Settings"
+        >
+          <Settings className="h-4 w-4" />
+        </NavLink>
+      </header>
+
+      {/* Main Content Canvas */}
+      <main className="flex-1 min-w-0 pb-24 md:pb-10">
+        <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8 py-5 md:py-7">
           <Routes>
             <Route path="/" element={<HomePage state={state} />} />
             <Route path="/wallets" element={<WalletsPage state={state} />} />
@@ -51,34 +169,32 @@ function AppShell() {
             <Route path="/settings" element={<SettingsPage state={state} />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
-        </main>
+        </div>
+      </main>
 
-        {/* Sticky Bottom Navigation Bar */}
-        <nav
-          aria-label="Primary navigation"
-          className="fixed sm:sticky bottom-0 inset-x-0 z-40 mx-auto max-w-[440px] border-t border-slate-200/90 bg-white/95 backdrop-blur-md px-2 py-2 sm:rounded-b-3xl"
-        >
-          <div className="grid grid-cols-5 gap-1">
-            {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-              <NavLink
-                key={to}
-                to={to}
-                end={to === '/'}
-                className={({ isActive }) =>
-                  `flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-bold transition ${
-                    isActive
-                      ? 'bg-teal-50 text-teal-700'
-                      : 'text-slate-400 hover:text-slate-700'
-                  }`
-                }
-              >
-                <Icon className="h-5 w-5" />
-                <span>{label}</span>
-              </NavLink>
-            ))}
-          </div>
-        </nav>
-      </div>
+      {/* Mobile Fallback Bottom Nav (< md only) */}
+      <nav
+        aria-label="Mobile navigation"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur px-2 py-2"
+      >
+        <div className="grid grid-cols-5 gap-1">
+          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === '/'}
+              className={({ isActive }) =>
+                `flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-bold transition ${
+                  isActive ? 'bg-teal-50 text-teal-700' : 'text-slate-400'
+                }`
+              }
+            >
+              <Icon className="h-5 w-5" />
+              <span className="truncate max-w-full">{label.split(' ')[0]}</span>
+            </NavLink>
+          ))}
+        </div>
+      </nav>
     </div>
   );
 }

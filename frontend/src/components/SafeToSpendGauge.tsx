@@ -16,7 +16,7 @@ export function SafeToSpendGauge({
 }: SafeToSpendGaugeProps) {
   const radius = 84;
   const strokeWidth = 14;
-  const circumference = Math.PI * radius; // Semi-circle arc
+  const circumference = Math.PI * radius;
   const progress = Math.max(0, Math.min(100, result.percentRemaining)) / 100;
   const dashOffset = circumference * (1 - progress);
 
@@ -26,10 +26,7 @@ export function SafeToSpendGauge({
           arc: '#E11D48',
           badgeBg: 'bg-rose-50 text-rose-700 border-rose-200',
           amountText: 'text-rose-600',
-          label:
-            result.status === 'DEFICIT'
-              ? 'Overcommitted'
-              : 'Over today’s cap',
+          label: result.status === 'DEFICIT' ? 'Overcommitted' : 'Over today’s cap',
         }
       : result.status === 'CAUTION'
         ? {
@@ -46,14 +43,14 @@ export function SafeToSpendGauge({
           };
 
   return (
-    <section className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80">
+    <section className="rounded-2xl bg-white p-5 sm:p-6 shadow-xs ring-1 ring-slate-200/80">
       {/* Top status row */}
-      <div className="flex items-center justify-between gap-2 mb-1">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <span
-          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${tone.badgeBg}`}
+          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${tone.badgeBg}`}
         >
           <span
-            className="h-1.5 w-1.5 rounded-full"
+            className="h-2 w-2 rounded-full"
             style={{ backgroundColor: tone.arc }}
           />
           {tone.label}
@@ -61,7 +58,7 @@ export function SafeToSpendGauge({
         <button
           type="button"
           onClick={onUpdateAllowanceDate}
-          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium transition ${
+          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition cursor-pointer ${
             result.isCycleOverdue
               ? 'bg-amber-100 text-amber-900'
               : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
@@ -69,103 +66,114 @@ export function SafeToSpendGauge({
         >
           <CalendarClock className="h-3.5 w-3.5" />
           {result.isCycleOverdue
-            ? 'Cycle due — update'
-            : `${result.daysRemaining}d left · ${formatShortDate(nextAllowanceDate)}`}
+            ? 'Cycle due — update date'
+            : `${result.daysRemaining} days left · Next: ${formatShortDate(nextAllowanceDate)}`}
         </button>
       </div>
 
-      {/* Semi-circular Gauge */}
-      <div className="relative flex flex-col items-center pt-2 pb-1">
-        <svg
-          viewBox="0 0 200 112"
-          className="w-full max-w-[250px] overflow-visible"
-          aria-label="Daily Safe-to-Spend Gauge"
-        >
-          {/* Background track */}
-          <path
-            d="M 16 100 A 84 84 0 0 1 184 100"
-            fill="none"
-            stroke="#E2E8F0"
-            strokeWidth={strokeWidth}
-            strokeLinecap="round"
-          />
-          {/* Live remaining arc */}
-          <path
-            d="M 16 100 A 84 84 0 0 1 184 100"
-            fill="none"
-            stroke={tone.arc}
-            strokeWidth={strokeWidth}
-            strokeLinecap="round"
-            strokeDasharray={circumference}
-            strokeDashoffset={dashOffset}
-            className="transition-all duration-500 ease-out"
-          />
-        </svg>
-
-        <div className="-mt-14 text-center">
-          <div className={`text-3xl font-extrabold tracking-tight tabular-nums ${tone.amountText}`}>
-            {formatPHP(result.remainingTodayCents)}
+      {/* Responsive Split: Semi-circular Gauge + Metrics Breakdown */}
+      <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center">
+        <div className="sm:col-span-6 flex flex-col items-center">
+          <svg
+            viewBox="0 0 200 112"
+            className="w-full max-w-[260px] overflow-visible"
+            aria-label="Daily Safe-to-Spend Gauge"
+          >
+            <path
+              d="M 16 100 A 84 84 0 0 1 184 100"
+              fill="none"
+              stroke="#E2E8F0"
+              strokeWidth={strokeWidth}
+              strokeLinecap="round"
+            />
+            <path
+              d="M 16 100 A 84 84 0 0 1 184 100"
+              fill="none"
+              stroke={tone.arc}
+              strokeWidth={strokeWidth}
+              strokeLinecap="round"
+              strokeDasharray={circumference}
+              strokeDashoffset={dashOffset}
+              className="transition-all duration-500 ease-out"
+            />
+          </svg>
+          <div className="-mt-14 text-center">
+            <div
+              className={`text-3xl lg:text-4xl font-extrabold tracking-tight tabular-nums ${tone.amountText}`}
+            >
+              {formatPHP(result.remainingTodayCents)}
+            </div>
+            <p className="mt-1 text-xs text-slate-500 tabular-nums">
+              of{' '}
+              <span className="font-bold text-slate-700">
+                {formatPHP(result.dailyCeilingCents)}
+              </span>{' '}
+              daily ceiling · {formatPHP(result.spentTodayCents)} spent
+            </p>
           </div>
-          <p className="mt-0.5 text-xs text-slate-500 tabular-nums">
-            of <span className="font-semibold text-slate-700">{formatPHP(result.dailyCeilingCents)}</span> ceiling ·{' '}
-            <span>{formatPHP(result.spentTodayCents)} spent</span>
-          </p>
+        </div>
+
+        {/* Side breakdown tiles */}
+        <div className="sm:col-span-6 grid grid-cols-2 gap-2.5">
+          <div className="rounded-xl bg-slate-50 border border-slate-100 p-3">
+            <div className="text-[11px] font-semibold text-slate-500">Spendable Pool</div>
+            <div className="mt-1 text-base font-extrabold text-slate-900 tabular-nums">
+              {formatPHP(result.spendablePoolCents, { omitDecimalsIfZero: true })}
+            </div>
+          </div>
+          <div className="rounded-xl bg-indigo-50/70 border border-indigo-100 p-3">
+            <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-700">
+              <Lock className="h-3 w-3" />
+              Locked Goals
+            </div>
+            <div className="mt-1 text-base font-extrabold text-indigo-950 tabular-nums">
+              {formatPHP(result.lockedBucketsCents, { omitDecimalsIfZero: true })}
+            </div>
+          </div>
+          <div className="rounded-xl bg-violet-50/70 border border-violet-100 p-3">
+            <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-violet-700">
+              <Users className="h-3 w-3" />
+              Shared Pots
+            </div>
+            <div className="mt-1 text-base font-extrabold text-violet-950 tabular-nums">
+              {formatPHP(result.sharedPotsCents, { omitDecimalsIfZero: true })}
+            </div>
+          </div>
+          <div className="rounded-xl bg-amber-50/70 border border-amber-100 p-3">
+            <div className="text-[11px] font-semibold text-amber-800">Bills Reserved</div>
+            <div className="mt-1 text-base font-extrabold text-amber-950 tabular-nums">
+              {formatPHP(result.fixedObligationsCents, { omitDecimalsIfZero: true })}
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Overcommitted / Overdue alert */}
       {result.status === 'DEFICIT' && (
-        <div className="mt-3 flex items-start gap-2 rounded-2xl bg-rose-50 px-3 py-2 text-xs text-rose-800 border border-rose-200/80">
+        <div className="mt-4 flex items-start gap-2 rounded-xl bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800 border border-rose-200/80">
           <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-rose-600" />
           <span>
             Upcoming obligations and locked buckets exceed liquid cash by{' '}
-            <strong className="tabular-nums">{formatPHP(Math.abs(result.spendablePoolCents))}</strong>.
-            Log an allowance or adjust a reserve.
+            <strong className="tabular-nums">
+              {formatPHP(Math.abs(result.spendablePoolCents))}
+            </strong>
+            . Log an allowance or adjust a reserve.
           </span>
         </div>
       )}
 
-      {/* Breakdown pill grid */}
-      <div className="mt-4 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3.5 text-center">
-        <div className="rounded-xl bg-slate-50 px-2 py-2">
-          <div className="text-[11px] font-medium text-slate-500">Spendable Pool</div>
-          <div className="mt-0.5 text-xs font-bold text-slate-900 tabular-nums">
-            {formatPHP(result.spendablePoolCents, { omitDecimalsIfZero: true })}
-          </div>
-        </div>
-        <div className="rounded-xl bg-indigo-50/70 px-2 py-2">
-          <div className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-700">
-            <Lock className="h-3 w-3" />
-            Locked
-          </div>
-          <div className="mt-0.5 text-xs font-bold text-indigo-900 tabular-nums">
-            {formatPHP(result.lockedBucketsCents, { omitDecimalsIfZero: true })}
-          </div>
-        </div>
-        <div className="rounded-xl bg-violet-50/70 px-2 py-2">
-          <div className="inline-flex items-center gap-1 text-[11px] font-medium text-violet-700">
-            <Users className="h-3 w-3" />
-            Shared Pot
-          </div>
-          <div className="mt-0.5 text-xs font-bold text-violet-900 tabular-nums">
-            {formatPHP(result.sharedPotsCents, { omitDecimalsIfZero: true })}
-          </div>
-        </div>
-      </div>
-
-      {/* Footer note */}
-      <div className="mt-2.5 flex items-center justify-between text-[11px] text-slate-400">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
         <span>
-          Rollover:{' '}
-          <strong className="text-slate-600">
-            {rolloverMode === 'CARRY_TOMORROW' ? 'Carry to tomorrow' : 'Spread across days'}
+          Rollover policy:{' '}
+          <strong className="text-slate-700">
+            {rolloverMode === 'CARRY_TOMORROW'
+              ? 'Carry surplus into tomorrow'
+              : 'Spread evenly across remaining days'}
           </strong>
         </span>
-        {result.fixedObligationsCents > 0 && (
-          <span className="tabular-nums text-amber-700 font-medium">
-            {formatPHP(result.fixedObligationsCents, { omitDecimalsIfZero: true })} bills reserved
-          </span>
-        )}
+        <span className="tabular-nums">
+          Total liquid across wallets:{' '}
+          <strong className="text-slate-800">{formatPHP(result.liquidCashCents)}</strong>
+        </span>
       </div>
     </section>
   );

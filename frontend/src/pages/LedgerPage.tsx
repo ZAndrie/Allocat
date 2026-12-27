@@ -67,17 +67,6 @@ export function LedgerPage({ state }: LedgerPageProps) {
     });
   }, [state.transactions, filter, query, categoryMap, bucketMap]);
 
-  const groupedByDate = useMemo(() => {
-    const groups = new Map<string, Transaction[]>();
-    for (const tx of filtered) {
-      const key = toLocalDateKey(tx.occurred_at);
-      const list = groups.get(key) ?? [];
-      list.push(tx);
-      groups.set(key, list);
-    }
-    return Array.from(groups.entries()).sort((a, b) => b[0].localeCompare(a[0]));
-  }, [filtered]);
-
   const openEdit = async (tx: Transaction) => {
     setEditingTx(tx);
     setEditNote(tx.note ?? '');
@@ -100,7 +89,8 @@ export function LedgerPage({ state }: LedgerPageProps) {
 
     await updateTransactionMeta(editingTx.id, {
       note: editNote.trim() || null,
-      categoryId: editingTx.transaction_type === 'EXPENSE' ? editCatId || null : editingTx.category_id,
+      categoryId:
+        editingTx.transaction_type === 'EXPENSE' ? editCatId || null : editingTx.category_id,
       occurredAt,
     });
     showToast({ message: 'Transaction updated', tone: 'success' });
@@ -108,159 +98,178 @@ export function LedgerPage({ state }: LedgerPageProps) {
   };
 
   return (
-    <div className="space-y-4 pb-4">
-      <header className="pt-1">
-        <h1 className="text-xl font-extrabold text-slate-900">Ledger</h1>
-        <p className="text-xs text-slate-500">
-          {state.transactions.length} recorded entries · tap any item to edit or backdate
-        </p>
+    <div className="space-y-5">
+      <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+            Transaction Ledger
+          </h1>
+          <p className="text-sm text-slate-500">
+            {filtered.length} of {state.transactions.length} entries shown · click any row to
+            inspect, backdate, or edit
+          </p>
+        </div>
       </header>
 
-      {/* Search */}
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-        <input
-          type="search"
-          placeholder="Search notes, categories, buckets..."
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className="w-full rounded-2xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-xs font-medium text-slate-800 focus:border-teal-500 focus:outline-none"
-        />
+      {/* Toolbar: Search + Filter Tabs */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-2xs">
+        <div className="relative flex-1 max-w-md">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <input
+            type="search"
+            placeholder="Search notes, categories, buckets..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-10 pr-4 text-xs font-medium text-slate-800 focus:border-teal-500 focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          {(
+            [
+              { id: 'ALL', label: 'All' },
+              { id: 'PERSONAL', label: 'Personal Expenses' },
+              { id: 'SHARED', label: 'Shared Pots' },
+              { id: 'INCOME', label: 'Inflows' },
+              { id: 'TRANSFERS', label: 'Transfers & Sweeps' },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setFilter(tab.id)}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                filter === tab.id
+                  ? 'bg-slate-900 text-white'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Filter pills */}
-      <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-        {(
-          [
-            { id: 'ALL', label: 'All' },
-            { id: 'PERSONAL', label: 'Personal Expenses' },
-            { id: 'SHARED', label: 'Shared Pots' },
-            { id: 'INCOME', label: 'Inflows' },
-            { id: 'TRANSFERS', label: 'Transfers & Sweeps' },
-          ] as const
-        ).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setFilter(tab.id)}
-            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-              filter === tab.id
-                ? 'bg-slate-900 text-white'
-                : 'bg-white border border-slate-200 text-slate-600'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Grouped Transactions */}
-      {groupedByDate.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
+      {/* Desktop Data Table + Responsive Cards */}
+      {filtered.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
           No matching transactions found.
         </div>
       ) : (
-        <div className="space-y-4">
-          {groupedByDate.map(([dateKey, items]) => (
-            <div key={dateKey} className="space-y-1.5">
-              <div className="flex items-center justify-between px-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  {dateKey === state.todayDateKey ? 'Today' : formatShortDate(dateKey)}
-                </span>
-                <span className="text-[11px] text-slate-400">{items.length} items</span>
-              </div>
-
-              <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200/80 bg-white overflow-hidden">
-                {items.map((tx) => {
+        <div className="rounded-2xl border border-slate-200/90 bg-white shadow-2xs overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <th className="py-3 pl-4 pr-3">Date</th>
+                  <th className="py-3 px-3">Description</th>
+                  <th className="py-3 px-3 hidden sm:table-cell">Category / Type</th>
+                  <th className="py-3 px-3 hidden md:table-cell">Bucket & Wallet</th>
+                  <th className="py-3 px-3 text-right">Amount</th>
+                  <th className="py-3 pl-2 pr-4 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-xs">
+                {filtered.map((tx) => {
                   const cat = tx.category_id ? categoryMap.get(tx.category_id) : null;
                   const bkt = tx.bucket_id ? bucketMap.get(tx.bucket_id) : null;
                   const acc = tx.account_id ? accountMap.get(tx.account_id) : null;
+                  const dateKey = toLocalDateKey(tx.occurred_at);
                   const isIncome = tx.transaction_type === 'INCOME';
                   const isExpense = tx.transaction_type === 'EXPENSE';
 
                   return (
-                    <div
+                    <tr
                       key={tx.id}
-                      className="flex items-center justify-between gap-2.5 px-3.5 py-3"
+                      onClick={() => openEdit(tx)}
+                      className="hover:bg-slate-50/90 transition cursor-pointer"
                     >
-                      <button
-                        type="button"
-                        onClick={() => openEdit(tx)}
-                        className="flex items-center gap-3 min-w-0 flex-1 text-left"
-                      >
-                        <div
-                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-                            tx.is_shared_pot
-                              ? 'bg-violet-50 text-violet-700'
-                              : isIncome
-                                ? 'bg-emerald-50 text-emerald-700'
-                                : isExpense
-                                  ? 'bg-slate-100 text-slate-700'
-                                  : 'bg-indigo-50 text-indigo-700'
-                          }`}
-                        >
-                          <AppIcon
-                            name={cat?.icon ?? (isIncome ? 'Banknote' : 'Wallet')}
-                            className="h-4 w-4"
-                          />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className="truncate text-xs font-bold text-slate-900">
-                              {tx.note || cat?.name || tx.transaction_type}
-                            </span>
-                            {tx.is_shared_pot && (
-                              <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[9px] font-bold text-violet-700">
-                                SHARED
+                      <td className="py-3 pl-4 pr-3 whitespace-nowrap font-semibold text-slate-500">
+                        {dateKey === state.todayDateKey ? 'Today' : formatShortDate(dateKey)}
+                      </td>
+                      <td className="py-3 px-3">
+                        <div className="flex items-center gap-2.5">
+                          <div
+                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                              tx.is_shared_pot
+                                ? 'bg-violet-50 text-violet-700'
+                                : isIncome
+                                  ? 'bg-emerald-50 text-emerald-700'
+                                  : isExpense
+                                    ? 'bg-slate-100 text-slate-700'
+                                    : 'bg-indigo-50 text-indigo-700'
+                            }`}
+                          >
+                            <AppIcon
+                              name={cat?.icon ?? (isIncome ? 'Banknote' : 'Wallet')}
+                              className="h-4 w-4"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-bold text-slate-900 truncate max-w-[220px]">
+                                {tx.note || cat?.name || tx.transaction_type}
                               </span>
-                            )}
-                            {tx.receipt_local_id && (
-                              <ImageIcon className="h-3 w-3 shrink-0 text-violet-500" />
-                            )}
-                          </div>
-                          <div className="truncate text-[11px] text-slate-400">
-                            {[cat?.name, bkt?.name, acc?.name].filter(Boolean).join(' · ')}
+                              {tx.is_shared_pot && (
+                                <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[9px] font-bold text-violet-700">
+                                  SHARED
+                                </span>
+                              )}
+                              {tx.receipt_local_id && (
+                                <ImageIcon className="h-3.5 w-3.5 shrink-0 text-violet-500" />
+                              )}
+                            </div>
+                            <div className="sm:hidden text-[11px] text-slate-400">
+                              {cat?.name ?? tx.transaction_type}
+                            </div>
                           </div>
                         </div>
-                      </button>
-
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <span
-                          className={`text-xs font-extrabold tabular-nums ${
-                            isIncome
-                              ? 'text-emerald-700'
-                              : isExpense
-                                ? 'text-slate-900'
-                                : 'text-indigo-700'
-                          }`}
-                        >
-                          {isIncome ? '+' : isExpense ? '-' : ''}
-                          {formatPHP(tx.amount_cents)}
-                        </span>
+                      </td>
+                      <td className="py-3 px-3 hidden sm:table-cell text-slate-600 font-medium">
+                        {cat?.name ?? tx.inflow_type ?? tx.transaction_type}
+                      </td>
+                      <td className="py-3 px-3 hidden md:table-cell text-slate-500">
+                        {[bkt?.name, acc?.name].filter(Boolean).join(' · ') || '—'}
+                      </td>
+                      <td
+                        className={`py-3 px-3 text-right whitespace-nowrap font-extrabold tabular-nums ${
+                          isIncome
+                            ? 'text-emerald-700'
+                            : isExpense
+                              ? 'text-slate-900'
+                              : 'text-indigo-700'
+                        }`}
+                      >
+                        {isIncome ? '+' : isExpense ? '-' : ''}
+                        {formatPHP(tx.amount_cents)}
+                      </td>
+                      <td className="py-3 pl-2 pr-4 text-right">
                         <button
                           type="button"
-                          onClick={() => openEdit(tx)}
-                          aria-label="Edit"
-                          className="rounded-lg p-1 text-slate-300 hover:bg-slate-100 hover:text-slate-600"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openEdit(tx);
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-slate-500 hover:bg-slate-200/70 hover:text-slate-900"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
-                      </div>
-                    </div>
+                      </td>
+                    </tr>
                   );
                 })}
-              </div>
-            </div>
-          ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
-      {/* Edit / Backdate Modal */}
+      {/* Centered Edit / Backdate Modal */}
       {editingTx && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
           <form
             onSubmit={handleSaveEdit}
-            className="w-full max-w-[440px] rounded-t-3xl bg-white p-5 pb-7 space-y-4"
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-4"
           >
             <div className="flex items-center justify-between">
               <div>
@@ -276,7 +285,7 @@ export function LedgerPage({ state }: LedgerPageProps) {
 
             <div>
               <label className="block text-[11px] font-bold text-slate-500 mb-1">
-                Occurred Date (backdating won’t corrupt today’s ceiling)
+                Occurred Date (backdating preserves today’s ceiling)
               </label>
               <input
                 type="date"
@@ -324,12 +333,12 @@ export function LedgerPage({ state }: LedgerPageProps) {
                 <img
                   src={receiptUrl}
                   alt="Attached receipt"
-                  className="max-h-48 w-full rounded-2xl border border-slate-200 object-contain bg-slate-50"
+                  className="max-h-52 w-full rounded-xl border border-slate-200 object-contain bg-slate-50"
                 />
               </div>
             )}
 
-            <div className="flex gap-2">
+            <div className="flex gap-2 pt-1">
               <button
                 type="button"
                 onClick={async () => {
@@ -337,14 +346,14 @@ export function LedgerPage({ state }: LedgerPageProps) {
                   showToast({ message: 'Deleted & restored balance', tone: 'info' });
                   setEditingTx(null);
                 }}
-                className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-700"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100 cursor-pointer"
               >
                 <Trash2 className="h-4 w-4" />
                 Delete
               </button>
               <button
                 type="submit"
-                className="flex-1 rounded-2xl bg-teal-600 py-3 text-sm font-bold text-white"
+                className="flex-1 rounded-xl bg-teal-600 py-2.5 text-sm font-bold text-white hover:bg-teal-700 cursor-pointer"
               >
                 Save Changes
               </button>

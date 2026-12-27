@@ -206,7 +206,7 @@ export function WalletsPage({ state }: WalletsPageProps) {
       </header>
 
       {/* Segmented Switcher */}
-      <div className="grid grid-cols-2 rounded-2xl bg-slate-200/70 p-1">
+      <div className="inline-grid grid-cols-2 rounded-xl bg-slate-200/70 p-1 w-full sm:w-auto sm:min-w-[340px]">
         <button
           type="button"
           onClick={() => setSectionTab('GOALS')}
@@ -262,7 +262,7 @@ export function WalletsPage({ state }: WalletsPageProps) {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {state.accounts.map((acc) => (
                 <div
                   key={acc.id}
@@ -319,7 +319,7 @@ export function WalletsPage({ state }: WalletsPageProps) {
               </div>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
               {personalAndGoals.map((bkt) => {
                 const isGoal =
                   bkt.bucket_type === 'SAVINGS_GOAL' &&
@@ -475,7 +475,7 @@ export function WalletsPage({ state }: WalletsPageProps) {
               events.
             </div>
           ) : (
-            <div className="space-y-2.5">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
               {sharedPots.map((pot) => {
                 const members = state.sharedPotContributors.filter(
                   (c) => c.bucket_id === pot.id
@@ -540,10 +540,10 @@ export function WalletsPage({ state }: WalletsPageProps) {
 
       {/* Existing Modals */}
       {modal === 'NEW_ACCOUNT' && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
           <form
             onSubmit={handleCreateAccount}
-            className="w-full max-w-[440px] rounded-t-3xl bg-white p-5 pb-7 space-y-4"
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-4"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900">Add Physical Wallet</h3>
@@ -589,10 +589,10 @@ export function WalletsPage({ state }: WalletsPageProps) {
       )}
 
       {modal === 'NEW_BUCKET' && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
           <form
             onSubmit={handleCreateBucket}
-            className="w-full max-w-[440px] max-h-[85dvh] overflow-y-auto rounded-t-3xl bg-white p-5 pb-7 space-y-4"
+            className="w-full max-w-lg max-h-[85dvh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl space-y-4"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900">Create Bucket</h3>
@@ -678,10 +678,10 @@ export function WalletsPage({ state }: WalletsPageProps) {
       )}
 
       {(modal === 'TRANSFER_BUCKET' || modal === 'TRANSFER_ACCOUNT') && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
           <form
             onSubmit={handleTransferSubmit}
-            className="w-full max-w-[440px] rounded-t-3xl bg-white p-5 pb-7 space-y-4"
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-4"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900">
