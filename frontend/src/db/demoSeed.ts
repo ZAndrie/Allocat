@@ -20,11 +20,12 @@ import {
  * Weekly Burn-Rate, 20% Net Savings Rate, Leakage Radar, and Isolated Shared Pot)
  * is immediately testable live on Vercel.
  */
-export async function seedFullDemoData(): Promise<void> {
+export async function seedFullDemoData(targetUserId?: string): Promise<void> {
   const todayKey = toLocalDateKey();
 
-  await completeOnboarding({
-    displayName: 'Alex',
+  const profile = await completeOnboarding({
+    userId: targetUserId,
+    displayName: 'Alex Reyes',
     allowanceCycle: 'WEEKLY',
     nextAllowanceDate: nextCycleDateKey(todayKey, 'WEEKLY'),
     rolloverMode: 'SPREAD_REMAINING',
@@ -38,9 +39,9 @@ export async function seedFullDemoData(): Promise<void> {
   });
 
   const [accounts, buckets, categories] = await Promise.all([
-    db.accounts.toArray(),
-    db.buckets.toArray(),
-    db.categories.toArray(),
+    db.accounts.where('user_id').equals(profile.id).toArray(),
+    db.buckets.where('user_id').equals(profile.id).toArray(),
+    db.categories.where('user_id').equals(profile.id).toArray(),
   ]);
 
   const cash = accounts.find((a) => a.name === 'Cash on Hand') ?? accounts[0];

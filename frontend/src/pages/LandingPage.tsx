@@ -7,15 +7,24 @@ import {
   Gauge,
   LayoutDashboard,
   Lock,
+  LogIn,
+  LogOut,
   Radar,
   ShieldCheck,
   Sparkles,
   Split,
+  UserPlus,
   Users,
   Zap,
 } from 'lucide-react';
 import { formatPHP, pesosToCents } from '../core';
-import { seedFullDemoData, type AllocatState } from '../db';
+import {
+  DEMO_ACCOUNT,
+  loginAsDemoAccount,
+  logoutAccount,
+  type AllocatState,
+} from '../db';
+import { useToast } from '../components/ToastContext';
 
 interface LandingPageProps {
   state: AllocatState;
@@ -23,6 +32,7 @@ interface LandingPageProps {
 
 export function LandingPage({ state }: LandingPageProps) {
   const navigate = useNavigate();
+  const { showToast } = useToast();
   const [demoBusy, setDemoBusy] = useState(false);
 
   // Interactive Safe-to-Spend Mini Simulator (runs pure client math live!)
@@ -31,14 +41,13 @@ export function LandingPage({ state }: LandingPageProps) {
   const [simSavings, setSimSavings] = useState('300');
   const [simSharedPot, setSimSharedPot] = useState('400');
 
-  const isOnboarded = Boolean(state.profile?.onboarding_completed);
+  const isAuthenticated = state.isAuthenticated;
 
   const simResult = useMemo(() => {
     const totalCash = Math.max(0, pesosToCents(simAllowance));
     const days = Math.max(1, parseInt(simDays || '1', 10) || 1);
     const locked = Math.max(0, pesosToCents(simSavings));
     const shared = Math.max(0, pesosToCents(simSharedPot));
-    // Total cash held includes shared pot if held in same wallet, or user enters personal + shared:
     const spendable = Math.max(0, totalCash - locked);
     const dailyCap = Math.floor(spendable / days);
     const savingsRate =
@@ -58,13 +67,20 @@ export function LandingPage({ state }: LandingPageProps) {
   const handleLaunchDemo = async () => {
     setDemoBusy(true);
     try {
-      if (!isOnboarded) {
-        await seedFullDemoData();
-      }
+      await loginAsDemoAccount();
+      showToast({
+        message: 'Signed in as Demo Testing Account',
+        tone: 'success',
+      });
       navigate('/dashboard');
     } finally {
       setDemoBusy(false);
     }
+  };
+
+  const handleSignOut = async () => {
+    await logoutAccount();
+    showToast({ message: 'Signed out', tone: 'info' });
   };
 
   return (
@@ -117,23 +133,46 @@ export function LandingPage({ state }: LandingPageProps) {
             </button>
           </nav>
 
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => navigate('/analytics')}
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
-            >
-              <BarChart3 className="h-4 w-4 text-teal-600" />
-              Analytics
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/dashboard')}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-xs hover:bg-teal-700 transition cursor-pointer"
-            >
-              <LayoutDashboard className="h-4 w-4" />
-              {isOnboarded ? 'Open Dashboard' : 'Get Started'}
-            </button>
+          <div className="flex items-center gap-2">
+            {isAuthenticated ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => navigate('/dashboard')}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-xs hover:bg-teal-700 transition cursor-pointer"
+                >
+                  <LayoutDashboard className="h-4 w-4" />
+                  Open Dashboard
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 transition cursor-pointer"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Sign Out</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => navigate('/login')}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                >
+                  <LogIn className="h-4 w-4 text-teal-600" />
+                  Log In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/register')}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-xs hover:bg-teal-700 transition cursor-pointer"
+                >
+                  <UserPlus className="h-4 w-4" />
+                  Register
+                </button>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -162,47 +201,79 @@ export function LandingPage({ state }: LandingPageProps) {
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={() => navigate('/dashboard')}
-                  className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-6 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-slate-800 transition cursor-pointer"
-                >
-                  {isOnboarded ? 'Go to Dashboard' : 'Setup My Budget'}
-                  <ArrowRight className="h-4 w-4" />
-                </button>
+                {isAuthenticated ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/dashboard')}
+                      className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-6 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-slate-800 transition cursor-pointer"
+                    >
+                      Go to Dashboard
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/analytics')}
+                      className="inline-flex items-center gap-2 rounded-xl border border-teal-300 bg-teal-50 px-5 py-3.5 text-sm font-bold text-teal-900 hover:bg-teal-100 transition cursor-pointer"
+                    >
+                      <BarChart3 className="h-4 w-4 text-teal-600" />
+                      View Analytics
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/register')}
+                      className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-6 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-slate-800 transition cursor-pointer"
+                    >
+                      Create Free Account
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
 
-                <button
-                  type="button"
-                  disabled={demoBusy}
-                  onClick={handleLaunchDemo}
-                  className="inline-flex items-center gap-2 rounded-xl border border-teal-300 bg-teal-50 px-5 py-3.5 text-sm font-bold text-teal-900 hover:bg-teal-100 transition cursor-pointer disabled:opacity-50"
-                >
-                  <Zap className="h-4 w-4 text-teal-600" />
-                  {demoBusy
-                    ? 'Loading Demo...'
-                    : isOnboarded
-                      ? 'Open Active Workspace'
-                      : 'Try Live 2-Week Demo'}
-                </button>
+                    <button
+                      type="button"
+                      disabled={demoBusy}
+                      onClick={handleLaunchDemo}
+                      className="inline-flex items-center gap-2 rounded-xl border border-teal-300 bg-teal-50 px-5 py-3.5 text-sm font-bold text-teal-900 hover:bg-teal-100 transition cursor-pointer disabled:opacity-50"
+                    >
+                      <Zap className="h-4 w-4 text-teal-600" />
+                      {demoBusy ? 'Signing in...' : '1-Click Demo Login'}
+                    </button>
 
-                <button
-                  type="button"
-                  onClick={() => navigate('/analytics')}
-                  className="inline-flex items-center gap-1.5 rounded-xl px-4 py-3.5 text-sm font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 transition cursor-pointer"
-                >
-                  <BarChart3 className="h-4 w-4" />
-                  Analytics Tab
-                </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/login')}
+                      className="inline-flex items-center gap-1.5 rounded-xl px-4 py-3.5 text-sm font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 transition cursor-pointer"
+                    >
+                      <LogIn className="h-4 w-4" />
+                      Sign In
+                    </button>
+                  </>
+                )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs font-medium text-slate-500">
+              {!isAuthenticated && (
+                <div className="inline-flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-600">
+                  <span className="font-bold text-teal-700">Demo Account:</span>
+                  <code className="font-mono font-semibold text-slate-900">
+                    {DEMO_ACCOUNT.email}
+                  </code>
+                  <span className="text-slate-300">/</span>
+                  <code className="font-mono font-semibold text-slate-900">
+                    {DEMO_ACCOUNT.password}
+                  </code>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-xs font-medium text-slate-500">
                 <span className="inline-flex items-center gap-1.5">
                   <CheckCircle2 className="h-4 w-4 text-teal-600" />
                   100% Local-First Offline Storage
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <CheckCircle2 className="h-4 w-4 text-teal-600" />
-                  Zero Account Required to Start
+                  Isolated Per-Account Data
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <CheckCircle2 className="h-4 w-4 text-teal-600" />

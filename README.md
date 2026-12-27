@@ -42,4 +42,13 @@ Read these before making architectural, schema, or production changes:
    - **Framework Preset**: `Vite`
    - **Build Command**: `npm run build`
    - **Output Directory**: `dist`
-3. Deploy — `frontend/vercel.json` handles SPA route rewrites and PWA service-worker cache headers automatically. On Android Chrome, open the Vercel HTTPS URL and tap **Add to Home Screen** to install Allocat offline.
+3. Deploy — `frontend/vercel.json` handles SPA route rewrites and PWA service-worker cache headers automatically.
+
+## Built-In Demo Testing Account
+
+For testing all system features without creating a new account, sign in on `/login` (or click **1-Click Demo Login** on the Homepage) using:
+
+- **Email**: `demo@allocat.ph`
+- **Password**: `demo1234`
+
+You can also register any number of fresh student accounts via `/register`—each account's wallets, goals, debts, and shared pots are strictly isolated per user in IndexedDB.

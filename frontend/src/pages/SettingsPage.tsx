@@ -5,6 +5,7 @@ import {
   CloudOff,
   Download,
   FileSpreadsheet,
+  LogOut,
   Plus,
   RotateCcw,
   Sparkles,
@@ -27,6 +28,7 @@ import {
   exportBackupJson,
   exportTransactionsCsv,
   importBackupJson,
+  logoutAccount,
   resetAllLocalData,
   seedFullDemoData,
   updateUserProfile,
@@ -187,6 +189,36 @@ export function SettingsPage({ state }: SettingsPageProps) {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
       <div className="space-y-6">
+      {/* Signed-in Account Card */}
+      {state.authAccount && (
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-extrabold text-slate-900 truncate">
+                {state.authAccount.display_name}
+              </span>
+              {state.authAccount.is_demo && (
+                <span className="rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-bold uppercase text-teal-800">
+                  Demo Testing Account
+                </span>
+              )}
+            </div>
+            <div className="text-xs text-slate-500 truncate">{state.authAccount.email}</div>
+          </div>
+          <button
+            type="button"
+            onClick={async () => {
+              await logoutAccount();
+              showToast({ message: 'Signed out', tone: 'info' });
+              navigate('/login', { replace: true });
+            }}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 cursor-pointer"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            Sign Out
+          </button>
+        </section>
+      )}
 
       {/* Allowance & Safe-to-Spend Settings */}
       <form
@@ -348,7 +380,7 @@ export function SettingsPage({ state }: SettingsPageProps) {
               )
             ) {
               await resetAllLocalData();
-              await seedFullDemoData();
+              await seedFullDemoData(state.authAccount?.id);
               showToast({ message: 'Demo dataset loaded!', tone: 'success' });
               navigate('/dashboard');
             }

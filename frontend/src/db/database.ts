@@ -22,7 +22,26 @@ export interface ReceiptBlobRecord {
   created_at: string;
 }
 
+export interface AuthAccountRecord {
+  id: string; // UUID — matches UserProfile.id and user_id across all tables
+  email: string; // Lowercased unique email
+  display_name: string;
+  password_hash: string; // Salted SHA-256 hex
+  is_demo: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AuthSessionRecord {
+  key: 'current';
+  user_id: string;
+  email: string;
+  signed_in_at: string;
+}
+
 export class AllocatDB extends Dexie {
+  authAccounts!: EntityTable<AuthAccountRecord, 'id'>;
+  authSession!: EntityTable<AuthSessionRecord, 'key'>;
   userProfile!: EntityTable<UserProfile, 'id'>;
   accounts!: EntityTable<Account, 'id'>;
   buckets!: EntityTable<Bucket, 'id'>;
@@ -60,6 +79,11 @@ export class AllocatDB extends Dexie {
 
     this.version(2).stores({
       receiptBlobs: 'id, created_at',
+    });
+
+    this.version(3).stores({
+      authAccounts: 'id, &email, created_at',
+      authSession: 'key',
     });
   }
 }

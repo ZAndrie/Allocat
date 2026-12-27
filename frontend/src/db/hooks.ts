@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   computeDualStreaks,
@@ -27,10 +27,13 @@ import {
   type UserProfile,
   type WeeklyBurnRateResult,
 } from '../core';
-import { db } from './database';
+import { ensureDemoAccountExists } from './auth';
+import { db, type AuthAccountRecord } from './database';
 
 export interface AllocatState {
   isLoading: boolean;
+  isAuthenticated: boolean;
+  authAccount: AuthAccountRecord | null;
   profile: UserProfile | null;
   accounts: Account[];
   buckets: Bucket[];
@@ -57,9 +60,34 @@ export interface AllocatState {
 export function useAllocatState(): AllocatState {
   const todayDateKey = toLocalDateKey();
 
+  useEffect(() => {
+    void ensureDemoAccountExists();
+  }, []);
+
   const raw = useLiveQuery(async () => {
+    const session = await db.authSession.get('current');
+    if (!session) {
+      return {
+        isAuthenticated: false,
+        authAccount: null as AuthAccountRecord | null,
+        profile: null as UserProfile | null,
+        accounts: [] as Account[],
+        buckets: [] as Bucket[],
+        categories: [] as Category[],
+        transactions: [] as Transaction[],
+        splitRules: [] as SplitRule[],
+        quickLogPresets: [] as QuickLogPreset[],
+        fixedObligations: [] as FixedObligation[],
+        debts: [] as Debt[],
+        sharedPotContributors: [] as SharedPotContributor[],
+        pendingSyncCount: 0,
+      };
+    }
+
+    const uid = session.user_id;
     const [
-      profiles,
+      authAccount,
+      profile,
       accounts,
       buckets,
       categories,
@@ -68,28 +96,41 @@ export function useAllocatState(): AllocatState {
       quickLogPresets,
       fixedObligations,
       debts,
-      sharedPotContributors,
       pendingSyncCount,
     ] = await Promise.all([
-      db.userProfile.toArray(),
-      db.accounts.toArray(),
-      db.buckets.toArray(),
-      db.categories.toArray(),
-      db.transactions.toArray(),
-      db.splitRules.toArray(),
-      db.quickLogPresets.toArray(),
-      db.fixedObligations.toArray(),
-      db.debts.toArray(),
-      db.sharedPotContributors.toArray(),
+      db.authAccounts.get(uid),
+      db.userProfile.get(uid),
+      db.accounts.where('user_id').equals(uid).toArray(),
+      db.buckets.where('user_id').equals(uid).toArray(),
+      db.categories.where('user_id').equals(uid).toArray(),
+      db.transactions.where('user_id').equals(uid).toArray(),
+      db.splitRules.where('user_id').equals(uid).toArray(),
+      db.quickLogPresets.where('user_id').equals(uid).toArray(),
+      db.fixedObligations.where('user_id').equals(uid).toArray(),
+      db.debts.where('user_id').equals(uid).toArray(),
       db.syncOutbox.filter((item) => item.synced_at === null).count(),
     ]);
 
+    const activeBuckets = buckets.filter((b) => !b.deleted_at);
+    const bucketIds = activeBuckets.map((b) => b.id);
+    const sharedPotContributors =
+      bucketIds.length > 0
+        ? (
+            await db.sharedPotContributors
+              .where('bucket_id')
+              .anyOf(bucketIds)
+              .toArray()
+          ).filter((c) => !c.deleted_at)
+        : [];
+
     return {
-      profile: profiles[0] ?? null,
+      isAuthenticated: Boolean(authAccount),
+      authAccount: authAccount ?? null,
+      profile: profile ?? null,
       accounts: accounts
         .filter((a) => !a.deleted_at)
         .sort((a, b) => a.sort_order - b.sort_order),
-      buckets: buckets.filter((b) => !b.deleted_at),
+      buckets: activeBuckets,
       categories: categories
         .filter((c) => !c.deleted_at)
         .sort((a, b) => a.sort_order - b.sort_order),
@@ -108,7 +149,7 @@ export function useAllocatState(): AllocatState {
       debts: debts
         .filter((d) => !d.deleted_at)
         .sort((a, b) => (a.status === b.status ? 0 : a.status === 'ACTIVE' ? -1 : 1)),
-      sharedPotContributors: sharedPotContributors.filter((c) => !c.deleted_at),
+      sharedPotContributors,
       pendingSyncCount,
     };
   }, []);
@@ -195,6 +236,8 @@ export function useAllocatState(): AllocatState {
   if (!raw) {
     return {
       isLoading: true,
+      isAuthenticated: false,
+      authAccount: null,
       profile: null,
       accounts: [],
       buckets: [],

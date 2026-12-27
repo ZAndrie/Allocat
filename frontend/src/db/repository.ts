@@ -62,7 +62,57 @@ async function queueSync(
   });
 }
 
+async function getActiveUserId(): Promise<string | null> {
+  const session = await db.authSession.get('current');
+  return session?.user_id ?? null;
+}
+
+async function getProfileByUid(uid: string | null): Promise<UserProfile | undefined> {
+  if (uid) return db.userProfile.get(uid);
+  return (await db.userProfile.toArray())[0];
+}
+
+export async function clearUserFinancialData(userId: string): Promise<void> {
+  const userBuckets = await db.buckets.where('user_id').equals(userId).toArray();
+  const bucketIds = userBuckets.map((b) => b.id);
+
+  await db.transaction(
+    'rw',
+    [
+      db.userProfile,
+      db.accounts,
+      db.buckets,
+      db.categories,
+      db.transactions,
+      db.splitRules,
+      db.quickLogPresets,
+      db.fixedObligations,
+      db.debts,
+      db.streaks,
+      db.dailySnapshots,
+      db.sharedPotContributors,
+    ],
+    async () => {
+      await db.userProfile.delete(userId);
+      await db.accounts.where('user_id').equals(userId).delete();
+      await db.buckets.where('user_id').equals(userId).delete();
+      await db.categories.where('user_id').equals(userId).delete();
+      await db.transactions.where('user_id').equals(userId).delete();
+      await db.splitRules.where('user_id').equals(userId).delete();
+      await db.quickLogPresets.where('user_id').equals(userId).delete();
+      await db.fixedObligations.where('user_id').equals(userId).delete();
+      await db.debts.where('user_id').equals(userId).delete();
+      await db.streaks.where('user_id').equals(userId).delete();
+      await db.dailySnapshots.where('user_id').equals(userId).delete();
+      if (bucketIds.length > 0) {
+        await db.sharedPotContributors.where('bucket_id').anyOf(bucketIds).delete();
+      }
+    }
+  );
+}
+
 export interface OnboardingParams {
+  userId?: string;
   displayName: string;
   allowanceCycle: AllowanceCycle;
   nextAllowanceDate: string; // YYYY-MM-DD
@@ -78,7 +128,7 @@ export interface OnboardingParams {
 
 export async function completeOnboarding(params: OnboardingParams): Promise<UserProfile> {
   const ts = nowIso();
-  const userId = newId();
+  const userId = params.userId ?? (await getActiveUserId()) ?? newId();
   const todayKey = toLocalDateKey();
 
   const totalStartingCents =
@@ -263,6 +313,8 @@ export async function completeOnboarding(params: OnboardingParams): Promise<User
     updated_at: ts,
   };
 
+  await clearUserFinancialData(userId);
+
   await db.transaction(
     'rw',
     [
@@ -275,13 +327,6 @@ export async function completeOnboarding(params: OnboardingParams): Promise<User
       db.syncOutbox,
     ],
     async () => {
-      await db.userProfile.clear();
-      await db.accounts.clear();
-      await db.buckets.clear();
-      await db.categories.clear();
-      await db.quickLogPresets.clear();
-      await db.splitRules.clear();
-
       await db.userProfile.put(profile);
       await db.accounts.bulkPut(accounts);
       await db.buckets.bulkPut(buckets);
@@ -311,11 +356,12 @@ export async function logExpense(input: {
     throw new Error('Expense amount must be greater than zero.');
   }
 
+  const uid = await getActiveUserId();
   return db.transaction(
     'rw',
     [db.userProfile, db.accounts, db.buckets, db.transactions, db.syncOutbox],
     async () => {
-      const profile = (await db.userProfile.toArray())[0];
+      const profile = await getProfileByUid(uid);
       const account = await db.accounts.get(input.accountId);
       const bucket = await db.buckets.get(input.bucketId);
       if (!profile || !account || !bucket) {
@@ -383,11 +429,12 @@ export async function logMultiEntryExpenses(items: Array<{
     throw new Error('Add at least one item with an amount greater than ₱0.');
   }
 
+  const uid = await getActiveUserId();
   return db.transaction(
     'rw',
     [db.userProfile, db.accounts, db.buckets, db.transactions, db.syncOutbox],
     async () => {
-      const profile = (await db.userProfile.toArray())[0];
+      const profile = await getProfileByUid(uid);
       if (!profile) throw new Error('Profile not found.');
 
       const groupId = validItems.length > 1 ? newId() : null;
@@ -458,6 +505,7 @@ export async function logIncomeWithSplit(input: {
     throw new Error('Income amount must be greater than zero.');
   }
 
+  const uid = await getActiveUserId();
   return db.transaction(
     'rw',
     [
@@ -470,11 +518,13 @@ export async function logIncomeWithSplit(input: {
       db.syncOutbox,
     ],
     async () => {
-      const profile = (await db.userProfile.toArray())[0];
+      const profile = await getProfileByUid(uid);
       const account = await db.accounts.get(input.accountId);
       if (!profile || !account) throw new Error('Account not found.');
 
-      const allBuckets = (await db.buckets.toArray()).filter((b) => !b.deleted_at);
+      const allBuckets = (
+        await db.buckets.where('user_id').equals(profile.id).toArray()
+      ).filter((b) => !b.deleted_at);
       const personalBucket = allBuckets.find(
         (b) => b.bucket_type === 'PERSONAL_SPENDING'
       );
@@ -535,7 +585,9 @@ export async function logIncomeWithSplit(input: {
       }
 
       // Personal inflow path with optional Pay-Yourself-First auto-split
-      const rules = (await db.splitRules.toArray()).filter((r) => !r.deleted_at);
+      const rules = (
+        await db.splitRules.where('user_id').equals(profile.id).toArray()
+      ).filter((r) => !r.deleted_at);
       const splitEval = evaluateSplitRules({
         inflowAmountCents: input.amountCents,
         inflowType: input.inflowType,
@@ -636,15 +688,15 @@ export async function logIncomeWithSplit(input: {
           nextCycleDateKey(todayKey, profile.allowance_cycle);
         const days = Math.max(1, calendarDaysBetween(todayKey, nextDate));
 
-        const refreshedAccounts = (await db.accounts.toArray()).filter(
-          (a) => !a.deleted_at
-        );
-        const refreshedBuckets = (await db.buckets.toArray()).filter(
-          (b) => !b.deleted_at
-        );
-        const obligations = (await db.fixedObligations.toArray()).filter(
-          (o) => !o.deleted_at && !o.is_paid
-        );
+        const refreshedAccounts = (
+          await db.accounts.where('user_id').equals(profile.id).toArray()
+        ).filter((a) => !a.deleted_at);
+        const refreshedBuckets = (
+          await db.buckets.where('user_id').equals(profile.id).toArray()
+        ).filter((b) => !b.deleted_at);
+        const obligations = (
+          await db.fixedObligations.where('user_id').equals(profile.id).toArray()
+        ).filter((o) => !o.deleted_at && !o.is_paid);
 
         const preview = computeSafeToSpend({
           todayDateKey: todayKey,
@@ -818,11 +870,12 @@ export async function transferBetweenBuckets(input: {
     throw new Error('Select two different buckets.');
   }
 
+  const uid = await getActiveUserId();
   return db.transaction(
     'rw',
     [db.userProfile, db.buckets, db.transactions, db.syncOutbox],
     async () => {
-      const profile = (await db.userProfile.toArray())[0];
+      const profile = await getProfileByUid(uid);
       const src = await db.buckets.get(input.fromBucketId);
       const dst = await db.buckets.get(input.toBucketId);
       if (!profile || !src || !dst) throw new Error('Bucket not found.');
@@ -881,11 +934,12 @@ export async function transferBetweenAccounts(input: {
     throw new Error('Select two different accounts.');
   }
 
+  const uid = await getActiveUserId();
   return db.transaction(
     'rw',
     [db.userProfile, db.accounts, db.transactions, db.syncOutbox],
     async () => {
-      const profile = (await db.userProfile.toArray())[0];
+      const profile = await getProfileByUid(uid);
       const src = await db.accounts.get(input.fromAccountId);
       const dst = await db.accounts.get(input.toAccountId);
       if (!profile || !src || !dst) throw new Error('Account not found.');
@@ -936,14 +990,17 @@ export async function createAccount(input: {
   accountType: AccountType;
   initialBalanceCents: number;
 }): Promise<Account> {
+  const uid = await getActiveUserId();
   return db.transaction(
     'rw',
     [db.userProfile, db.accounts, db.buckets, db.syncOutbox],
     async () => {
-      const profile = (await db.userProfile.toArray())[0];
+      const profile = await getProfileByUid(uid);
       if (!profile) throw new Error('Profile not found.');
 
-      const existing = (await db.accounts.toArray()).filter((a) => !a.deleted_at);
+      const existing = (
+        await db.accounts.where('user_id').equals(profile.id).toArray()
+      ).filter((a) => !a.deleted_at);
       const ts = nowIso();
       const account: Account = {
         id: newId(),
@@ -962,9 +1019,9 @@ export async function createAccount(input: {
 
       // Keep ledger invariant: new starting account balance adds to Personal Spending
       if (account.current_balance_cents > 0) {
-        const personal = (await db.buckets.toArray()).find(
-          (b) => !b.deleted_at && b.bucket_type === 'PERSONAL_SPENDING'
-        );
+        const personal = (
+          await db.buckets.where('user_id').equals(profile.id).toArray()
+        ).find((b) => !b.deleted_at && b.bucket_type === 'PERSONAL_SPENDING');
         if (personal) {
           await db.buckets.put({
             ...personal,
@@ -997,7 +1054,7 @@ export async function createBucket(input: {
   icon: string;
   color: string;
 }): Promise<Bucket> {
-  const profile = (await db.userProfile.toArray())[0];
+  const profile = await getProfileByUid(await getActiveUserId());
   if (!profile) throw new Error('Profile not found.');
 
   const ts = nowIso();
@@ -1030,10 +1087,12 @@ export async function createSplitRule(input: {
   destinationBucketId: string;
   linkedDebtId?: string | null;
 }): Promise<SplitRule> {
-  const profile = (await db.userProfile.toArray())[0];
+  const profile = await getProfileByUid(await getActiveUserId());
   if (!profile) throw new Error('Profile not found.');
 
-  const existing = (await db.splitRules.toArray()).filter((r) => !r.deleted_at);
+  const existing = (
+    await db.splitRules.where('user_id').equals(profile.id).toArray()
+  ).filter((r) => !r.deleted_at);
   const ts = nowIso();
   const rule: SplitRule = {
     id: newId(),
@@ -1080,7 +1139,7 @@ export async function createFixedObligation(input: {
   recurrence: ObligationRecurrence;
   categoryId: string | null;
 }): Promise<FixedObligation> {
-  const profile = (await db.userProfile.toArray())[0];
+  const profile = await getProfileByUid(await getActiveUserId());
   if (!profile) throw new Error('Profile not found.');
 
   const ts = nowIso();
@@ -1110,6 +1169,7 @@ export async function markFixedObligationPaid(input: {
   bucketId: string;
   fallbackCategoryId: string;
 }): Promise<void> {
+  const uid = await getActiveUserId();
   await db.transaction(
     'rw',
     [
@@ -1122,7 +1182,7 @@ export async function markFixedObligationPaid(input: {
     ],
     async () => {
       const obligation = await db.fixedObligations.get(input.obligationId);
-      const profile = (await db.userProfile.toArray())[0];
+      const profile = await getProfileByUid(uid);
       const account = await db.accounts.get(input.accountId);
       const bucket = await db.buckets.get(input.bucketId);
 
@@ -1195,10 +1255,12 @@ export async function createQuickLogPreset(input: {
   defaultBucketId: string;
   icon: string;
 }): Promise<QuickLogPreset> {
-  const profile = (await db.userProfile.toArray())[0];
+  const profile = await getProfileByUid(await getActiveUserId());
   if (!profile) throw new Error('Profile not found.');
 
-  const existing = (await db.quickLogPresets.toArray()).filter((p) => !p.deleted_at);
+  const existing = (
+    await db.quickLogPresets.where('user_id').equals(profile.id).toArray()
+  ).filter((p) => !p.deleted_at);
   const ts = nowIso();
   const preset: QuickLogPreset = {
     id: newId(),
@@ -1236,10 +1298,12 @@ export async function createCategory(input: {
   icon: string;
   color: string;
 }): Promise<Category> {
-  const profile = (await db.userProfile.toArray())[0];
+  const profile = await getProfileByUid(await getActiveUserId());
   if (!profile) throw new Error('Profile not found.');
 
-  const existing = (await db.categories.toArray()).filter((c) => !c.deleted_at);
+  const existing = (
+    await db.categories.where('user_id').equals(profile.id).toArray()
+  ).filter((c) => !c.deleted_at);
   const ts = nowIso();
   const cat: Category = {
     id: newId(),
@@ -1276,7 +1340,7 @@ export async function updateUserProfile(
     >
   >
 ): Promise<void> {
-  const profile = (await db.userProfile.toArray())[0];
+  const profile = await getProfileByUid(await getActiveUserId());
   if (!profile) return;
   const updated: UserProfile = {
     ...profile,
@@ -1288,27 +1352,52 @@ export async function updateUserProfile(
 }
 
 export async function exportBackupJson(): Promise<string> {
+  const uid = await getActiveUserId();
+  const profile = await getProfileByUid(uid);
+  const targetUid = profile?.id ?? uid;
+
+  if (!targetUid) {
+    return JSON.stringify({ schemaVersion: 1, exportedAt: nowIso() }, null, 2);
+  }
+
+  const buckets = await db.buckets.where('user_id').equals(targetUid).toArray();
+  const bucketIds = buckets.map((b) => b.id);
+
   const payload = {
     schemaVersion: 1,
     exportedAt: nowIso(),
-    userProfile: await db.userProfile.toArray(),
-    accounts: await db.accounts.toArray(),
-    buckets: await db.buckets.toArray(),
-    categories: await db.categories.toArray(),
-    transactions: await db.transactions.toArray(),
-    splitRules: await db.splitRules.toArray(),
-    quickLogPresets: await db.quickLogPresets.toArray(),
-    fixedObligations: await db.fixedObligations.toArray(),
-    debts: await db.debts.toArray(),
-    streaks: await db.streaks.toArray(),
-    dailySnapshots: await db.dailySnapshots.toArray(),
-    sharedPotContributors: await db.sharedPotContributors.toArray(),
+    userProfile: profile ? [profile] : [],
+    accounts: await db.accounts.where('user_id').equals(targetUid).toArray(),
+    buckets,
+    categories: await db.categories.where('user_id').equals(targetUid).toArray(),
+    transactions: await db.transactions.where('user_id').equals(targetUid).toArray(),
+    splitRules: await db.splitRules.where('user_id').equals(targetUid).toArray(),
+    quickLogPresets: await db.quickLogPresets.where('user_id').equals(targetUid).toArray(),
+    fixedObligations: await db.fixedObligations.where('user_id').equals(targetUid).toArray(),
+    debts: await db.debts.where('user_id').equals(targetUid).toArray(),
+    streaks: await db.streaks.where('user_id').equals(targetUid).toArray(),
+    dailySnapshots: await db.dailySnapshots.where('user_id').equals(targetUid).toArray(),
+    sharedPotContributors:
+      bucketIds.length > 0
+        ? await db.sharedPotContributors.where('bucket_id').anyOf(bucketIds).toArray()
+        : [],
   };
   return JSON.stringify(payload, null, 2);
 }
 
 export async function importBackupJson(rawText: string): Promise<void> {
   const parsed = backupPayloadSchema.parse(JSON.parse(rawText));
+  const uid = await getActiveUserId();
+  if (uid) {
+    await clearUserFinancialData(uid);
+  }
+
+  const remapUser = <T extends Record<string, unknown>>(rows: T[]): T[] =>
+    uid ? rows.map((r) => ({ ...r, user_id: uid })) : rows;
+
+  const remappedProfiles = parsed.userProfile.map((p) =>
+    uid ? { ...p, id: uid } : p
+  );
 
   await db.transaction(
     'rw',
@@ -1327,41 +1416,30 @@ export async function importBackupJson(rawText: string): Promise<void> {
       db.sharedPotContributors,
     ],
     async () => {
-      await db.userProfile.clear();
-      await db.accounts.clear();
-      await db.buckets.clear();
-      await db.categories.clear();
-      await db.transactions.clear();
-      await db.splitRules.clear();
-      await db.quickLogPresets.clear();
-      await db.fixedObligations.clear();
-      await db.debts.clear();
-      await db.streaks.clear();
-      await db.dailySnapshots.clear();
-      await db.sharedPotContributors.clear();
-
-      if (parsed.userProfile.length)
-        await db.userProfile.bulkPut(parsed.userProfile as unknown as UserProfile[]);
+      if (remappedProfiles.length)
+        await db.userProfile.bulkPut(remappedProfiles as unknown as UserProfile[]);
       if (parsed.accounts.length)
-        await db.accounts.bulkPut(parsed.accounts as unknown as Account[]);
+        await db.accounts.bulkPut(remapUser(parsed.accounts) as unknown as Account[]);
       if (parsed.buckets.length)
-        await db.buckets.bulkPut(parsed.buckets as unknown as Bucket[]);
+        await db.buckets.bulkPut(remapUser(parsed.buckets) as unknown as Bucket[]);
       if (parsed.categories.length)
-        await db.categories.bulkPut(parsed.categories as unknown as Category[]);
+        await db.categories.bulkPut(remapUser(parsed.categories) as unknown as Category[]);
       if (parsed.transactions.length)
-        await db.transactions.bulkPut(parsed.transactions as unknown as Transaction[]);
+        await db.transactions.bulkPut(
+          remapUser(parsed.transactions) as unknown as Transaction[]
+        );
       if (parsed.splitRules.length)
-        await db.splitRules.bulkPut(parsed.splitRules as unknown as SplitRule[]);
+        await db.splitRules.bulkPut(remapUser(parsed.splitRules) as unknown as SplitRule[]);
       if (parsed.quickLogPresets.length)
         await db.quickLogPresets.bulkPut(
-          parsed.quickLogPresets as unknown as QuickLogPreset[]
+          remapUser(parsed.quickLogPresets) as unknown as QuickLogPreset[]
         );
       if (parsed.fixedObligations.length)
         await db.fixedObligations.bulkPut(
-          parsed.fixedObligations as unknown as FixedObligation[]
+          remapUser(parsed.fixedObligations) as unknown as FixedObligation[]
         );
       if (parsed.debts.length)
-        await db.debts.bulkPut(parsed.debts as unknown as Debt[]);
+        await db.debts.bulkPut(remapUser(parsed.debts) as unknown as Debt[]);
       if (parsed.sharedPotContributors.length)
         await db.sharedPotContributors.bulkPut(
           parsed.sharedPotContributors as unknown as SharedPotContributor[]
@@ -1384,11 +1462,12 @@ export async function createDebt(input: {
     throw new Error('Debt amount must be greater than zero.');
   }
 
+  const uid = await getActiveUserId();
   return db.transaction(
     'rw',
     [db.userProfile, db.buckets, db.debts, db.syncOutbox],
     async () => {
-      const profile = (await db.userProfile.toArray())[0];
+      const profile = await getProfileByUid(uid);
       if (!profile) throw new Error('Profile not found.');
 
       const ts = nowIso();
@@ -1451,11 +1530,12 @@ export async function recordDebtRepayment(input: {
     throw new Error('Repayment amount must be greater than zero.');
   }
 
+  const uid = await getActiveUserId();
   await db.transaction(
     'rw',
     [db.userProfile, db.accounts, db.buckets, db.debts, db.transactions, db.syncOutbox],
     async () => {
-      const profile = (await db.userProfile.toArray())[0];
+      const profile = await getProfileByUid(uid);
       const debt = await db.debts.get(input.debtId);
       const account = await db.accounts.get(input.accountId);
       const bucket = await db.buckets.get(input.bucketId);
@@ -1570,6 +1650,7 @@ export async function recordContributorPayment(input: {
     throw new Error('Collection amount must be greater than zero.');
   }
 
+  const uid = await getActiveUserId();
   await db.transaction(
     'rw',
     [
@@ -1581,7 +1662,7 @@ export async function recordContributorPayment(input: {
       db.syncOutbox,
     ],
     async () => {
-      const profile = (await db.userProfile.toArray())[0];
+      const profile = await getProfileByUid(uid);
       const contributor = await db.sharedPotContributors.get(input.contributorId);
       const account = await db.accounts.get(input.accountId);
       if (!profile || !contributor || !account) {
@@ -1662,12 +1743,20 @@ export async function deleteSharedPotContributor(contributorId: string): Promise
 }
 
 export async function exportTransactionsCsv(): Promise<string> {
-  const [txs, accounts, buckets, categories] = await Promise.all([
-    db.transactions.toArray(),
-    db.accounts.toArray(),
-    db.buckets.toArray(),
-    db.categories.toArray(),
-  ]);
+  const uid = await getActiveUserId();
+  const [txs, accounts, buckets, categories] = uid
+    ? await Promise.all([
+        db.transactions.where('user_id').equals(uid).toArray(),
+        db.accounts.where('user_id').equals(uid).toArray(),
+        db.buckets.where('user_id').equals(uid).toArray(),
+        db.categories.where('user_id').equals(uid).toArray(),
+      ])
+    : await Promise.all([
+        db.transactions.toArray(),
+        db.accounts.toArray(),
+        db.buckets.toArray(),
+        db.categories.toArray(),
+      ]);
 
   const accMap = new Map(accounts.map((a) => [a.id, a.name]));
   const bktMap = new Map(buckets.map((b) => [b.id, b.name]));
@@ -1710,6 +1799,11 @@ export async function exportTransactionsCsv(): Promise<string> {
 }
 
 export async function resetAllLocalData(): Promise<void> {
-  await db.delete();
-  await db.open();
+  const uid = await getActiveUserId();
+  if (uid) {
+    await clearUserFinancialData(uid);
+  } else {
+    await db.delete();
+    await db.open();
+  }
 }

@@ -29,11 +29,11 @@ const CYCLES: Array<{ value: AllowanceCycle; label: string; sub: string }> = [
   { value: 'IRREGULAR', label: 'Irregular', sub: 'Custom target date' },
 ];
 
-export function OnboardingPage() {
+export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
   const navigate = useNavigate();
   const todayKey = toLocalDateKey();
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [displayName, setDisplayName] = useState('');
+  const [displayName, setDisplayName] = useState(defaultName);
   const [cycle, setCycle] = useState<AllowanceCycle>('WEEKLY');
   const [nextDate, setNextDate] = useState(nextCycleDateKey(todayKey, 'WEEKLY'));
   const [rolloverMode, setRolloverMode] = useState<RolloverMode>('SPREAD_REMAINING');
