@@ -1,0 +1,42 @@
+# Changelog — Allocat GitHub Push & Release Labels
+
+All notable pushes to `main` on [`ZAndrie/PocketPace`](https://github.com/ZAndrie/PocketPace) are tracked below with matching annotated Git tags.
+
+---
+
+## `v0.5.0-customizable` — Universal Audience & Tracker Customizer (2026-12-28)
+- **Commit**: `c3cd5d8`
+- **Summary**: Expanded Allocat from a student-only tool to a dynamic personal finance system for **everyone**.
+- **Highlights**:
+  - 5 starter lifestyle presets (*Everyday Personal*, *Salaried / Professional*, *Freelancer / Irregular*, *Student / Allowance*, *Minimal / Custom*)
+  - Multi-currency support (`PHP ₱`, `USD $`, `EUR €`, `GBP £`, `SGD S$`, `AUD A$`, `JPY ¥`)
+  - Customizable Savings Rate Goal % and Essential Daily Floor
+  - Live on/off toggles for 6 tracker modules (*Quick-Log*, *Streaks*, *Pocket Sweep*, *Shared Pots*, *Debt Ledger*, *Spending Radar*) + full add/delete category customizer
+
+## `v0.4.0-auth-demo` — Login, Registration & Built-In Demo Account (2026-12-28)
+- **Commit**: `bfbddae`
+- **Summary**: Added local authentication, per-user data isolation, and a ready-to-test Demo account.
+- **Highlights**:
+  - Dedicated `/login` and `/register` pages with salted SHA-256 hashing (`AllocatDB v3`)
+  - Built-in Demo Testing Account (`demo@allocat.ph` / `demo1234`) with 1-click Demo sign-in
+  - Strict `user_id` isolation across all Dexie tables so each account owns private wallets, goals, debts, and group pots
+  - Protected workspace routes with `?next=` redirects and Sign Out controls
+
+## `v0.3.0-allocat-web` — Allocat Rebrand, Homepage & Analytics System (2026-12-27)
+- **Commits**: `26d6c66`, `bfca712`
+- **Summary**: Rebranded from PocketPace to **Allocat** and structured the app as a full web system.
+- **Highlights**:
+  - Dedicated Homepage (`/`) with top navbar and interactive Safe-to-Spend & Isolation Simulator
+  - Dedicated Dashboard (`/dashboard`) and Analytics (`/analytics`) routes with `7d / 30d / 4 Months` period filtering
+  - Renamed IndexedDB (`AllocatDB`), package (`allocat-frontend`), PWA manifest, and exports
+
+## `v0.2.0-web-layout` — Desktop-First Responsive Web Redesign (2026-12-27)
+- **Commits**: `c7f5c0b`, `5aaa585`
+- **Summary**: Replaced the narrow phone-sized column with a full-width desktop web dashboard.
+- **Highlights**:
+  - Persistent desktop left sidebar with live Safe-to-Spend summary widget
+  - Multi-column dashboard grids, desktop Ledger data table, and centered web modal dialogs
+
+## `v0.1.0-mvp` — Offline-First Phase 1–3 Foundation & Docs (2026-12-27)
+- **Commits**: `c3d3733`, `f243dc9`, `11f4681`, `7adb3d8`, `69c8cd5`, `6fa7f7f`
+- **Summary**: Initial architecture docs, portable core financial engine (`src/core/` + Vitest), offline Dexie IndexedDB layer, Vercel PWA setup, and all Phase 1–3 features.

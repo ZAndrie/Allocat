@@ -23,6 +23,7 @@ Read these before making architectural, schema, or production changes:
 3. [Financial Rules, Formulas & Feature Constraints](docs/02-financial-rules-and-formulas.md)
 4. [Data Schema, Ledger Invariants & Sync Contract](docs/03-data-schema-and-sync.md)
 5. [Build Roadmap & SQLite-to-Neon Production Guide](docs/04-roadmap-and-neon-production.md)
+6. [Labeled GitHub Push & Release Changelog](CHANGELOG.md)
 
 ## Current Status
 
