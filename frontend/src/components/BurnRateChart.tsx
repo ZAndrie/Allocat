@@ -1,0 +1,238 @@
+import { useState } from 'react';
+import { AlertTriangle, CheckCircle2, Flame } from 'lucide-react';
+import { formatPHP, formatShortDate, type WeeklyBurnRateResult } from '../core';
+
+interface BurnRateChartProps {
+  data: WeeklyBurnRateResult;
+}
+
+export function BurnRateChart({ data }: BurnRateChartProps) {
+  const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
+
+  const width = 340;
+  const height = 156;
+  const padL = 12;
+  const padR = 12;
+  const padT = 16;
+  const padB = 26;
+  const plotW = width - padL - padR;
+  const plotH = height - padT - padB;
+
+  const maxY = Math.max(
+    10000,
+    data.plannedBudgetCents,
+    ...data.points.map((p) => Math.max(p.actualCumulativeCents, p.plannedCumulativeCents))
+  );
+
+  const xFor = (i: number) =>
+    padL + (i / Math.max(1, data.points.length - 1)) * plotW;
+  const yFor = (cents: number) => padT + plotH - (cents / maxY) * plotH;
+
+  const plannedPath = data.points
+    .map((p, i) => `${i === 0 ? 'M' : 'L'} ${xFor(i).toFixed(1)} ${yFor(p.plannedCumulativeCents).toFixed(1)}`)
+    .join(' ');
+
+  const elapsedPoints = data.points.filter((p) => !p.isFuture);
+  const actualPath = elapsedPoints
+    .map((p, i) => `${i === 0 ? 'M' : 'L'} ${xFor(i).toFixed(1)} ${yFor(p.actualCumulativeCents).toFixed(1)}`)
+    .join(' ');
+
+  const areaPath =
+    elapsedPoints.length > 0
+      ? `${actualPath} L ${xFor(elapsedPoints.length - 1).toFixed(1)} ${(padT + plotH).toFixed(1)} L ${xFor(0).toFixed(1)} ${(padT + plotH).toFixed(1)} Z`
+      : '';
+
+  const strokeColor =
+    data.status === 'RED_OVER'
+      ? '#E11D48'
+      : data.status === 'AMBER_WARNING'
+        ? '#D97706'
+        : '#0D9488';
+
+  const fillColor =
+    data.status === 'RED_OVER'
+      ? 'rgba(225, 29, 72, 0.12)'
+      : data.status === 'AMBER_WARNING'
+        ? 'rgba(217, 119, 6, 0.14)'
+        : 'rgba(13, 148, 136, 0.13)';
+
+  const activePoint =
+    selectedIdx !== null
+      ? data.points[selectedIdx]
+      : elapsedPoints[elapsedPoints.length - 1] ?? data.points[0];
+
+  const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+  return (
+    <section className="rounded-3xl border border-slate-200/90 bg-white p-4 shadow-2xs space-y-3">
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <h2 className="text-sm font-extrabold text-slate-900">Weekly Burn-Rate Curve</h2>
+          <p className="text-[11px] text-slate-500">
+            Actual cumulative spend vs. planned weekly cap
+          </p>
+        </div>
+        <span
+          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+            data.status === 'RED_OVER'
+              ? 'bg-rose-50 text-rose-700'
+              : data.status === 'AMBER_WARNING'
+                ? 'bg-amber-50 text-amber-800'
+                : 'bg-teal-50 text-teal-700'
+          }`}
+        >
+          {data.status === 'RED_OVER' ? (
+            <Flame className="h-3 w-3" />
+          ) : data.status === 'AMBER_WARNING' ? (
+            <AlertTriangle className="h-3 w-3" />
+          ) : (
+            <CheckCircle2 className="h-3 w-3" />
+          )}
+          {data.status === 'RED_OVER'
+            ? 'Over cap'
+            : data.status === 'AMBER_WARNING'
+              ? 'Amber pace'
+              : 'On track'}
+        </span>
+      </div>
+
+      {/* Selected Day Readout */}
+      {activePoint && (
+        <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-xs">
+          <span className="font-semibold text-slate-600">
+            {formatShortDate(activePoint.dateKey)}
+            {activePoint.isFuture ? ' (projected cap)' : ` · Day ${activePoint.dayIndex}`}
+          </span>
+          <div className="flex items-center gap-3 tabular-nums">
+            {!activePoint.isFuture && (
+              <span className="font-extrabold" style={{ color: strokeColor }}>
+                Actual: {formatPHP(activePoint.actualCumulativeCents, { omitDecimalsIfZero: true })}
+              </span>
+            )}
+            <span className="font-semibold text-slate-500">
+              Cap: {formatPHP(activePoint.plannedCumulativeCents, { omitDecimalsIfZero: true })}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* SVG Curve */}
+      <svg viewBox={`0 0 ${width} ${height}`} className="w-full overflow-visible">
+        {/* Horizontal guide lines */}
+        {[0, 0.5, 1].map((ratio) => {
+          const y = padT + plotH * (1 - ratio);
+          return (
+            <line
+              key={ratio}
+              x1={padL}
+              y1={y}
+              x2={width - padR}
+              y2={y}
+              stroke="#F1F5F9"
+              strokeWidth="1"
+            />
+          );
+        })}
+
+        {/* Planned ceiling dashed line */}
+        <path
+          d={plannedPath}
+          fill="none"
+          stroke="#94A3B8"
+          strokeWidth="2"
+          strokeDasharray="5 4"
+        />
+
+        {/* Actual cumulative shaded area & curve */}
+        {areaPath && <path d={areaPath} fill={fillColor} />}
+        {actualPath && (
+          <path
+            d={actualPath}
+            fill="none"
+            stroke={strokeColor}
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        )}
+
+        {/* Interactive day points + X labels */}
+        {data.points.map((pt, i) => {
+          const cx = xFor(i);
+          const cy = yFor(
+            pt.isFuture ? pt.plannedCumulativeCents : pt.actualCumulativeCents
+          );
+          const isSelected = activePoint?.dateKey === pt.dateKey;
+
+          return (
+            <g
+              key={pt.dateKey}
+              onClick={() => setSelectedIdx(i)}
+              className="cursor-pointer"
+            >
+              <rect
+                x={cx - 18}
+                y={padT}
+                width={36}
+                height={plotH + 22}
+                fill="transparent"
+              />
+              {!pt.isFuture && (
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={isSelected ? 5 : 3.5}
+                  fill="#FFFFFF"
+                  stroke={strokeColor}
+                  strokeWidth={isSelected ? 3 : 2}
+                />
+              )}
+              <text
+                x={cx}
+                y={height - 6}
+                textAnchor="middle"
+                fontSize="10"
+                fontWeight={isSelected ? '700' : '500'}
+                fill={isSelected ? '#0F172A' : '#94A3B8'}
+              >
+                {dayNames[i] ?? `D${i + 1}`}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+
+      {/* Legend & trajectory banner */}
+      <div className="flex items-center justify-between text-[11px] text-slate-500">
+        <div className="flex items-center gap-3">
+          <span className="inline-flex items-center gap-1">
+            <span
+              className="h-2 w-2 rounded-full"
+              style={{ backgroundColor: strokeColor }}
+            />
+            Actual
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="h-0.5 w-3 border-t-2 border-dashed border-slate-400" />
+            Planned cap
+          </span>
+        </div>
+        <span className="font-semibold tabular-nums">
+          Week cap: {formatPHP(data.plannedBudgetCents, { omitDecimalsIfZero: true })}
+        </span>
+      </div>
+
+      <div
+        className={`rounded-2xl px-3 py-2 text-xs font-medium ${
+          data.status === 'RED_OVER'
+            ? 'bg-rose-50 text-rose-800 border border-rose-200'
+            : data.status === 'AMBER_WARNING'
+              ? 'bg-amber-50 text-amber-900 border border-amber-200'
+              : 'bg-slate-50 text-slate-600'
+        }`}
+      >
+        {data.summaryText}
+      </div>
+    </section>
+  );
+}
