@@ -1,6 +1,6 @@
 # Allocat
 
-**Allocat** is a mobile-first, local-first personal finance Progressive Web App (PWA) engineered specifically for college and university student cashflow workflows—with a future-ready headless **Laravel REST API** (SQLite in local dev → **Neon Serverless PostgreSQL** in production) and a portable core engine ready for Android packaging.
+**Allocat** is a dynamic, customizable, local-first personal finance Web System built for **everyone** (professionals, freelancers, households, students, and shared groups)—with a future-ready headless **Laravel REST API** (SQLite in local dev → **Neon Serverless PostgreSQL** in production) and a portable TypeScript core engine.
 
 ## Project Location & Layout
 

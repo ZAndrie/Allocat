@@ -1,8 +1,11 @@
 # Changelog — Allocat GitHub Push & Release Labels
 
-All notable pushes to `main` on [`ZAndrie/PocketPace`](https://github.com/ZAndrie/PocketPace) are tracked below with matching annotated Git tags.
+All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/Allocat) are tracked below with matching annotated Git tags.
 
 ---
+
+## `v0.5.1-repo-rename` — GitHub Repo Rename & Universal README Sync (2026-12-28)
+- **Summary**: Switched GitHub remote to `ZAndrie/Allocat` and aligned root `README.md` and `CHANGELOG.md` with the universal Allocat brand.
 
 ## `v0.5.0-customizable` — Universal Audience & Tracker Customizer (2026-12-28)
 - **Commit**: `c3cd5d8`
