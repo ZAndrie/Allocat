@@ -1,0 +1,1715 @@
+import {
+  DEFAULT_CAMPUS_CATEGORIES,
+  DEFAULT_QUICK_LOG_PRESETS,
+  backupPayloadSchema,
+  calendarDaysBetween,
+  computeSafeToSpend,
+  evaluateSplitRules,
+  nextCycleDateKey,
+  toLocalDateKey,
+  type Account,
+  type AccountType,
+  type AllowanceCycle,
+  type Bucket,
+  type BucketType,
+  type Category,
+  type CategoryDomain,
+  type ContributorStatus,
+  type Debt,
+  type DebtDirection,
+  type FinancialNature,
+  type FixedObligation,
+  type InflowType,
+  type ObligationRecurrence,
+  type QuickLogPreset,
+  type RolloverMode,
+  type SharedPotContributor,
+  type SplitRule,
+  type SplitType,
+  type Transaction,
+  type UserProfile,
+} from '../core';
+import { db } from './database';
+
+export function newId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
+function nowIso(): string {
+  return new Date().toISOString();
+}
+
+async function queueSync(
+  entityType: string,
+  entityId: string,
+  operation: 'UPSERT' | 'DELETE',
+  payload: unknown
+): Promise<void> {
+  await db.syncOutbox.add({
+    entity_type: entityType,
+    entity_id: entityId,
+    operation,
+    payload_json: JSON.stringify(payload),
+    created_at: nowIso(),
+    synced_at: null,
+  });
+}
+
+export interface OnboardingParams {
+  displayName: string;
+  allowanceCycle: AllowanceCycle;
+  nextAllowanceDate: string; // YYYY-MM-DD
+  rolloverMode: RolloverMode;
+  simpleWalletMode: boolean;
+  startingCashCents: number;
+  startingGcashCents: number;
+  startingMayaCents: number;
+  initialEmergencyFundCents: number;
+  enableStarterSplitRule: boolean;
+  starterSplitAmountCents: number;
+}
+
+export async function completeOnboarding(params: OnboardingParams): Promise<UserProfile> {
+  const ts = nowIso();
+  const userId = newId();
+  const todayKey = toLocalDateKey();
+
+  const totalStartingCents =
+    params.startingCashCents +
+    (params.simpleWalletMode ? 0 : params.startingGcashCents + params.startingMayaCents);
+
+  const lockedEmergencyCents = Math.min(
+    Math.max(0, params.initialEmergencyFundCents),
+    Math.max(0, totalStartingCents)
+  );
+  const personalSpendCents = Math.max(0, totalStartingCents - lockedEmergencyCents);
+
+  const days = Math.max(1, calendarDaysBetween(todayKey, params.nextAllowanceDate));
+  const cycleBaseDailyCents = Math.floor(personalSpendCents / days);
+
+  const spendingBucketId = newId();
+  const emergencyBucketId = newId();
+
+  const accounts: Account[] = params.simpleWalletMode
+    ? [
+        {
+          id: newId(),
+          user_id: userId,
+          name: 'Main Pocket',
+          account_type: 'CASH',
+          current_balance_cents: Math.max(0, params.startingCashCents),
+          is_default: true,
+          sort_order: 1,
+          created_at: ts,
+          updated_at: ts,
+          deleted_at: null,
+        },
+      ]
+    : [
+        {
+          id: newId(),
+          user_id: userId,
+          name: 'Cash on Hand',
+          account_type: 'CASH',
+          current_balance_cents: Math.max(0, params.startingCashCents),
+          is_default: true,
+          sort_order: 1,
+          created_at: ts,
+          updated_at: ts,
+          deleted_at: null,
+        },
+        {
+          id: newId(),
+          user_id: userId,
+          name: 'GCash',
+          account_type: 'EWALLET',
+          current_balance_cents: Math.max(0, params.startingGcashCents),
+          is_default: false,
+          sort_order: 2,
+          created_at: ts,
+          updated_at: ts,
+          deleted_at: null,
+        },
+        {
+          id: newId(),
+          user_id: userId,
+          name: 'Maya',
+          account_type: 'EWALLET',
+          current_balance_cents: Math.max(0, params.startingMayaCents),
+          is_default: false,
+          sort_order: 3,
+          created_at: ts,
+          updated_at: ts,
+          deleted_at: null,
+        },
+      ];
+
+  const defaultAccountId = accounts[0].id;
+
+  const buckets: Bucket[] = [
+    {
+      id: spendingBucketId,
+      user_id: userId,
+      name: 'Daily Spend',
+      bucket_type: 'PERSONAL_SPENDING',
+      current_balance_cents: personalSpendCents,
+      target_amount_cents: null,
+      target_date: null,
+      is_locked: false,
+      icon: 'Wallet',
+      color: '#0D9488',
+      share_token: null,
+      created_at: ts,
+      updated_at: ts,
+      deleted_at: null,
+    },
+    {
+      id: emergencyBucketId,
+      user_id: userId,
+      name: 'Emergency Fund',
+      bucket_type: 'SAVINGS_GOAL',
+      current_balance_cents: lockedEmergencyCents,
+      target_amount_cents: 300000, // ₱3,000
+      target_date: null,
+      is_locked: true,
+      icon: 'ShieldCheck',
+      color: '#4F46E5',
+      share_token: null,
+      created_at: ts,
+      updated_at: ts,
+      deleted_at: null,
+    },
+  ];
+
+  const categoryIdByKey = new Map<string, string>();
+  const categories: Category[] = DEFAULT_CAMPUS_CATEGORIES.map((tpl) => {
+    const id = newId();
+    categoryIdByKey.set(tpl.key, id);
+    return {
+      id,
+      user_id: userId,
+      domain: tpl.domain,
+      name: tpl.name,
+      financial_nature: tpl.financial_nature,
+      icon: tpl.icon,
+      color: tpl.color,
+      is_system: true,
+      sort_order: tpl.sort_order,
+      created_at: ts,
+      updated_at: ts,
+      deleted_at: null,
+    };
+  });
+
+  const presets: QuickLogPreset[] = DEFAULT_QUICK_LOG_PRESETS.map((tpl) => ({
+    id: newId(),
+    user_id: userId,
+    label: tpl.label,
+    amount_cents: tpl.amount_cents,
+    category_id: categoryIdByKey.get(tpl.categoryKey) ?? categories[0].id,
+    default_account_id: defaultAccountId,
+    default_bucket_id: spendingBucketId,
+    icon: tpl.icon,
+    sort_order: tpl.sort_order,
+    created_at: ts,
+    updated_at: ts,
+    deleted_at: null,
+  }));
+
+  const splitRules: SplitRule[] =
+    params.enableStarterSplitRule && params.starterSplitAmountCents > 0
+      ? [
+          {
+            id: newId(),
+            user_id: userId,
+            rule_name: 'Pay Yourself First (Emergency)',
+            trigger_type: 'ON_ALLOWANCE_LOGGED',
+            split_type: 'FIXED_AMOUNT',
+            allocation_value: params.starterSplitAmountCents,
+            destination_bucket_id: emergencyBucketId,
+            linked_debt_id: null,
+            priority_order: 1,
+            is_active: true,
+            created_at: ts,
+            updated_at: ts,
+            deleted_at: null,
+          },
+        ]
+      : [];
+
+  const profile: UserProfile = {
+    id: userId,
+    display_name: params.displayName.trim() || 'Student',
+    currency_code: 'PHP',
+    allowance_cycle: params.allowanceCycle,
+    next_allowance_date: params.nextAllowanceDate,
+    rollover_mode: params.rolloverMode,
+    essential_daily_floor_cents: 10000, // ₱100/day default guardrail
+    sweep_prompt_hour: 21,
+    default_sweep_bucket_id: emergencyBucketId,
+    simple_wallet_mode: params.simpleWalletMode,
+    cycle_base_daily_cents: cycleBaseDailyCents,
+    yesterday_rollover_cents: 0,
+    last_rollover_date: todayKey,
+    onboarding_completed: true,
+    created_at: ts,
+    updated_at: ts,
+  };
+
+  await db.transaction(
+    'rw',
+    [
+      db.userProfile,
+      db.accounts,
+      db.buckets,
+      db.categories,
+      db.quickLogPresets,
+      db.splitRules,
+      db.syncOutbox,
+    ],
+    async () => {
+      await db.userProfile.clear();
+      await db.accounts.clear();
+      await db.buckets.clear();
+      await db.categories.clear();
+      await db.quickLogPresets.clear();
+      await db.splitRules.clear();
+
+      await db.userProfile.put(profile);
+      await db.accounts.bulkPut(accounts);
+      await db.buckets.bulkPut(buckets);
+      await db.categories.bulkPut(categories);
+      await db.quickLogPresets.bulkPut(presets);
+      if (splitRules.length > 0) {
+        await db.splitRules.bulkPut(splitRules);
+      }
+
+      await queueSync('user_profile', profile.id, 'UPSERT', profile);
+    }
+  );
+
+  return profile;
+}
+
+export async function logExpense(input: {
+  amountCents: number;
+  categoryId: string;
+  accountId: string;
+  bucketId: string;
+  note?: string;
+  occurredAt?: string;
+  receiptLocalId?: string | null;
+}): Promise<Transaction> {
+  if (input.amountCents <= 0) {
+    throw new Error('Expense amount must be greater than zero.');
+  }
+
+  return db.transaction(
+    'rw',
+    [db.userProfile, db.accounts, db.buckets, db.transactions, db.syncOutbox],
+    async () => {
+      const profile = (await db.userProfile.toArray())[0];
+      const account = await db.accounts.get(input.accountId);
+      const bucket = await db.buckets.get(input.bucketId);
+      if (!profile || !account || !bucket) {
+        throw new Error('Account or bucket not found.');
+      }
+
+      const ts = nowIso();
+      const tx: Transaction = {
+        id: newId(),
+        user_id: profile.id,
+        transfer_group_id: null,
+        transaction_type: 'EXPENSE',
+        inflow_type: null,
+        amount_cents: input.amountCents,
+        account_id: account.id,
+        destination_account_id: null,
+        bucket_id: bucket.id,
+        destination_bucket_id: null,
+        category_id: input.categoryId,
+        debt_id: null,
+        is_shared_pot: bucket.bucket_type === 'SHARED_POT',
+        note: input.note?.trim() || null,
+        receipt_local_id: input.receiptLocalId ?? null,
+        receipt_remote_url: null,
+        occurred_at: input.occurredAt ?? ts,
+        created_at: ts,
+        updated_at: ts,
+        deleted_at: null,
+      };
+
+      const updatedAccount: Account = {
+        ...account,
+        current_balance_cents: account.current_balance_cents - input.amountCents,
+        updated_at: ts,
+      };
+      const updatedBucket: Bucket = {
+        ...bucket,
+        current_balance_cents: bucket.current_balance_cents - input.amountCents,
+        updated_at: ts,
+      };
+
+      await db.transactions.put(tx);
+      await db.accounts.put(updatedAccount);
+      await db.buckets.put(updatedBucket);
+
+      await queueSync('transactions', tx.id, 'UPSERT', tx);
+      await queueSync('accounts', updatedAccount.id, 'UPSERT', updatedAccount);
+      await queueSync('buckets', updatedBucket.id, 'UPSERT', updatedBucket);
+
+      return tx;
+    }
+  );
+}
+
+export async function logMultiEntryExpenses(items: Array<{
+  amountCents: number;
+  categoryId: string;
+  accountId: string;
+  bucketId: string;
+  note?: string;
+  occurredAt?: string;
+}>): Promise<Transaction[]> {
+  const validItems = items.filter((i) => i.amountCents > 0);
+  if (validItems.length === 0) {
+    throw new Error('Add at least one item with an amount greater than ₱0.');
+  }
+
+  return db.transaction(
+    'rw',
+    [db.userProfile, db.accounts, db.buckets, db.transactions, db.syncOutbox],
+    async () => {
+      const profile = (await db.userProfile.toArray())[0];
+      if (!profile) throw new Error('Profile not found.');
+
+      const groupId = validItems.length > 1 ? newId() : null;
+      const ts = nowIso();
+      const created: Transaction[] = [];
+
+      for (const item of validItems) {
+        const account = await db.accounts.get(item.accountId);
+        const bucket = await db.buckets.get(item.bucketId);
+        if (!account || !bucket) continue;
+
+        const tx: Transaction = {
+          id: newId(),
+          user_id: profile.id,
+          transfer_group_id: groupId,
+          transaction_type: 'EXPENSE',
+          inflow_type: null,
+          amount_cents: item.amountCents,
+          account_id: account.id,
+          destination_account_id: null,
+          bucket_id: bucket.id,
+          destination_bucket_id: null,
+          category_id: item.categoryId,
+          debt_id: null,
+          is_shared_pot: bucket.bucket_type === 'SHARED_POT',
+          note: item.note?.trim() || null,
+          receipt_local_id: null,
+          receipt_remote_url: null,
+          occurred_at: item.occurredAt ?? ts,
+          created_at: ts,
+          updated_at: ts,
+          deleted_at: null,
+        };
+
+        await db.transactions.put(tx);
+        await db.accounts.put({
+          ...account,
+          current_balance_cents: account.current_balance_cents - item.amountCents,
+          updated_at: ts,
+        });
+        await db.buckets.put({
+          ...bucket,
+          current_balance_cents: bucket.current_balance_cents - item.amountCents,
+          updated_at: ts,
+        });
+
+        await queueSync('transactions', tx.id, 'UPSERT', tx);
+        created.push(tx);
+      }
+
+      return created;
+    }
+  );
+}
+
+export async function logIncomeWithSplit(input: {
+  amountCents: number;
+  inflowType: InflowType;
+  accountId: string;
+  targetBucketId?: string; // Required when inflowType === 'SHARED_COLLECTION'
+  applySplitRules: boolean;
+  updateNextAllowanceDate?: boolean;
+  customNextAllowanceDate?: string;
+  note?: string;
+  occurredAt?: string;
+}): Promise<{ createdTransactions: Transaction[]; totalSplitCents: number }> {
+  if (input.amountCents <= 0) {
+    throw new Error('Income amount must be greater than zero.');
+  }
+
+  return db.transaction(
+    'rw',
+    [
+      db.userProfile,
+      db.accounts,
+      db.buckets,
+      db.splitRules,
+      db.transactions,
+      db.fixedObligations,
+      db.syncOutbox,
+    ],
+    async () => {
+      const profile = (await db.userProfile.toArray())[0];
+      const account = await db.accounts.get(input.accountId);
+      if (!profile || !account) throw new Error('Account not found.');
+
+      const allBuckets = (await db.buckets.toArray()).filter((b) => !b.deleted_at);
+      const personalBucket = allBuckets.find(
+        (b) => b.bucket_type === 'PERSONAL_SPENDING'
+      );
+      if (!personalBucket) throw new Error('Personal Spending bucket not found.');
+
+      const ts = nowIso();
+      const occurredAt = input.occurredAt ?? ts;
+
+      // Update physical account once with full incoming cash
+      await db.accounts.put({
+        ...account,
+        current_balance_cents: account.current_balance_cents + input.amountCents,
+        updated_at: ts,
+      });
+
+      const createdTransactions: Transaction[] = [];
+
+      // Isolated Shared Collection path: NEVER triggers personal auto-split
+      if (input.inflowType === 'SHARED_COLLECTION') {
+        const sharedBucket = allBuckets.find(
+          (b) => b.id === input.targetBucketId && b.bucket_type === 'SHARED_POT'
+        );
+        if (!sharedBucket) {
+          throw new Error('Select a Shared Group Pot bucket for shared collections.');
+        }
+
+        const tx: Transaction = {
+          id: newId(),
+          user_id: profile.id,
+          transfer_group_id: null,
+          transaction_type: 'INCOME',
+          inflow_type: 'SHARED_COLLECTION',
+          amount_cents: input.amountCents,
+          account_id: account.id,
+          destination_account_id: null,
+          bucket_id: sharedBucket.id,
+          destination_bucket_id: null,
+          category_id: null,
+          debt_id: null,
+          is_shared_pot: true,
+          note: input.note?.trim() || `Collection → ${sharedBucket.name}`,
+          receipt_local_id: null,
+          receipt_remote_url: null,
+          occurred_at: occurredAt,
+          created_at: ts,
+          updated_at: ts,
+          deleted_at: null,
+        };
+
+        await db.buckets.put({
+          ...sharedBucket,
+          current_balance_cents: sharedBucket.current_balance_cents + input.amountCents,
+          updated_at: ts,
+        });
+        await db.transactions.put(tx);
+        await queueSync('transactions', tx.id, 'UPSERT', tx);
+        return { createdTransactions: [tx], totalSplitCents: 0 };
+      }
+
+      // Personal inflow path with optional Pay-Yourself-First auto-split
+      const rules = (await db.splitRules.toArray()).filter((r) => !r.deleted_at);
+      const splitEval = evaluateSplitRules({
+        inflowAmountCents: input.amountCents,
+        inflowType: input.inflowType,
+        rules: input.applySplitRules ? rules : [],
+        applySplitsToNonAllowance: input.applySplitRules,
+        allowanceCycle: profile.allowance_cycle,
+        essentialDailyFloorCents: profile.essential_daily_floor_cents,
+      });
+
+      const groupId = splitEval.allocations.length > 0 ? newId() : null;
+
+      // Credit each auto-split destination bucket
+      for (const alloc of splitEval.allocations) {
+        const destBucket = await db.buckets.get(alloc.destinationBucketId);
+        if (!destBucket || destBucket.deleted_at) continue;
+
+        await db.buckets.put({
+          ...destBucket,
+          current_balance_cents: destBucket.current_balance_cents + alloc.allocatedCents,
+          updated_at: ts,
+        });
+
+        const splitTx: Transaction = {
+          id: newId(),
+          user_id: profile.id,
+          transfer_group_id: groupId,
+          transaction_type: 'INCOME',
+          inflow_type: input.inflowType,
+          amount_cents: alloc.allocatedCents,
+          account_id: account.id,
+          destination_account_id: null,
+          bucket_id: destBucket.id,
+          destination_bucket_id: null,
+          category_id: null,
+          debt_id: alloc.linkedDebtId,
+          is_shared_pot: false,
+          note: `Auto-split: ${alloc.ruleName}`,
+          receipt_local_id: null,
+          receipt_remote_url: null,
+          occurred_at: occurredAt,
+          created_at: ts,
+          updated_at: ts,
+          deleted_at: null,
+        };
+
+        await db.transactions.put(splitTx);
+        await queueSync('transactions', splitTx.id, 'UPSERT', splitTx);
+        createdTransactions.push(splitTx);
+      }
+
+      // Credit remaining personal spendable portion
+      const destPersonalId = input.targetBucketId ?? personalBucket.id;
+      const destPersonal = (await db.buckets.get(destPersonalId)) ?? personalBucket;
+
+      if (splitEval.remainingPersonalCents > 0) {
+        await db.buckets.put({
+          ...destPersonal,
+          current_balance_cents:
+            destPersonal.current_balance_cents + splitEval.remainingPersonalCents,
+          updated_at: ts,
+        });
+
+        const mainTx: Transaction = {
+          id: newId(),
+          user_id: profile.id,
+          transfer_group_id: groupId,
+          transaction_type: 'INCOME',
+          inflow_type: input.inflowType,
+          amount_cents: splitEval.remainingPersonalCents,
+          account_id: account.id,
+          destination_account_id: null,
+          bucket_id: destPersonal.id,
+          destination_bucket_id: null,
+          category_id: null,
+          debt_id: null,
+          is_shared_pot: false,
+          note:
+            input.note?.trim() ||
+            (input.inflowType === 'ALLOWANCE' ? 'Allowance Drop' : 'Extra Income'),
+          receipt_local_id: null,
+          receipt_remote_url: null,
+          occurred_at: occurredAt,
+          created_at: ts,
+          updated_at: ts,
+          deleted_at: null,
+        };
+
+        await db.transactions.put(mainTx);
+        await queueSync('transactions', mainTx.id, 'UPSERT', mainTx);
+        createdTransactions.push(mainTx);
+      }
+
+      // Advance next allowance date and refresh base daily quota if requested
+      if (input.inflowType === 'ALLOWANCE' && input.updateNextAllowanceDate) {
+        const todayKey = toLocalDateKey();
+        const nextDate =
+          input.customNextAllowanceDate ||
+          nextCycleDateKey(todayKey, profile.allowance_cycle);
+        const days = Math.max(1, calendarDaysBetween(todayKey, nextDate));
+
+        const refreshedAccounts = (await db.accounts.toArray()).filter(
+          (a) => !a.deleted_at
+        );
+        const refreshedBuckets = (await db.buckets.toArray()).filter(
+          (b) => !b.deleted_at
+        );
+        const obligations = (await db.fixedObligations.toArray()).filter(
+          (o) => !o.deleted_at && !o.is_paid
+        );
+
+        const preview = computeSafeToSpend({
+          todayDateKey: todayKey,
+          nextAllowanceDate: nextDate,
+          rolloverMode: 'SPREAD_REMAINING',
+          accounts: refreshedAccounts,
+          buckets: refreshedBuckets,
+          fixedObligations: obligations,
+          transactions: [],
+        });
+
+        await db.userProfile.put({
+          ...profile,
+          next_allowance_date: nextDate,
+          cycle_base_daily_cents: Math.max(
+            0,
+            Math.floor(preview.spendablePoolCents / days)
+          ),
+          yesterday_rollover_cents: 0,
+          last_rollover_date: todayKey,
+          updated_at: ts,
+        });
+      }
+
+      return {
+        createdTransactions,
+        totalSplitCents: splitEval.totalAllocatedCents,
+      };
+    }
+  );
+}
+
+export async function deleteTransaction(txId: string): Promise<void> {
+  await db.transaction(
+    'rw',
+    [db.accounts, db.buckets, db.transactions, db.syncOutbox],
+    async () => {
+      const tx = await db.transactions.get(txId);
+      if (!tx || tx.deleted_at) return;
+
+      const ts = nowIso();
+
+      if (tx.transaction_type === 'EXPENSE') {
+        if (tx.account_id) {
+          const acc = await db.accounts.get(tx.account_id);
+          if (acc) {
+            await db.accounts.put({
+              ...acc,
+              current_balance_cents: acc.current_balance_cents + tx.amount_cents,
+              updated_at: ts,
+            });
+          }
+        }
+        if (tx.bucket_id) {
+          const bucket = await db.buckets.get(tx.bucket_id);
+          if (bucket) {
+            await db.buckets.put({
+              ...bucket,
+              current_balance_cents: bucket.current_balance_cents + tx.amount_cents,
+              updated_at: ts,
+            });
+          }
+        }
+      } else if (tx.transaction_type === 'INCOME') {
+        if (tx.account_id) {
+          const acc = await db.accounts.get(tx.account_id);
+          if (acc) {
+            await db.accounts.put({
+              ...acc,
+              current_balance_cents: acc.current_balance_cents - tx.amount_cents,
+              updated_at: ts,
+            });
+          }
+        }
+        if (tx.bucket_id) {
+          const bucket = await db.buckets.get(tx.bucket_id);
+          if (bucket) {
+            await db.buckets.put({
+              ...bucket,
+              current_balance_cents: bucket.current_balance_cents - tx.amount_cents,
+              updated_at: ts,
+            });
+          }
+        }
+      } else if (
+        tx.transaction_type === 'BUCKET_TRANSFER' ||
+        tx.transaction_type === 'SWEEP'
+      ) {
+        if (tx.bucket_id) {
+          const src = await db.buckets.get(tx.bucket_id);
+          if (src) {
+            await db.buckets.put({
+              ...src,
+              current_balance_cents: src.current_balance_cents + tx.amount_cents,
+              updated_at: ts,
+            });
+          }
+        }
+        if (tx.destination_bucket_id) {
+          const dst = await db.buckets.get(tx.destination_bucket_id);
+          if (dst) {
+            await db.buckets.put({
+              ...dst,
+              current_balance_cents: dst.current_balance_cents - tx.amount_cents,
+              updated_at: ts,
+            });
+          }
+        }
+      } else if (tx.transaction_type === 'ACCOUNT_TRANSFER') {
+        if (tx.account_id) {
+          const src = await db.accounts.get(tx.account_id);
+          if (src) {
+            await db.accounts.put({
+              ...src,
+              current_balance_cents: src.current_balance_cents + tx.amount_cents,
+              updated_at: ts,
+            });
+          }
+        }
+        if (tx.destination_account_id) {
+          const dst = await db.accounts.get(tx.destination_account_id);
+          if (dst) {
+            await db.accounts.put({
+              ...dst,
+              current_balance_cents: dst.current_balance_cents - tx.amount_cents,
+              updated_at: ts,
+            });
+          }
+        }
+      }
+
+      const deleted: Transaction = {
+        ...tx,
+        deleted_at: ts,
+        updated_at: ts,
+      };
+      await db.transactions.put(deleted);
+      await queueSync('transactions', tx.id, 'DELETE', deleted);
+    }
+  );
+}
+
+export async function updateTransactionMeta(
+  txId: string,
+  patch: { note?: string | null; categoryId?: string | null; occurredAt?: string }
+): Promise<void> {
+  await db.transaction('rw', [db.transactions, db.syncOutbox], async () => {
+    const tx = await db.transactions.get(txId);
+    if (!tx || tx.deleted_at) return;
+    const updated: Transaction = {
+      ...tx,
+      note: patch.note !== undefined ? patch.note : tx.note,
+      category_id: patch.categoryId !== undefined ? patch.categoryId : tx.category_id,
+      occurred_at: patch.occurredAt ?? tx.occurred_at,
+      updated_at: nowIso(),
+    };
+    await db.transactions.put(updated);
+    await queueSync('transactions', updated.id, 'UPSERT', updated);
+  });
+}
+
+export async function transferBetweenBuckets(input: {
+  fromBucketId: string;
+  toBucketId: string;
+  amountCents: number;
+  isSweep?: boolean;
+  note?: string;
+}): Promise<Transaction> {
+  if (input.amountCents <= 0) throw new Error('Amount must be greater than zero.');
+  if (input.fromBucketId === input.toBucketId) {
+    throw new Error('Select two different buckets.');
+  }
+
+  return db.transaction(
+    'rw',
+    [db.userProfile, db.buckets, db.transactions, db.syncOutbox],
+    async () => {
+      const profile = (await db.userProfile.toArray())[0];
+      const src = await db.buckets.get(input.fromBucketId);
+      const dst = await db.buckets.get(input.toBucketId);
+      if (!profile || !src || !dst) throw new Error('Bucket not found.');
+
+      const ts = nowIso();
+      const tx: Transaction = {
+        id: newId(),
+        user_id: profile.id,
+        transfer_group_id: null,
+        transaction_type: input.isSweep ? 'SWEEP' : 'BUCKET_TRANSFER',
+        inflow_type: null,
+        amount_cents: input.amountCents,
+        account_id: null,
+        destination_account_id: null,
+        bucket_id: src.id,
+        destination_bucket_id: dst.id,
+        category_id: null,
+        debt_id: null,
+        is_shared_pot:
+          src.bucket_type === 'SHARED_POT' || dst.bucket_type === 'SHARED_POT',
+        note: input.note?.trim() || `${src.name} → ${dst.name}`,
+        receipt_local_id: null,
+        receipt_remote_url: null,
+        occurred_at: ts,
+        created_at: ts,
+        updated_at: ts,
+        deleted_at: null,
+      };
+
+      await db.buckets.put({
+        ...src,
+        current_balance_cents: src.current_balance_cents - input.amountCents,
+        updated_at: ts,
+      });
+      await db.buckets.put({
+        ...dst,
+        current_balance_cents: dst.current_balance_cents + input.amountCents,
+        updated_at: ts,
+      });
+      await db.transactions.put(tx);
+      await queueSync('transactions', tx.id, 'UPSERT', tx);
+
+      return tx;
+    }
+  );
+}
+
+export async function transferBetweenAccounts(input: {
+  fromAccountId: string;
+  toAccountId: string;
+  amountCents: number;
+  note?: string;
+}): Promise<Transaction> {
+  if (input.amountCents <= 0) throw new Error('Amount must be greater than zero.');
+  if (input.fromAccountId === input.toAccountId) {
+    throw new Error('Select two different accounts.');
+  }
+
+  return db.transaction(
+    'rw',
+    [db.userProfile, db.accounts, db.transactions, db.syncOutbox],
+    async () => {
+      const profile = (await db.userProfile.toArray())[0];
+      const src = await db.accounts.get(input.fromAccountId);
+      const dst = await db.accounts.get(input.toAccountId);
+      if (!profile || !src || !dst) throw new Error('Account not found.');
+
+      const ts = nowIso();
+      const tx: Transaction = {
+        id: newId(),
+        user_id: profile.id,
+        transfer_group_id: null,
+        transaction_type: 'ACCOUNT_TRANSFER',
+        inflow_type: null,
+        amount_cents: input.amountCents,
+        account_id: src.id,
+        destination_account_id: dst.id,
+        bucket_id: null,
+        destination_bucket_id: null,
+        category_id: null,
+        debt_id: null,
+        is_shared_pot: false,
+        note: input.note?.trim() || `${src.name} → ${dst.name}`,
+        receipt_local_id: null,
+        receipt_remote_url: null,
+        occurred_at: ts,
+        created_at: ts,
+        updated_at: ts,
+        deleted_at: null,
+      };
+
+      await db.accounts.put({
+        ...src,
+        current_balance_cents: src.current_balance_cents - input.amountCents,
+        updated_at: ts,
+      });
+      await db.accounts.put({
+        ...dst,
+        current_balance_cents: dst.current_balance_cents + input.amountCents,
+        updated_at: ts,
+      });
+      await db.transactions.put(tx);
+      await queueSync('transactions', tx.id, 'UPSERT', tx);
+      return tx;
+    }
+  );
+}
+
+export async function createAccount(input: {
+  name: string;
+  accountType: AccountType;
+  initialBalanceCents: number;
+}): Promise<Account> {
+  return db.transaction(
+    'rw',
+    [db.userProfile, db.accounts, db.buckets, db.syncOutbox],
+    async () => {
+      const profile = (await db.userProfile.toArray())[0];
+      if (!profile) throw new Error('Profile not found.');
+
+      const existing = (await db.accounts.toArray()).filter((a) => !a.deleted_at);
+      const ts = nowIso();
+      const account: Account = {
+        id: newId(),
+        user_id: profile.id,
+        name: input.name.trim(),
+        account_type: input.accountType,
+        current_balance_cents: Math.max(0, input.initialBalanceCents),
+        is_default: existing.length === 0,
+        sort_order: existing.length + 1,
+        created_at: ts,
+        updated_at: ts,
+        deleted_at: null,
+      };
+
+      await db.accounts.put(account);
+
+      // Keep ledger invariant: new starting account balance adds to Personal Spending
+      if (account.current_balance_cents > 0) {
+        const personal = (await db.buckets.toArray()).find(
+          (b) => !b.deleted_at && b.bucket_type === 'PERSONAL_SPENDING'
+        );
+        if (personal) {
+          await db.buckets.put({
+            ...personal,
+            current_balance_cents:
+              personal.current_balance_cents + account.current_balance_cents,
+            updated_at: ts,
+          });
+        }
+      }
+
+      if (profile.simple_wallet_mode && existing.length >= 1) {
+        await db.userProfile.put({
+          ...profile,
+          simple_wallet_mode: false,
+          updated_at: ts,
+        });
+      }
+
+      await queueSync('accounts', account.id, 'UPSERT', account);
+      return account;
+    }
+  );
+}
+
+export async function createBucket(input: {
+  name: string;
+  bucketType: BucketType;
+  targetAmountCents: number | null;
+  targetDate: string | null;
+  icon: string;
+  color: string;
+}): Promise<Bucket> {
+  const profile = (await db.userProfile.toArray())[0];
+  if (!profile) throw new Error('Profile not found.');
+
+  const ts = nowIso();
+  const bucket: Bucket = {
+    id: newId(),
+    user_id: profile.id,
+    name: input.name.trim(),
+    bucket_type: input.bucketType,
+    current_balance_cents: 0,
+    target_amount_cents: input.targetAmountCents,
+    target_date: input.targetDate,
+    is_locked: input.bucketType !== 'PERSONAL_SPENDING',
+    icon: input.icon,
+    color: input.color,
+    share_token: null,
+    created_at: ts,
+    updated_at: ts,
+    deleted_at: null,
+  };
+
+  await db.buckets.put(bucket);
+  await queueSync('buckets', bucket.id, 'UPSERT', bucket);
+  return bucket;
+}
+
+export async function createSplitRule(input: {
+  ruleName: string;
+  splitType: SplitType;
+  allocationValue: number;
+  destinationBucketId: string;
+  linkedDebtId?: string | null;
+}): Promise<SplitRule> {
+  const profile = (await db.userProfile.toArray())[0];
+  if (!profile) throw new Error('Profile not found.');
+
+  const existing = (await db.splitRules.toArray()).filter((r) => !r.deleted_at);
+  const ts = nowIso();
+  const rule: SplitRule = {
+    id: newId(),
+    user_id: profile.id,
+    rule_name: input.ruleName.trim(),
+    trigger_type: 'ON_ALLOWANCE_LOGGED',
+    split_type: input.splitType,
+    allocation_value: input.allocationValue,
+    destination_bucket_id: input.destinationBucketId,
+    linked_debt_id: input.linkedDebtId ?? null,
+    priority_order: existing.length + 1,
+    is_active: true,
+    created_at: ts,
+    updated_at: ts,
+    deleted_at: null,
+  };
+
+  await db.splitRules.put(rule);
+  await queueSync('split_rules', rule.id, 'UPSERT', rule);
+  return rule;
+}
+
+export async function toggleSplitRule(ruleId: string, isActive: boolean): Promise<void> {
+  const rule = await db.splitRules.get(ruleId);
+  if (!rule) return;
+  const updated: SplitRule = { ...rule, is_active: isActive, updated_at: nowIso() };
+  await db.splitRules.put(updated);
+  await queueSync('split_rules', updated.id, 'UPSERT', updated);
+}
+
+export async function deleteSplitRule(ruleId: string): Promise<void> {
+  const rule = await db.splitRules.get(ruleId);
+  if (!rule) return;
+  const ts = nowIso();
+  const deleted: SplitRule = { ...rule, deleted_at: ts, updated_at: ts };
+  await db.splitRules.put(deleted);
+  await queueSync('split_rules', deleted.id, 'DELETE', deleted);
+}
+
+export async function createFixedObligation(input: {
+  title: string;
+  amountCents: number;
+  dueDate: string;
+  recurrence: ObligationRecurrence;
+  categoryId: string | null;
+}): Promise<FixedObligation> {
+  const profile = (await db.userProfile.toArray())[0];
+  if (!profile) throw new Error('Profile not found.');
+
+  const ts = nowIso();
+  const item: FixedObligation = {
+    id: newId(),
+    user_id: profile.id,
+    title: input.title.trim(),
+    amount_cents: input.amountCents,
+    due_date: input.dueDate,
+    recurrence: input.recurrence,
+    category_id: input.categoryId,
+    is_paid: false,
+    paid_transaction_id: null,
+    created_at: ts,
+    updated_at: ts,
+    deleted_at: null,
+  };
+
+  await db.fixedObligations.put(item);
+  await queueSync('fixed_obligations', item.id, 'UPSERT', item);
+  return item;
+}
+
+export async function markFixedObligationPaid(input: {
+  obligationId: string;
+  accountId: string;
+  bucketId: string;
+  fallbackCategoryId: string;
+}): Promise<void> {
+  await db.transaction(
+    'rw',
+    [
+      db.userProfile,
+      db.accounts,
+      db.buckets,
+      db.transactions,
+      db.fixedObligations,
+      db.syncOutbox,
+    ],
+    async () => {
+      const obligation = await db.fixedObligations.get(input.obligationId);
+      const profile = (await db.userProfile.toArray())[0];
+      const account = await db.accounts.get(input.accountId);
+      const bucket = await db.buckets.get(input.bucketId);
+
+      if (!obligation || obligation.is_paid || !profile || !account || !bucket) return;
+
+      const ts = nowIso();
+      const tx: Transaction = {
+        id: newId(),
+        user_id: profile.id,
+        transfer_group_id: null,
+        transaction_type: 'EXPENSE',
+        inflow_type: null,
+        amount_cents: obligation.amount_cents,
+        account_id: account.id,
+        destination_account_id: null,
+        bucket_id: bucket.id,
+        destination_bucket_id: null,
+        category_id: obligation.category_id ?? input.fallbackCategoryId,
+        debt_id: null,
+        is_shared_pot: false,
+        note: `Obligation paid: ${obligation.title}`,
+        receipt_local_id: null,
+        receipt_remote_url: null,
+        occurred_at: ts,
+        created_at: ts,
+        updated_at: ts,
+        deleted_at: null,
+      };
+
+      await db.transactions.put(tx);
+      await db.accounts.put({
+        ...account,
+        current_balance_cents: account.current_balance_cents - obligation.amount_cents,
+        updated_at: ts,
+      });
+      await db.buckets.put({
+        ...bucket,
+        current_balance_cents: bucket.current_balance_cents - obligation.amount_cents,
+        updated_at: ts,
+      });
+
+      const updatedObligation: FixedObligation = {
+        ...obligation,
+        is_paid: true,
+        paid_transaction_id: tx.id,
+        updated_at: ts,
+      };
+      await db.fixedObligations.put(updatedObligation);
+
+      await queueSync('transactions', tx.id, 'UPSERT', tx);
+      await queueSync('fixed_obligations', updatedObligation.id, 'UPSERT', updatedObligation);
+    }
+  );
+}
+
+export async function deleteFixedObligation(obligationId: string): Promise<void> {
+  const item = await db.fixedObligations.get(obligationId);
+  if (!item) return;
+  const ts = nowIso();
+  const deleted: FixedObligation = { ...item, deleted_at: ts, updated_at: ts };
+  await db.fixedObligations.put(deleted);
+  await queueSync('fixed_obligations', deleted.id, 'DELETE', deleted);
+}
+
+export async function createQuickLogPreset(input: {
+  label: string;
+  amountCents: number;
+  categoryId: string;
+  defaultAccountId: string | null;
+  defaultBucketId: string;
+  icon: string;
+}): Promise<QuickLogPreset> {
+  const profile = (await db.userProfile.toArray())[0];
+  if (!profile) throw new Error('Profile not found.');
+
+  const existing = (await db.quickLogPresets.toArray()).filter((p) => !p.deleted_at);
+  const ts = nowIso();
+  const preset: QuickLogPreset = {
+    id: newId(),
+    user_id: profile.id,
+    label: input.label.trim(),
+    amount_cents: input.amountCents,
+    category_id: input.categoryId,
+    default_account_id: input.defaultAccountId,
+    default_bucket_id: input.defaultBucketId,
+    icon: input.icon,
+    sort_order: existing.length + 1,
+    created_at: ts,
+    updated_at: ts,
+    deleted_at: null,
+  };
+
+  await db.quickLogPresets.put(preset);
+  await queueSync('quick_log_presets', preset.id, 'UPSERT', preset);
+  return preset;
+}
+
+export async function deleteQuickLogPreset(presetId: string): Promise<void> {
+  const preset = await db.quickLogPresets.get(presetId);
+  if (!preset) return;
+  const ts = nowIso();
+  const deleted: QuickLogPreset = { ...preset, deleted_at: ts, updated_at: ts };
+  await db.quickLogPresets.put(deleted);
+  await queueSync('quick_log_presets', deleted.id, 'DELETE', deleted);
+}
+
+export async function createCategory(input: {
+  name: string;
+  domain: CategoryDomain;
+  financialNature: FinancialNature;
+  icon: string;
+  color: string;
+}): Promise<Category> {
+  const profile = (await db.userProfile.toArray())[0];
+  if (!profile) throw new Error('Profile not found.');
+
+  const existing = (await db.categories.toArray()).filter((c) => !c.deleted_at);
+  const ts = nowIso();
+  const cat: Category = {
+    id: newId(),
+    user_id: profile.id,
+    domain: input.domain,
+    name: input.name.trim(),
+    financial_nature: input.financialNature,
+    icon: input.icon,
+    color: input.color,
+    is_system: false,
+    sort_order: existing.length + 1,
+    created_at: ts,
+    updated_at: ts,
+    deleted_at: null,
+  };
+  await db.categories.put(cat);
+  await queueSync('categories', cat.id, 'UPSERT', cat);
+  return cat;
+}
+
+export async function updateUserProfile(
+  patch: Partial<
+    Pick<
+      UserProfile,
+      | 'display_name'
+      | 'allowance_cycle'
+      | 'next_allowance_date'
+      | 'rollover_mode'
+      | 'essential_daily_floor_cents'
+      | 'sweep_prompt_hour'
+      | 'default_sweep_bucket_id'
+      | 'simple_wallet_mode'
+      | 'cycle_base_daily_cents'
+    >
+  >
+): Promise<void> {
+  const profile = (await db.userProfile.toArray())[0];
+  if (!profile) return;
+  const updated: UserProfile = {
+    ...profile,
+    ...patch,
+    updated_at: nowIso(),
+  };
+  await db.userProfile.put(updated);
+  await queueSync('user_profile', updated.id, 'UPSERT', updated);
+}
+
+export async function exportBackupJson(): Promise<string> {
+  const payload = {
+    schemaVersion: 1,
+    exportedAt: nowIso(),
+    userProfile: await db.userProfile.toArray(),
+    accounts: await db.accounts.toArray(),
+    buckets: await db.buckets.toArray(),
+    categories: await db.categories.toArray(),
+    transactions: await db.transactions.toArray(),
+    splitRules: await db.splitRules.toArray(),
+    quickLogPresets: await db.quickLogPresets.toArray(),
+    fixedObligations: await db.fixedObligations.toArray(),
+    debts: await db.debts.toArray(),
+    streaks: await db.streaks.toArray(),
+    dailySnapshots: await db.dailySnapshots.toArray(),
+    sharedPotContributors: await db.sharedPotContributors.toArray(),
+  };
+  return JSON.stringify(payload, null, 2);
+}
+
+export async function importBackupJson(rawText: string): Promise<void> {
+  const parsed = backupPayloadSchema.parse(JSON.parse(rawText));
+
+  await db.transaction(
+    'rw',
+    [
+      db.userProfile,
+      db.accounts,
+      db.buckets,
+      db.categories,
+      db.transactions,
+      db.splitRules,
+      db.quickLogPresets,
+      db.fixedObligations,
+      db.debts,
+      db.streaks,
+      db.dailySnapshots,
+      db.sharedPotContributors,
+    ],
+    async () => {
+      await db.userProfile.clear();
+      await db.accounts.clear();
+      await db.buckets.clear();
+      await db.categories.clear();
+      await db.transactions.clear();
+      await db.splitRules.clear();
+      await db.quickLogPresets.clear();
+      await db.fixedObligations.clear();
+      await db.debts.clear();
+      await db.streaks.clear();
+      await db.dailySnapshots.clear();
+      await db.sharedPotContributors.clear();
+
+      if (parsed.userProfile.length)
+        await db.userProfile.bulkPut(parsed.userProfile as unknown as UserProfile[]);
+      if (parsed.accounts.length)
+        await db.accounts.bulkPut(parsed.accounts as unknown as Account[]);
+      if (parsed.buckets.length)
+        await db.buckets.bulkPut(parsed.buckets as unknown as Bucket[]);
+      if (parsed.categories.length)
+        await db.categories.bulkPut(parsed.categories as unknown as Category[]);
+      if (parsed.transactions.length)
+        await db.transactions.bulkPut(parsed.transactions as unknown as Transaction[]);
+      if (parsed.splitRules.length)
+        await db.splitRules.bulkPut(parsed.splitRules as unknown as SplitRule[]);
+      if (parsed.quickLogPresets.length)
+        await db.quickLogPresets.bulkPut(
+          parsed.quickLogPresets as unknown as QuickLogPreset[]
+        );
+      if (parsed.fixedObligations.length)
+        await db.fixedObligations.bulkPut(
+          parsed.fixedObligations as unknown as FixedObligation[]
+        );
+      if (parsed.debts.length)
+        await db.debts.bulkPut(parsed.debts as unknown as Debt[]);
+      if (parsed.sharedPotContributors.length)
+        await db.sharedPotContributors.bulkPut(
+          parsed.sharedPotContributors as unknown as SharedPotContributor[]
+        );
+    }
+  );
+}
+
+// ===== Phase 2: Bi-Directional Debt & Borrowing Ledger =====
+
+export async function createDebt(input: {
+  direction: DebtDirection;
+  counterpartyName: string;
+  principalCents: number;
+  targetDueDate: string | null;
+  note?: string;
+  createLinkedPayoffBucket?: boolean;
+}): Promise<Debt> {
+  if (input.principalCents <= 0) {
+    throw new Error('Debt amount must be greater than zero.');
+  }
+
+  return db.transaction(
+    'rw',
+    [db.userProfile, db.buckets, db.debts, db.syncOutbox],
+    async () => {
+      const profile = (await db.userProfile.toArray())[0];
+      if (!profile) throw new Error('Profile not found.');
+
+      const ts = nowIso();
+      let linkedBucketId: string | null = null;
+
+      if (input.direction === 'OWED_BY_ME' && input.createLinkedPayoffBucket) {
+        const payoffBucket: Bucket = {
+          id: newId(),
+          user_id: profile.id,
+          name: `Repay: ${input.counterpartyName.trim()}`,
+          bucket_type: 'DEBT_PAYOFF',
+          current_balance_cents: 0,
+          target_amount_cents: input.principalCents,
+          target_date: input.targetDueDate,
+          is_locked: true,
+          icon: 'CreditCard',
+          color: '#E11D48',
+          share_token: null,
+          created_at: ts,
+          updated_at: ts,
+          deleted_at: null,
+        };
+        await db.buckets.put(payoffBucket);
+        await queueSync('buckets', payoffBucket.id, 'UPSERT', payoffBucket);
+        linkedBucketId = payoffBucket.id;
+      }
+
+      const debt: Debt = {
+        id: newId(),
+        user_id: profile.id,
+        direction: input.direction,
+        counterparty_name: input.counterpartyName.trim(),
+        principal_cents: input.principalCents,
+        remaining_cents: input.principalCents,
+        target_due_date: input.targetDueDate,
+        linked_bucket_id: linkedBucketId,
+        note: input.note?.trim() || null,
+        status: 'ACTIVE',
+        created_at: ts,
+        updated_at: ts,
+        deleted_at: null,
+      };
+
+      await db.debts.put(debt);
+      await queueSync('debts', debt.id, 'UPSERT', debt);
+      return debt;
+    }
+  );
+}
+
+export async function recordDebtRepayment(input: {
+  debtId: string;
+  amountCents: number;
+  accountId: string;
+  bucketId: string;
+  fallbackCategoryId: string;
+  note?: string;
+}): Promise<void> {
+  if (input.amountCents <= 0) {
+    throw new Error('Repayment amount must be greater than zero.');
+  }
+
+  await db.transaction(
+    'rw',
+    [db.userProfile, db.accounts, db.buckets, db.debts, db.transactions, db.syncOutbox],
+    async () => {
+      const profile = (await db.userProfile.toArray())[0];
+      const debt = await db.debts.get(input.debtId);
+      const account = await db.accounts.get(input.accountId);
+      const bucket = await db.buckets.get(input.bucketId);
+      if (!profile || !debt || !account || !bucket) {
+        throw new Error('Debt, account, or bucket not found.');
+      }
+
+      const appliedCents = Math.min(input.amountCents, debt.remaining_cents);
+      if (appliedCents <= 0) return;
+
+      const ts = nowIso();
+      const newRemaining = Math.max(0, debt.remaining_cents - appliedCents);
+      const isOwedByMe = debt.direction === 'OWED_BY_ME';
+
+      const tx: Transaction = {
+        id: newId(),
+        user_id: profile.id,
+        transfer_group_id: null,
+        transaction_type: isOwedByMe ? 'EXPENSE' : 'INCOME',
+        inflow_type: isOwedByMe ? null : 'DEBT_RECEIVED',
+        amount_cents: appliedCents,
+        account_id: account.id,
+        destination_account_id: null,
+        bucket_id: bucket.id,
+        destination_bucket_id: null,
+        category_id: isOwedByMe ? input.fallbackCategoryId : null,
+        debt_id: debt.id,
+        is_shared_pot: false,
+        note:
+          input.note?.trim() ||
+          (isOwedByMe
+            ? `Debt repayment → ${debt.counterparty_name}`
+            : `Repayment received ← ${debt.counterparty_name}`),
+        receipt_local_id: null,
+        receipt_remote_url: null,
+        occurred_at: ts,
+        created_at: ts,
+        updated_at: ts,
+        deleted_at: null,
+      };
+
+      await db.transactions.put(tx);
+      await db.accounts.put({
+        ...account,
+        current_balance_cents: isOwedByMe
+          ? account.current_balance_cents - appliedCents
+          : account.current_balance_cents + appliedCents,
+        updated_at: ts,
+      });
+      await db.buckets.put({
+        ...bucket,
+        current_balance_cents: isOwedByMe
+          ? bucket.current_balance_cents - appliedCents
+          : bucket.current_balance_cents + appliedCents,
+        updated_at: ts,
+      });
+
+      const updatedDebt: Debt = {
+        ...debt,
+        remaining_cents: newRemaining,
+        status: newRemaining === 0 ? 'SETTLED' : 'ACTIVE',
+        updated_at: ts,
+      };
+      await db.debts.put(updatedDebt);
+
+      await queueSync('transactions', tx.id, 'UPSERT', tx);
+      await queueSync('debts', updatedDebt.id, 'UPSERT', updatedDebt);
+    }
+  );
+}
+
+export async function deleteDebt(debtId: string): Promise<void> {
+  const debt = await db.debts.get(debtId);
+  if (!debt) return;
+  const ts = nowIso();
+  const deleted: Debt = { ...debt, deleted_at: ts, updated_at: ts };
+  await db.debts.put(deleted);
+  await queueSync('debts', deleted.id, 'DELETE', deleted);
+}
+
+// ===== Phase 3: Shared Group Pot Contributors =====
+
+export async function addSharedPotContributor(input: {
+  bucketId: string;
+  memberName: string;
+  expectedCents: number;
+}): Promise<SharedPotContributor> {
+  const ts = nowIso();
+  const item: SharedPotContributor = {
+    id: newId(),
+    bucket_id: input.bucketId,
+    member_name: input.memberName.trim(),
+    expected_cents: Math.max(0, input.expectedCents),
+    paid_cents: 0,
+    status: 'UNPAID',
+    created_at: ts,
+    updated_at: ts,
+    deleted_at: null,
+  };
+  await db.sharedPotContributors.put(item);
+  await queueSync('shared_pot_contributors', item.id, 'UPSERT', item);
+  return item;
+}
+
+export async function recordContributorPayment(input: {
+  contributorId: string;
+  amountCents: number;
+  accountId: string;
+  note?: string;
+}): Promise<void> {
+  if (input.amountCents <= 0) {
+    throw new Error('Collection amount must be greater than zero.');
+  }
+
+  await db.transaction(
+    'rw',
+    [
+      db.userProfile,
+      db.accounts,
+      db.buckets,
+      db.sharedPotContributors,
+      db.transactions,
+      db.syncOutbox,
+    ],
+    async () => {
+      const profile = (await db.userProfile.toArray())[0];
+      const contributor = await db.sharedPotContributors.get(input.contributorId);
+      const account = await db.accounts.get(input.accountId);
+      if (!profile || !contributor || !account) {
+        throw new Error('Contributor or account not found.');
+      }
+      const bucket = await db.buckets.get(contributor.bucket_id);
+      if (!bucket || bucket.bucket_type !== 'SHARED_POT') {
+        throw new Error('Target shared pot not found.');
+      }
+
+      const ts = nowIso();
+      const nextPaid = contributor.paid_cents + input.amountCents;
+      const nextStatus: ContributorStatus =
+        nextPaid >= contributor.expected_cents && contributor.expected_cents > 0
+          ? 'PAID'
+          : nextPaid > 0
+            ? 'PARTIAL'
+            : 'UNPAID';
+
+      const tx: Transaction = {
+        id: newId(),
+        user_id: profile.id,
+        transfer_group_id: null,
+        transaction_type: 'INCOME',
+        inflow_type: 'SHARED_COLLECTION',
+        amount_cents: input.amountCents,
+        account_id: account.id,
+        destination_account_id: null,
+        bucket_id: bucket.id,
+        destination_bucket_id: null,
+        category_id: null,
+        debt_id: null,
+        is_shared_pot: true,
+        note:
+          input.note?.trim() ||
+          `Share collected: ${contributor.member_name} (${bucket.name})`,
+        receipt_local_id: null,
+        receipt_remote_url: null,
+        occurred_at: ts,
+        created_at: ts,
+        updated_at: ts,
+        deleted_at: null,
+      };
+
+      await db.transactions.put(tx);
+      await db.accounts.put({
+        ...account,
+        current_balance_cents: account.current_balance_cents + input.amountCents,
+        updated_at: ts,
+      });
+      await db.buckets.put({
+        ...bucket,
+        current_balance_cents: bucket.current_balance_cents + input.amountCents,
+        updated_at: ts,
+      });
+
+      const updatedContributor: SharedPotContributor = {
+        ...contributor,
+        paid_cents: nextPaid,
+        status: nextStatus,
+        updated_at: ts,
+      };
+      await db.sharedPotContributors.put(updatedContributor);
+
+      await queueSync('transactions', tx.id, 'UPSERT', tx);
+      await queueSync('shared_pot_contributors', updatedContributor.id, 'UPSERT', updatedContributor);
+    }
+  );
+}
+
+export async function deleteSharedPotContributor(contributorId: string): Promise<void> {
+  const rec = await db.sharedPotContributors.get(contributorId);
+  if (!rec) return;
+  const ts = nowIso();
+  const deleted: SharedPotContributor = { ...rec, deleted_at: ts, updated_at: ts };
+  await db.sharedPotContributors.put(deleted);
+  await queueSync('shared_pot_contributors', deleted.id, 'DELETE', deleted);
+}
+
+export async function exportTransactionsCsv(): Promise<string> {
+  const [txs, accounts, buckets, categories] = await Promise.all([
+    db.transactions.toArray(),
+    db.accounts.toArray(),
+    db.buckets.toArray(),
+    db.categories.toArray(),
+  ]);
+
+  const accMap = new Map(accounts.map((a) => [a.id, a.name]));
+  const bktMap = new Map(buckets.map((b) => [b.id, b.name]));
+  const catMap = new Map(categories.map((c) => [c.id, c.name]));
+
+  const escapeCsv = (val: string) => `"${val.replace(/"/g, '""')}"`;
+
+  const header = [
+    'Date',
+    'Type',
+    'InflowType',
+    'AmountPHP',
+    'Category',
+    'Account',
+    'Bucket',
+    'SharedPot',
+    'Note',
+  ];
+
+  const rows = txs
+    .filter((t) => !t.deleted_at)
+    .sort((a, b) => b.occurred_at.localeCompare(a.occurred_at))
+    .map((t) =>
+      [
+        toLocalDateKey(t.occurred_at),
+        t.transaction_type,
+        t.inflow_type ?? '',
+        (t.amount_cents / 100).toFixed(2),
+        t.category_id ? (catMap.get(t.category_id) ?? '') : '',
+        t.account_id ? (accMap.get(t.account_id) ?? '') : '',
+        t.bucket_id ? (bktMap.get(t.bucket_id) ?? '') : '',
+        t.is_shared_pot ? 'YES' : 'NO',
+        t.note ?? '',
+      ]
+        .map(escapeCsv)
+        .join(',')
+    );
+
+  return [header.join(','), ...rows].join('\n');
+}
+
+export async function resetAllLocalData(): Promise<void> {
+  await db.delete();
+  await db.open();
+}
