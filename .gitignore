@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+vendor/
+
+# Environment & local databases
+.env
+.env.*
+!.env.example
+backend/database/*.sqlite
+backend/database/*.sqlite-journal
+
+# Build outputs
+frontend/dist/
+frontend/dev-dist/
+backend/public/build/
+backend/public/hot
+backend/storage/*.key
+
+# Logs & caches
+*.log
+npm-debug.log*
+.vite/
+.DS_Store
+Thumbs.db
