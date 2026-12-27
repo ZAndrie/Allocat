@@ -1,0 +1,357 @@
+import { useMemo, useState } from 'react';
+import { Image as ImageIcon, Pencil, Search, Trash2, X } from 'lucide-react';
+import {
+  formatPHP,
+  formatShortDate,
+  toLocalDateKey,
+  type Transaction,
+} from '../core';
+import {
+  deleteTransaction,
+  getReceiptDataUrl,
+  updateTransactionMeta,
+  type PocketPaceState,
+} from '../db';
+import { AppIcon } from '../components/Icon';
+import { useToast } from '../components/ToastContext';
+
+interface LedgerPageProps {
+  state: PocketPaceState;
+}
+
+type FilterTab = 'ALL' | 'PERSONAL' | 'SHARED' | 'INCOME' | 'TRANSFERS';
+
+export function LedgerPage({ state }: LedgerPageProps) {
+  const { showToast } = useToast();
+  const [filter, setFilter] = useState<FilterTab>('ALL');
+  const [query, setQuery] = useState('');
+  const [editingTx, setEditingTx] = useState<Transaction | null>(null);
+  const [editNote, setEditNote] = useState('');
+  const [editDate, setEditDate] = useState('');
+  const [editCatId, setEditCatId] = useState('');
+  const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
+
+  const categoryMap = useMemo(
+    () => new Map(state.categories.map((c) => [c.id, c])),
+    [state.categories]
+  );
+  const bucketMap = useMemo(
+    () => new Map(state.buckets.map((b) => [b.id, b])),
+    [state.buckets]
+  );
+  const accountMap = useMemo(
+    () => new Map(state.accounts.map((a) => [a.id, a])),
+    [state.accounts]
+  );
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return state.transactions.filter((tx) => {
+      if (filter === 'PERSONAL' && (tx.is_shared_pot || tx.transaction_type !== 'EXPENSE'))
+        return false;
+      if (filter === 'SHARED' && !tx.is_shared_pot) return false;
+      if (filter === 'INCOME' && tx.transaction_type !== 'INCOME') return false;
+      if (
+        filter === 'TRANSFERS' &&
+        tx.transaction_type !== 'BUCKET_TRANSFER' &&
+        tx.transaction_type !== 'ACCOUNT_TRANSFER' &&
+        tx.transaction_type !== 'SWEEP'
+      )
+        return false;
+
+      if (!q) return true;
+      const catName = tx.category_id ? (categoryMap.get(tx.category_id)?.name ?? '') : '';
+      const bktName = tx.bucket_id ? (bucketMap.get(tx.bucket_id)?.name ?? '') : '';
+      const hay = `${tx.note ?? ''} ${catName} ${bktName} ${tx.transaction_type}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [state.transactions, filter, query, categoryMap, bucketMap]);
+
+  const groupedByDate = useMemo(() => {
+    const groups = new Map<string, Transaction[]>();
+    for (const tx of filtered) {
+      const key = toLocalDateKey(tx.occurred_at);
+      const list = groups.get(key) ?? [];
+      list.push(tx);
+      groups.set(key, list);
+    }
+    return Array.from(groups.entries()).sort((a, b) => b[0].localeCompare(a[0]));
+  }, [filtered]);
+
+  const openEdit = async (tx: Transaction) => {
+    setEditingTx(tx);
+    setEditNote(tx.note ?? '');
+    setEditDate(toLocalDateKey(tx.occurred_at));
+    setEditCatId(tx.category_id ?? '');
+    setReceiptUrl(null);
+    if (tx.receipt_local_id) {
+      const url = await getReceiptDataUrl(tx.receipt_local_id);
+      setReceiptUrl(url);
+    }
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingTx) return;
+    const occurredAt =
+      editDate === toLocalDateKey(editingTx.occurred_at)
+        ? editingTx.occurred_at
+        : new Date(`${editDate}T12:00:00`).toISOString();
+
+    await updateTransactionMeta(editingTx.id, {
+      note: editNote.trim() || null,
+      categoryId: editingTx.transaction_type === 'EXPENSE' ? editCatId || null : editingTx.category_id,
+      occurredAt,
+    });
+    showToast({ message: 'Transaction updated', tone: 'success' });
+    setEditingTx(null);
+  };
+
+  return (
+    <div className="space-y-4 pb-4">
+      <header className="pt-1">
+        <h1 className="text-xl font-extrabold text-slate-900">Ledger</h1>
+        <p className="text-xs text-slate-500">
+          {state.transactions.length} recorded entries · tap any item to edit or backdate
+        </p>
+      </header>
+
+      {/* Search */}
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+        <input
+          type="search"
+          placeholder="Search notes, categories, buckets..."
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="w-full rounded-2xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-xs font-medium text-slate-800 focus:border-teal-500 focus:outline-none"
+        />
+      </div>
+
+      {/* Filter pills */}
+      <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        {(
+          [
+            { id: 'ALL', label: 'All' },
+            { id: 'PERSONAL', label: 'Personal Expenses' },
+            { id: 'SHARED', label: 'Shared Pots' },
+            { id: 'INCOME', label: 'Inflows' },
+            { id: 'TRANSFERS', label: 'Transfers & Sweeps' },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setFilter(tab.id)}
+            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+              filter === tab.id
+                ? 'bg-slate-900 text-white'
+                : 'bg-white border border-slate-200 text-slate-600'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Grouped Transactions */}
+      {groupedByDate.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
+          No matching transactions found.
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {groupedByDate.map(([dateKey, items]) => (
+            <div key={dateKey} className="space-y-1.5">
+              <div className="flex items-center justify-between px-1">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  {dateKey === state.todayDateKey ? 'Today' : formatShortDate(dateKey)}
+                </span>
+                <span className="text-[11px] text-slate-400">{items.length} items</span>
+              </div>
+
+              <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200/80 bg-white overflow-hidden">
+                {items.map((tx) => {
+                  const cat = tx.category_id ? categoryMap.get(tx.category_id) : null;
+                  const bkt = tx.bucket_id ? bucketMap.get(tx.bucket_id) : null;
+                  const acc = tx.account_id ? accountMap.get(tx.account_id) : null;
+                  const isIncome = tx.transaction_type === 'INCOME';
+                  const isExpense = tx.transaction_type === 'EXPENSE';
+
+                  return (
+                    <div
+                      key={tx.id}
+                      className="flex items-center justify-between gap-2.5 px-3.5 py-3"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => openEdit(tx)}
+                        className="flex items-center gap-3 min-w-0 flex-1 text-left"
+                      >
+                        <div
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                            tx.is_shared_pot
+                              ? 'bg-violet-50 text-violet-700'
+                              : isIncome
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : isExpense
+                                  ? 'bg-slate-100 text-slate-700'
+                                  : 'bg-indigo-50 text-indigo-700'
+                          }`}
+                        >
+                          <AppIcon
+                            name={cat?.icon ?? (isIncome ? 'Banknote' : 'Wallet')}
+                            className="h-4 w-4"
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="truncate text-xs font-bold text-slate-900">
+                              {tx.note || cat?.name || tx.transaction_type}
+                            </span>
+                            {tx.is_shared_pot && (
+                              <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[9px] font-bold text-violet-700">
+                                SHARED
+                              </span>
+                            )}
+                            {tx.receipt_local_id && (
+                              <ImageIcon className="h-3 w-3 shrink-0 text-violet-500" />
+                            )}
+                          </div>
+                          <div className="truncate text-[11px] text-slate-400">
+                            {[cat?.name, bkt?.name, acc?.name].filter(Boolean).join(' · ')}
+                          </div>
+                        </div>
+                      </button>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span
+                          className={`text-xs font-extrabold tabular-nums ${
+                            isIncome
+                              ? 'text-emerald-700'
+                              : isExpense
+                                ? 'text-slate-900'
+                                : 'text-indigo-700'
+                          }`}
+                        >
+                          {isIncome ? '+' : isExpense ? '-' : ''}
+                          {formatPHP(tx.amount_cents)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => openEdit(tx)}
+                          aria-label="Edit"
+                          className="rounded-lg p-1 text-slate-300 hover:bg-slate-100 hover:text-slate-600"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Edit / Backdate Modal */}
+      {editingTx && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50">
+          <form
+            onSubmit={handleSaveEdit}
+            className="w-full max-w-[440px] rounded-t-3xl bg-white p-5 pb-7 space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">Edit Transaction</h3>
+                <p className="text-xs text-slate-500 tabular-nums">
+                  {editingTx.transaction_type} · {formatPHP(editingTx.amount_cents)}
+                </p>
+              </div>
+              <button type="button" onClick={() => setEditingTx(null)}>
+                <X className="h-5 w-5 text-slate-400" />
+              </button>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                Occurred Date (backdating won’t corrupt today’s ceiling)
+              </label>
+              <input
+                type="date"
+                value={editDate}
+                max={toLocalDateKey()}
+                onChange={(e) => setEditDate(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold"
+              />
+            </div>
+
+            {editingTx.transaction_type === 'EXPENSE' && (
+              <div>
+                <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                  Category
+                </label>
+                <select
+                  value={editCatId}
+                  onChange={(e) => setEditCatId(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold"
+                >
+                  {state.categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-500 mb-1">Note</label>
+              <input
+                type="text"
+                value={editNote}
+                onChange={(e) => setEditNote(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+              />
+            </div>
+
+            {receiptUrl && (
+              <div>
+                <div className="text-[11px] font-bold text-slate-500 mb-1">
+                  Attached Receipt Proof
+                </div>
+                <img
+                  src={receiptUrl}
+                  alt="Attached receipt"
+                  className="max-h-48 w-full rounded-2xl border border-slate-200 object-contain bg-slate-50"
+                />
+              </div>
+            )}
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  await deleteTransaction(editingTx.id);
+                  showToast({ message: 'Deleted & restored balance', tone: 'info' });
+                  setEditingTx(null);
+                }}
+                className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-700"
+              >
+                <Trash2 className="h-4 w-4" />
+                Delete
+              </button>
+              <button
+                type="submit"
+                className="flex-1 rounded-2xl bg-teal-600 py-3 text-sm font-bold text-white"
+              >
+                Save Changes
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
