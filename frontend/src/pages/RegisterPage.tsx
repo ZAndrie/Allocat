@@ -40,7 +40,7 @@ export function RegisterPage() {
     try {
       const account = await registerAccount({ displayName, email, password });
       showToast({
-        message: `Account created for ${account.display_name}! Let’s set up your allowance.`,
+        message: `Account created for ${account.display_name}! Let’s customize your tracker.`,
         tone: 'success',
       });
       navigate(nextPath, { replace: true });
@@ -56,7 +56,7 @@ export function RegisterPage() {
     setBusy(true);
     try {
       await loginAsDemoAccount();
-      showToast({ message: 'Signed in as Demo Student Account', tone: 'success' });
+      showToast({ message: 'Signed in as Demo Account', tone: 'success' });
       navigate('/dashboard', { replace: true });
     } finally {
       setBusy(false);
@@ -75,17 +75,17 @@ export function RegisterPage() {
               </div>
               <div>
                 <div className="text-lg font-extrabold tracking-tight">Allocat</div>
-                <div className="text-[11px] text-teal-200/80">Student Finance System</div>
+                <div className="text-[11px] text-teal-200/80">Personal Finance System</div>
               </div>
             </Link>
 
             <div>
               <h1 className="text-2xl font-extrabold leading-tight">
-                Start allocating your student allowance smarter.
+                Build a finance tracker tailored to your life.
               </h1>
               <p className="mt-2 text-xs text-slate-300 leading-relaxed">
-                Your account keeps its own private wallets, goals, debts, and shared pots
-                stored locally—with cloud sync ready for Laravel + Neon later.
+                Choose your currency, income cycle, categories, and active modules—all stored
+                privately per account with future cloud sync ready.
               </p>
             </div>
 
@@ -111,7 +111,7 @@ export function RegisterPage() {
               Just testing the system?
             </div>
             <p className="text-[11px] text-slate-300">
-              Skip registration and sign in with the pre-populated Demo Student Account.
+              Skip registration and sign in with the pre-populated Demo Account.
             </p>
             <button
               type="button"
@@ -136,13 +136,13 @@ export function RegisterPage() {
                 Back to Homepage
               </Link>
               <span className="rounded-full bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-teal-700">
-                Free Student Account
+                Free Personal Account
               </span>
             </div>
 
             <h2 className="text-2xl font-extrabold text-slate-900">Create your account</h2>
             <p className="mt-1 text-sm text-slate-500">
-              Register below and you’ll configure your allowance cycle in 30 seconds.
+              Register below and customize your currency, preset, and modules in 30 seconds.
             </p>
 
             {error && (
@@ -184,7 +184,7 @@ export function RegisterPage() {
                   type="email"
                   required
                   autoComplete="email"
-                  placeholder="juan@university.edu.ph"
+                  placeholder="you@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-medium text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none"

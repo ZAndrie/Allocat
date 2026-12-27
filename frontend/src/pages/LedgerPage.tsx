@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Image as ImageIcon, Pencil, Search, Trash2, X } from 'lucide-react';
 import {
-  formatPHP,
   formatShortDate,
   toLocalDateKey,
   type Transaction,
@@ -23,6 +22,7 @@ type FilterTab = 'ALL' | 'PERSONAL' | 'SHARED' | 'INCOME' | 'TRANSFERS';
 
 export function LedgerPage({ state }: LedgerPageProps) {
   const { showToast } = useToast();
+  const { fmt } = state;
   const [filter, setFilter] = useState<FilterTab>('ALL');
   const [query, setQuery] = useState('');
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
@@ -241,7 +241,7 @@ export function LedgerPage({ state }: LedgerPageProps) {
                         }`}
                       >
                         {isIncome ? '+' : isExpense ? '-' : ''}
-                        {formatPHP(tx.amount_cents)}
+                        {fmt(tx.amount_cents)}
                       </td>
                       <td className="py-3 pl-2 pr-4 text-right">
                         <button
@@ -275,7 +275,7 @@ export function LedgerPage({ state }: LedgerPageProps) {
               <div>
                 <h3 className="text-base font-bold text-slate-900">Edit Transaction</h3>
                 <p className="text-xs text-slate-500 tabular-nums">
-                  {editingTx.transaction_type} · {formatPHP(editingTx.amount_cents)}
+                  {editingTx.transaction_type} · {fmt(editingTx.amount_cents)}
                 </p>
               </div>
               <button type="button" onClick={() => setEditingTx(null)}>

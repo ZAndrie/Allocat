@@ -287,7 +287,7 @@ export function SharedPotDetailSheet({
               tab === 'MEMBERS' ? 'bg-white text-violet-800 shadow-2xs' : 'text-slate-500'
             }`}
           >
-            Classmates ({potContributors.length})
+            Members ({potContributors.length})
           </button>
           <button
             type="button"
@@ -302,12 +302,12 @@ export function SharedPotDetailSheet({
 
         {tab === 'MEMBERS' ? (
           <div className="space-y-3">
-            {/* Add classmate form */}
+            {/* Add member form */}
             <form onSubmit={handleAddMember} className="flex gap-2">
               <input
                 type="text"
                 required
-                placeholder="Classmate name"
+                placeholder="Member name"
                 value={memberName}
                 onChange={(e) => setMemberName(e.target.value)}
                 className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs"
@@ -331,7 +331,7 @@ export function SharedPotDetailSheet({
 
             {potContributors.length === 0 ? (
               <p className="rounded-2xl border border-dashed border-slate-200 p-4 text-center text-xs text-slate-500">
-                Add classmates above to track who paid their share.
+                Add members above to track who paid their share.
               </p>
             ) : (
               <div className="space-y-2">
@@ -425,7 +425,7 @@ export function SharedPotDetailSheet({
               <input
                 type="text"
                 required
-                placeholder="Item description (e.g., 4x Hardbound thesis copies)"
+                placeholder="Item description (e.g., Resort deposit, group dinner, supplies)"
                 value={expNote}
                 onChange={(e) => setExpNote(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs"

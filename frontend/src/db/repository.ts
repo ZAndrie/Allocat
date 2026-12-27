@@ -1,10 +1,10 @@
 import {
-  DEFAULT_CAMPUS_CATEGORIES,
-  DEFAULT_QUICK_LOG_PRESETS,
+  DEFAULT_TRACKER_MODULES,
   backupPayloadSchema,
   calendarDaysBetween,
   computeSafeToSpend,
   evaluateSplitRules,
+  getTrackerPreset,
   nextCycleDateKey,
   toLocalDateKey,
   type Account,
@@ -15,6 +15,7 @@ import {
   type Category,
   type CategoryDomain,
   type ContributorStatus,
+  type CurrencyCode,
   type Debt,
   type DebtDirection,
   type FinancialNature,
@@ -26,6 +27,8 @@ import {
   type SharedPotContributor,
   type SplitRule,
   type SplitType,
+  type TrackerModulesConfig,
+  type TrackerPresetId,
   type Transaction,
   type UserProfile,
 } from '../core';
@@ -114,6 +117,10 @@ export async function clearUserFinancialData(userId: string): Promise<void> {
 export interface OnboardingParams {
   userId?: string;
   displayName: string;
+  currencyCode?: CurrencyCode;
+  trackerPreset?: TrackerPresetId;
+  savingsTargetPercent?: number;
+  enabledModules?: TrackerModulesConfig;
   allowanceCycle: AllowanceCycle;
   nextAllowanceDate: string; // YYYY-MM-DD
   rolloverMode: RolloverMode;
@@ -238,8 +245,9 @@ export async function completeOnboarding(params: OnboardingParams): Promise<User
     },
   ];
 
+  const presetDef = getTrackerPreset(params.trackerPreset ?? 'GENERAL');
   const categoryIdByKey = new Map<string, string>();
-  const categories: Category[] = DEFAULT_CAMPUS_CATEGORIES.map((tpl) => {
+  const categories: Category[] = presetDef.categories.map((tpl) => {
     const id = newId();
     categoryIdByKey.set(tpl.key, id);
     return {
@@ -258,7 +266,7 @@ export async function completeOnboarding(params: OnboardingParams): Promise<User
     };
   });
 
-  const presets: QuickLogPreset[] = DEFAULT_QUICK_LOG_PRESETS.map((tpl) => ({
+  const presets: QuickLogPreset[] = presetDef.quickLogs.map((tpl) => ({
     id: newId(),
     user_id: userId,
     label: tpl.label,
@@ -296,12 +304,15 @@ export async function completeOnboarding(params: OnboardingParams): Promise<User
 
   const profile: UserProfile = {
     id: userId,
-    display_name: params.displayName.trim() || 'Student',
-    currency_code: 'PHP',
+    display_name: params.displayName.trim() || 'User',
+    currency_code: params.currencyCode ?? 'PHP',
+    tracker_preset: params.trackerPreset ?? 'GENERAL',
+    savings_target_percent: params.savingsTargetPercent ?? 20,
+    enabled_modules: params.enabledModules ?? DEFAULT_TRACKER_MODULES,
     allowance_cycle: params.allowanceCycle,
     next_allowance_date: params.nextAllowanceDate,
     rollover_mode: params.rolloverMode,
-    essential_daily_floor_cents: 10000, // ₱100/day default guardrail
+    essential_daily_floor_cents: presetDef.defaultEssentialFloorCents,
     sweep_prompt_hour: 21,
     default_sweep_bucket_id: emergencyBucketId,
     simple_wallet_mode: params.simpleWalletMode,
@@ -1324,11 +1335,24 @@ export async function createCategory(input: {
   return cat;
 }
 
+export async function deleteCategory(categoryId: string): Promise<void> {
+  const cat = await db.categories.get(categoryId);
+  if (!cat) return;
+  const ts = nowIso();
+  const deleted: Category = { ...cat, deleted_at: ts, updated_at: ts };
+  await db.categories.put(deleted);
+  await queueSync('categories', deleted.id, 'DELETE', deleted);
+}
+
 export async function updateUserProfile(
   patch: Partial<
     Pick<
       UserProfile,
       | 'display_name'
+      | 'currency_code'
+      | 'tracker_preset'
+      | 'savings_target_percent'
+      | 'enabled_modules'
       | 'allowance_cycle'
       | 'next_allowance_date'
       | 'rollover_mode'

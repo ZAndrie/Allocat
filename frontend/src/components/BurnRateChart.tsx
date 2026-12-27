@@ -1,12 +1,22 @@
 import { useState } from 'react';
 import { AlertTriangle, CheckCircle2, Flame } from 'lucide-react';
-import { formatPHP, formatShortDate, type WeeklyBurnRateResult } from '../core';
+import {
+  formatMoney,
+  formatShortDate,
+  type CurrencyCode,
+  type WeeklyBurnRateResult,
+} from '../core';
 
 interface BurnRateChartProps {
   data: WeeklyBurnRateResult;
+  currencyCode?: CurrencyCode;
 }
 
-export function BurnRateChart({ data }: BurnRateChartProps) {
+export function BurnRateChart({ data, currencyCode = 'PHP' }: BurnRateChartProps) {
+  const fmt = (
+    c: number,
+    opts?: { showSign?: boolean; omitDecimalsIfZero?: boolean }
+  ) => formatMoney(c, currencyCode, opts);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
 
   const width = 340;
@@ -106,11 +116,11 @@ export function BurnRateChart({ data }: BurnRateChartProps) {
           <div className="flex items-center gap-3 tabular-nums">
             {!activePoint.isFuture && (
               <span className="font-extrabold" style={{ color: strokeColor }}>
-                Actual: {formatPHP(activePoint.actualCumulativeCents, { omitDecimalsIfZero: true })}
+                Actual: {fmt(activePoint.actualCumulativeCents, { omitDecimalsIfZero: true })}
               </span>
             )}
             <span className="font-semibold text-slate-500">
-              Cap: {formatPHP(activePoint.plannedCumulativeCents, { omitDecimalsIfZero: true })}
+              Cap: {fmt(activePoint.plannedCumulativeCents, { omitDecimalsIfZero: true })}
             </span>
           </div>
         </div>
@@ -218,7 +228,7 @@ export function BurnRateChart({ data }: BurnRateChartProps) {
           </span>
         </div>
         <span className="font-semibold tabular-nums">
-          Week cap: {formatPHP(data.plannedBudgetCents, { omitDecimalsIfZero: true })}
+          Week cap: {fmt(data.plannedBudgetCents, { omitDecimalsIfZero: true })}
         </span>
       </div>
 

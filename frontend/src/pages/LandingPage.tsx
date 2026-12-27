@@ -97,7 +97,7 @@ export function LandingPage({ state }: LandingPageProps) {
                 Allocat
               </span>
               <span className="hidden sm:inline-block ml-2 rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-teal-700">
-                Student Finance System
+                Personal Finance System
               </span>
             </div>
           </div>
@@ -185,19 +185,19 @@ export function LandingPage({ state }: LandingPageProps) {
             <div className="lg:col-span-6 space-y-6">
               <div className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3.5 py-1 text-xs font-bold text-teal-800">
                 <Sparkles className="h-3.5 w-3.5 text-teal-600" />
-                Built for College Allowances, E-Wallets & Campus Budgets
+                Dynamic & Customizable Finance Tracker for Everyone
               </div>
 
               <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.1]">
-                Allocate every peso.{' '}
+                Allocate every unit.{' '}
                 <span className="text-teal-600">Know what’s safe to spend today.</span>
               </h1>
 
               <p className="text-base text-slate-600 leading-relaxed max-w-xl">
-                <strong>Allocat</strong> is a zero-bloat web finance system designed around
-                real student cashflow—daily and weekly allowances, Cash + GCash + Maya
-                tracking, automated savings splits, burn-rate analytics, and isolated group
-                project pots.
+                <strong>Allocat</strong> is a customizable personal finance web system built
+                for anyone—professionals, freelancers, households, and students. Pick your
+                currency, categories, and modules to manage cashflow, auto-splits, analytics,
+                and shared group pots effortlessly.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -329,7 +329,7 @@ export function LandingPage({ state }: LandingPageProps) {
                 <div className="grid grid-cols-2 gap-3.5">
                   <div>
                     <label className="block text-[11px] font-bold text-slate-500 mb-1">
-                      Personal Allowance (₱)
+                      Personal Budget / Income (₱)
                     </label>
                     <input
                       type="number"
@@ -366,7 +366,7 @@ export function LandingPage({ state }: LandingPageProps) {
                   </div>
                   <div>
                     <label className="block text-[11px] font-bold text-violet-700 mb-1">
-                      Thesis / Group Pot Held (₱)
+                      Shared Group Pot Held (₱)
                     </label>
                     <input
                       type="number"
@@ -383,7 +383,7 @@ export function LandingPage({ state }: LandingPageProps) {
                   <strong className="text-slate-800 tabular-nums">
                     {formatPHP(simResult.totalHeldWithShared)}
                   </strong>{' '}
-                  total, Allocat walls off your locked savings and classmate group funds so
+                  total, Allocat walls off your locked savings and shared group funds so
                   your daily cap stays honest.
                 </p>
               </div>
@@ -399,7 +399,7 @@ export function LandingPage({ state }: LandingPageProps) {
                 Core System Modules
               </span>
               <h2 className="mt-1 text-2xl sm:text-3xl font-extrabold text-slate-900">
-                Everything students need in one structured web workspace
+                Everything you need in one customizable finance workspace
               </h2>
             </div>
 
@@ -436,8 +436,8 @@ export function LandingPage({ state }: LandingPageProps) {
                   Analytics & Leakage Radar
                 </h3>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Weekly burn-rate variance curves, 20% Net Savings Rate meter, category
-                  breakdowns, anomaly alerts, and Semester PDF digests.
+                  Weekly burn-rate variance curves, customizable Savings Rate benchmarks,
+                  category breakdowns, anomaly alerts, and Period PDF digests.
                 </p>
                 <div className="text-xs font-bold text-indigo-700 group-hover:underline">
                   Open Analytics →
@@ -477,7 +477,7 @@ export function LandingPage({ state }: LandingPageProps) {
                 </h3>
                 <p className="text-xs text-slate-600 leading-relaxed">
                   25–100% savings goals with live ETA countdowns, plus isolated shared pots
-                  with classmate checklists, receipts, and PDF proof.
+                  with member checklists, receipts, and PDF proof.
                 </p>
                 <div className="text-xs font-bold text-violet-700 group-hover:underline">
                   Open Wallets & Pots →
@@ -492,7 +492,7 @@ export function LandingPage({ state }: LandingPageProps) {
       <footer className="border-t border-slate-200/80 bg-[#F7F9FB] py-6">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
           <div className="font-semibold text-slate-700">
-            Allocat — Student Money, Expenses & Savings Web System
+            Allocat — Customizable Personal Finance & Safe-to-Spend Web System
           </div>
           <div>Local-First IndexedDB · Ready for Laravel + Neon Cloud Sync</div>
         </div>

@@ -51,4 +51,4 @@ For testing all system features without creating a new account, sign in on `/log
 - **Email**: `demo@allocat.ph`
 - **Password**: `demo1234`
 
-You can also register any number of fresh student accounts via `/register`—each account's wallets, goals, debts, and shared pots are strictly isolated per user in IndexedDB.
+You can also register any number of fresh personal accounts via `/register`—each account can customize its own currency (`PHP`, `USD`, `EUR`, `GBP`, `SGD`, `AUD`, `JPY`), tracker preset, categories, quick-log chips, savings benchmark %, and active modules, with strict per-user isolation in IndexedDB.

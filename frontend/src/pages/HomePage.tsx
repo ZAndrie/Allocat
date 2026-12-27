@@ -11,7 +11,7 @@ import {
   Trash2,
   Zap,
 } from 'lucide-react';
-import { formatPHP, toLocalDateKey, type QuickLogPreset } from '../core';
+import { toLocalDateKey, type QuickLogPreset } from '../core';
 import {
   deleteTransaction,
   logExpense,
@@ -36,7 +36,7 @@ export function HomePage({ state }: HomePageProps) {
   const [busyPresetId, setBusyPresetId] = useState<string | null>(null);
   const [sweeping, setSweeping] = useState(false);
 
-  const { profile, safeToSpend, defaultAccount, personalBucket } = state;
+  const { profile, safeToSpend, defaultAccount, personalBucket, fmt, modules } = state;
 
   const categoryMap = useMemo(
     () => new Map(state.categories.map((c) => [c.id, c])),
@@ -85,7 +85,7 @@ export function HomePage({ state }: HomePageProps) {
       });
 
       showToast({
-        message: `${preset.label} · -${formatPHP(preset.amount_cents)}`,
+        message: `${preset.label} · -${fmt(preset.amount_cents)}`,
         tone: 'success',
         undoLabel: 'Undo',
         onUndo: async () => {
@@ -116,7 +116,7 @@ export function HomePage({ state }: HomePageProps) {
         note: `Pocket Sweep → ${sweepTargetBucket.name}`,
       });
       showToast({
-        message: `Swept ${formatPHP(amount)} to ${sweepTargetBucket.name}!`,
+        message: `Swept ${fmt(amount)} to ${sweepTargetBucket.name}!`,
         tone: 'success',
         undoLabel: 'Undo',
         onUndo: async () => {
@@ -141,7 +141,7 @@ export function HomePage({ state }: HomePageProps) {
             Welcome back, {profile.display_name}
           </h1>
           <p className="text-sm text-slate-500">
-            Daily campus cashflow overview · {state.todayDateKey}
+            Daily personal cashflow overview · {state.todayDateKey}
           </p>
         </div>
 
@@ -160,13 +160,13 @@ export function HomePage({ state }: HomePageProps) {
             className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-bold text-white shadow-xs hover:bg-teal-700 transition cursor-pointer"
           >
             <ArrowDownLeft className="h-4 w-4 text-teal-100" />
-            Log Allowance / Inflow
+            Log Income / Inflow
           </button>
         </div>
       </header>
 
-      {/* Top KPI Ribbon */}
-      {state.streaks && state.netSavingsRate && (
+      {/* Top KPI Ribbon (respects Streaks toggle) */}
+      {modules.showStreaks && state.streaks && state.netSavingsRate && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="rounded-2xl border border-amber-200/80 bg-white p-4 shadow-2xs flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
@@ -201,7 +201,7 @@ export function HomePage({ state }: HomePageProps) {
                 {state.netSavingsRate.ratePercent}%
               </div>
               <div className="text-xs font-medium text-slate-500">
-                30d Savings Rate (20% goal)
+                30d Savings Rate ({state.savingsTargetPercent}% goal)
               </div>
             </div>
           </div>
@@ -212,7 +212,7 @@ export function HomePage({ state }: HomePageProps) {
             </div>
             <div>
               <div className="text-lg font-extrabold text-slate-900 tabular-nums">
-                {formatPHP(state.streaks.totalSweptCents, { omitDecimalsIfZero: true })}
+                {fmt(state.streaks.totalSweptCents, { omitDecimalsIfZero: true })}
               </div>
               <div className="text-xs font-medium text-slate-500">Total Swept Savings</div>
             </div>
@@ -228,10 +228,12 @@ export function HomePage({ state }: HomePageProps) {
             result={safeToSpend}
             nextAllowanceDate={profile.next_allowance_date}
             rolloverMode={profile.rollover_mode}
+            currencyCode={state.currencyCode}
             onUpdateAllowanceDate={() => navigate('/settings')}
           />
 
           {/* 1-Tap Quick-Log Chips */}
+          {modules.showQuickLog && (
           <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -267,16 +269,17 @@ export function HomePage({ state }: HomePageProps) {
                       {preset.label}
                     </div>
                     <div className="text-sm font-extrabold text-teal-700 tabular-nums">
-                      {formatPHP(preset.amount_cents, { omitDecimalsIfZero: true })}
+                      {fmt(preset.amount_cents, { omitDecimalsIfZero: true })}
                     </div>
                   </div>
                 </button>
               ))}
             </div>
           </section>
+          )}
 
           {/* Pocket Sweep Banner */}
-          {sweepTargetBucket && safeToSpend.rolloverSurplusCents > 0 && (
+          {modules.showPocketSweep && sweepTargetBucket && safeToSpend.rolloverSurplusCents > 0 && (
             <section
               className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                 isSweepTime
@@ -299,7 +302,7 @@ export function HomePage({ state }: HomePageProps) {
                   <p className="text-xs text-slate-600">
                     Sweep{' '}
                     <strong className="tabular-nums text-indigo-700">
-                      {formatPHP(safeToSpend.rolloverSurplusCents)}
+                      {fmt(safeToSpend.rolloverSurplusCents)}
                     </strong>{' '}
                     of today’s unused daily allowance straight into{' '}
                     <strong>{sweepTargetBucket.name}</strong>?
@@ -411,7 +414,7 @@ export function HomePage({ state }: HomePageProps) {
                           }`}
                         >
                           {isIncome ? '+' : isExpense ? '-' : ''}
-                          {formatPHP(tx.amount_cents)}
+                          {fmt(tx.amount_cents)}
                         </span>
                         <button
                           type="button"

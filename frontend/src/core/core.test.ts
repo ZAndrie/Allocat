@@ -8,7 +8,9 @@ import {
   computeSafeToSpend,
   computeWeeklyBurnRate,
   evaluateSplitRules,
+  formatMoney,
   formatPHP,
+  getTrackerPreset,
   pesosToCents,
   simulateBoostEtaDaysSaved,
 } from './index';
@@ -71,10 +73,14 @@ describe('money helpers', () => {
     expect(pesosToCents('-25.05')).toBe(-2505);
   });
 
-  it('formats PHP currency cleanly', () => {
+  it('formats PHP and multi-currency values cleanly', () => {
     expect(formatPHP(12000)).toBe('₱120.00');
     expect(formatPHP(-3000)).toBe('-₱30.00');
     expect(formatPHP(5000, { showSign: true })).toBe('+₱50.00');
+    expect(formatMoney(12550, 'USD')).toBe('$125.50');
+    expect(formatMoney(5000, 'EUR', { omitDecimalsIfZero: true })).toBe('€50');
+    expect(getTrackerPreset('GENERAL').categories.length).toBeGreaterThanOrEqual(5);
+    expect(getTrackerPreset('MINIMAL').categories.length).toBe(5);
   });
 
   it('computes DST-safe calendar day differences', () => {

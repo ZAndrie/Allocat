@@ -49,7 +49,7 @@ export function LoginPage() {
     try {
       await loginAsDemoAccount();
       showToast({
-        message: 'Signed in as Demo Student Account (full test data ready)',
+        message: 'Signed in as Demo Account (full sample data ready)',
         tone: 'success',
       });
       navigate(nextPath, { replace: true });
@@ -90,17 +90,17 @@ export function LoginPage() {
               </div>
               <div>
                 <div className="text-lg font-extrabold tracking-tight">Allocat</div>
-                <div className="text-[11px] text-teal-200/80">Student Finance System</div>
+                <div className="text-[11px] text-teal-200/80">Personal Finance System</div>
               </div>
             </Link>
 
             <div>
               <h1 className="text-2xl font-extrabold leading-tight">
-                Welcome back to your campus cashflow hub.
+                Welcome back to your personal finance hub.
               </h1>
               <p className="mt-2 text-xs text-slate-300 leading-relaxed">
-                Sign in to access your Dashboard, Analytics & Leakage Radar, Wallets, Auto-Split
-                Rules, Debt Ledger, and Isolated Shared Group Pots.
+                Sign in to access your customizable Dashboard, Analytics & Spending Radar,
+                Wallets, Auto-Split Rules, Debt Ledger, and Isolated Shared Group Pots.
               </p>
             </div>
           </div>
@@ -123,7 +123,7 @@ export function LoginPage() {
             </div>
 
             <p className="text-[11px] text-slate-300">
-              Pre-loaded with 2 weeks of student transactions, goals, peer debts, and a Thesis
+              Pre-loaded with 2 weeks of everyday transactions, goals, debts, and a Shared
               Group Pot to test the entire system:
             </p>
 
@@ -200,7 +200,7 @@ export function LoginPage() {
                   type="email"
                   required
                   autoComplete="email"
-                  placeholder="student@university.edu.ph"
+                  placeholder="you@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none"
@@ -253,7 +253,7 @@ export function LoginPage() {
               to={`/register${nextPath !== '/dashboard' ? `?next=${encodeURIComponent(nextPath)}` : ''}`}
               className="font-bold text-teal-700 hover:underline"
             >
-              Create a free student account →
+              Create a free account →
             </Link>
           </div>
         </div>

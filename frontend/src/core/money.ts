@@ -1,7 +1,32 @@
-import type { AllowanceCycle } from './types';
+import type { AllowanceCycle, CurrencyCode } from './types';
+
+export interface CurrencyMeta {
+  code: CurrencyCode;
+  symbol: string;
+  locale: string;
+  label: string;
+}
+
+export const CURRENCY_OPTIONS: CurrencyMeta[] = [
+  { code: 'PHP', symbol: '₱', locale: 'en-PH', label: 'PHP (₱) — Philippine Peso' },
+  { code: 'USD', symbol: '$', locale: 'en-US', label: 'USD ($) — US Dollar' },
+  { code: 'EUR', symbol: '€', locale: 'en-IE', label: 'EUR (€) — Euro' },
+  { code: 'GBP', symbol: '£', locale: 'en-GB', label: 'GBP (£) — British Pound' },
+  { code: 'SGD', symbol: 'S$', locale: 'en-SG', label: 'SGD (S$) — Singapore Dollar' },
+  { code: 'AUD', symbol: 'A$', locale: 'en-AU', label: 'AUD (A$) — Australian Dollar' },
+  { code: 'JPY', symbol: '¥', locale: 'ja-JP', label: 'JPY (¥) — Japanese Yen' },
+];
+
+export function getCurrencyMeta(code: CurrencyCode = 'PHP'): CurrencyMeta {
+  return CURRENCY_OPTIONS.find((c) => c.code === code) ?? CURRENCY_OPTIONS[0];
+}
+
+export function getCurrencySymbol(code: CurrencyCode = 'PHP'): string {
+  return getCurrencyMeta(code).symbol;
+}
 
 /**
- * Safely converts a peso string or number into integer centavos
+ * Safely converts a currency string or number into integer minor units (centavos/cents)
  * without floating-point precision drift.
  */
 export function pesosToCents(input: string | number): number {
@@ -9,7 +34,7 @@ export function pesosToCents(input: string | number): number {
     if (!Number.isFinite(input)) return 0;
     return Math.round(input * 100);
   }
-  const cleaned = input.replace(/[₱,\s]/g, '').trim();
+  const cleaned = input.replace(/[₱$€£¥,\sA-Za-z]/g, '').trim();
   if (!cleaned) return 0;
 
   const isNegative = cleaned.startsWith('-');
@@ -37,23 +62,32 @@ export function centsToInputString(cents: number): string {
   return frac === 0 ? `${sign}${whole}` : `${sign}${whole}.${String(frac).padStart(2, '0')}`;
 }
 
+export function formatMoney(
+  cents: number,
+  currencyCode: CurrencyCode = 'PHP',
+  options?: { showSign?: boolean; omitDecimalsIfZero?: boolean }
+): string {
+  const meta = getCurrencyMeta(currencyCode);
+  const isNegative = cents < 0;
+  const absCents = Math.abs(cents);
+  const major = absCents / 100;
+  const hasDecimals = absCents % 100 !== 0;
+
+  const formatted = new Intl.NumberFormat(meta.locale, {
+    minimumFractionDigits: options?.omitDecimalsIfZero && !hasDecimals ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(major);
+
+  if (isNegative) return `-${meta.symbol}${formatted}`;
+  if (options?.showSign && cents > 0) return `+${meta.symbol}${formatted}`;
+  return `${meta.symbol}${formatted}`;
+}
+
 export function formatPHP(
   cents: number,
   options?: { showSign?: boolean; omitDecimalsIfZero?: boolean }
 ): string {
-  const isNegative = cents < 0;
-  const absCents = Math.abs(cents);
-  const pesos = absCents / 100;
-  const hasDecimals = absCents % 100 !== 0;
-
-  const formatted = new Intl.NumberFormat('en-PH', {
-    minimumFractionDigits: options?.omitDecimalsIfZero && !hasDecimals ? 0 : 2,
-    maximumFractionDigits: 2,
-  }).format(pesos);
-
-  if (isNegative) return `-₱${formatted}`;
-  if (options?.showSign && cents > 0) return `+₱${formatted}`;
-  return `₱${formatted}`;
+  return formatMoney(cents, 'PHP', options);
 }
 
 /**

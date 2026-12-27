@@ -11,9 +11,8 @@ import {
   X,
 } from 'lucide-react';
 import {
-  STUDENT_GOAL_TEMPLATES,
+  GOAL_TEMPLATES,
   computeGoalEta,
-  formatPHP,
   formatShortDate,
   pesosToCents,
   simulateBoostEtaDaysSaved,
@@ -62,7 +61,7 @@ export function WalletsPage({ state }: WalletsPageProps) {
   const [transferAmount, setTransferAmount] = useState('');
   const [transferNote, setTransferNote] = useState('');
 
-  const { safeToSpend, profile, defaultAccount, personalBucket } = state;
+  const { safeToSpend, profile, defaultAccount, personalBucket, fmt, modules } = state;
   if (!safeToSpend || !profile || !defaultAccount || !personalBucket) return null;
 
   const personalAndGoals = state.buckets.filter((b) => b.bucket_type !== 'SHARED_POT');
@@ -160,7 +159,7 @@ export function WalletsPage({ state }: WalletsPageProps) {
           note: transferNote,
         });
         showToast({
-          message: `Moved ${formatPHP(amountCents)} between buckets`,
+          message: `Moved ${fmt(amountCents)} between buckets`,
           tone: 'success',
         });
       } else if (modal === 'TRANSFER_ACCOUNT') {
@@ -171,7 +170,7 @@ export function WalletsPage({ state }: WalletsPageProps) {
           note: transferNote,
         });
         showToast({
-          message: `Moved ${formatPHP(amountCents)} between wallets`,
+          message: `Moved ${fmt(amountCents)} between wallets`,
           tone: 'success',
         });
       }
@@ -205,7 +204,8 @@ export function WalletsPage({ state }: WalletsPageProps) {
         </span>
       </header>
 
-      {/* Segmented Switcher */}
+      {/* Segmented Switcher (hides Shared Pots tab if disabled in customizer) */}
+      {modules.showSharedPots && (
       <div className="inline-grid grid-cols-2 rounded-xl bg-slate-200/70 p-1 w-full sm:w-auto sm:min-w-[340px]">
         <button
           type="button"
@@ -230,15 +230,16 @@ export function WalletsPage({ state }: WalletsPageProps) {
           Shared Pots ({sharedPots.length})
         </button>
       </div>
+      )}
 
-      {sectionTab === 'GOALS' ? (
+      {!modules.showSharedPots || sectionTab === 'GOALS' ? (
         <>
           {/* Physical Accounts Section */}
           <section className="space-y-2.5">
             <div className="flex items-center justify-between">
               <h2 className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
                 <Wallet className="h-3.5 w-3.5 text-teal-600" />
-                Physical Wallets · {formatPHP(safeToSpend.liquidCashCents)}
+                Physical Wallets · {fmt(safeToSpend.liquidCashCents)}
               </h2>
               <div className="flex items-center gap-1.5">
                 {state.accounts.length >= 2 && (
@@ -280,7 +281,7 @@ export function WalletsPage({ state }: WalletsPageProps) {
                   </div>
                   <div className="mt-1 text-xs font-bold text-slate-800 truncate">{acc.name}</div>
                   <div className="mt-1 text-base font-extrabold text-slate-900 tabular-nums">
-                    {formatPHP(acc.current_balance_cents)}
+                    {fmt(acc.current_balance_cents)}
                   </div>
                 </div>
               ))}
@@ -368,14 +369,14 @@ export function WalletsPage({ state }: WalletsPageProps) {
                             {bkt.bucket_type === 'PERSONAL_SPENDING'
                               ? 'Feeds your Daily Safe-to-Spend'
                               : bkt.target_amount_cents
-                                ? `Target: ${formatPHP(bkt.target_amount_cents, { omitDecimalsIfZero: true })}`
+                                ? `Target: ${fmt(bkt.target_amount_cents, { omitDecimalsIfZero: true })}`
                                 : 'Locked reserve'}
                           </div>
                         </div>
                       </div>
                       <div className="text-right shrink-0">
                         <div className="text-base font-extrabold text-slate-900 tabular-nums">
-                          {formatPHP(bkt.current_balance_cents)}
+                          {fmt(bkt.current_balance_cents)}
                         </div>
                         {eta && (
                           <div className="text-[11px] font-semibold text-indigo-600">
@@ -447,7 +448,7 @@ export function WalletsPage({ state }: WalletsPageProps) {
           <div className="flex items-center justify-between">
             <h2 className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-violet-700">
               <Users className="h-3.5 w-3.5" />
-              Isolated Shared Pots · {formatPHP(safeToSpend.sharedPotsCents)}
+              Isolated Shared Pots · {fmt(safeToSpend.sharedPotsCents)}
             </h2>
             <button
               type="button"
@@ -463,16 +464,16 @@ export function WalletsPage({ state }: WalletsPageProps) {
           </div>
 
           <div className="rounded-2xl border border-violet-200 bg-violet-50/60 p-3.5 text-xs text-violet-900">
-            <strong>Strict Co-Mingling Protection:</strong> Classmate collections and project
+            <strong>Strict Co-Mingling Protection:</strong> Group collections and shared
             expenses inside Shared Pots never affect your personal Daily Safe-to-Spend or
-            burn-rate charts. Tap any pot to manage classmates, attach receipt photos, and
+            burn-rate charts. Click any pot to manage members, attach receipt photos, and
             export PDF/CSV proof.
           </div>
 
           {sharedPots.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-violet-200 bg-white p-6 text-center text-xs text-slate-500">
-              No Shared Group Pots yet. Create one for thesis binding, org shirts, or class
-              events.
+              No Shared Group Pots yet. Create one for group trips, roommate utilities, events,
+              or collaborative projects.
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
@@ -498,19 +499,19 @@ export function WalletsPage({ state }: WalletsPageProps) {
                         </div>
                         <div className="text-[11px] text-violet-700 font-medium">
                           {members.length > 0
-                            ? `${paidCount}/${members.length} classmates paid`
-                            : 'Tap to add classmates & receipts'}
+                            ? `${paidCount}/${members.length} members paid`
+                            : 'Click to add members & receipts'}
                         </div>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <div className="text-right">
                         <div className="text-base font-extrabold text-violet-950 tabular-nums">
-                          {formatPHP(pot.current_balance_cents)}
+                          {fmt(pot.current_balance_cents)}
                         </div>
                         {pot.target_amount_cents && (
                           <div className="text-[10px] text-slate-400 tabular-nums">
-                            of {formatPHP(pot.target_amount_cents, { omitDecimalsIfZero: true })}
+                            of {fmt(pot.target_amount_cents, { omitDecimalsIfZero: true })}
                           </div>
                         )}
                       </div>
@@ -628,7 +629,7 @@ export function WalletsPage({ state }: WalletsPageProps) {
 
             {bktType === 'SAVINGS_GOAL' && (
               <div className="flex flex-wrap gap-1.5">
-                {STUDENT_GOAL_TEMPLATES.map((tpl) => (
+                {GOAL_TEMPLATES.map((tpl) => (
                   <button
                     key={tpl.name}
                     type="button"
@@ -639,7 +640,7 @@ export function WalletsPage({ state }: WalletsPageProps) {
                     }}
                     className="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
                   >
-                    + {tpl.name} ({formatPHP(tpl.target_amount_cents, { omitDecimalsIfZero: true })})
+                    + {tpl.name} ({fmt(tpl.target_amount_cents, { omitDecimalsIfZero: true })})
                   </button>
                 ))}
               </div>
@@ -650,8 +651,8 @@ export function WalletsPage({ state }: WalletsPageProps) {
               required
               placeholder={
                 bktType === 'SHARED_POT'
-                  ? 'e.g., Thesis Binding Pot, Org Shirt Collection'
-                  : 'e.g., Laptop Upgrade, Graduation Fees'
+                  ? 'e.g., Weekend Trip Pot, Roommate Utilities, Event Fund'
+                  : 'e.g., Emergency Fund, Travel Goal, Tech Upgrade'
               }
               value={bktName}
               onChange={(e) => setBktName(e.target.value)}
@@ -704,7 +705,7 @@ export function WalletsPage({ state }: WalletsPageProps) {
                 >
                   {(modal === 'TRANSFER_BUCKET' ? state.buckets : state.accounts).map((x) => (
                     <option key={x.id} value={x.id}>
-                      {x.name} ({formatPHP(x.current_balance_cents, { omitDecimalsIfZero: true })})
+                      {x.name} ({fmt(x.current_balance_cents, { omitDecimalsIfZero: true })})
                     </option>
                   ))}
                 </select>
@@ -718,7 +719,7 @@ export function WalletsPage({ state }: WalletsPageProps) {
                 >
                   {(modal === 'TRANSFER_BUCKET' ? state.buckets : state.accounts).map((x) => (
                     <option key={x.id} value={x.id}>
-                      {x.name} ({formatPHP(x.current_balance_cents, { omitDecimalsIfZero: true })})
+                      {x.name} ({fmt(x.current_balance_cents, { omitDecimalsIfZero: true })})
                     </option>
                   ))}
                 </select>

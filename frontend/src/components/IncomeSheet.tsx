@@ -26,10 +26,10 @@ interface IncomeSheetProps {
 }
 
 const INFLOW_OPTIONS: Array<{ value: InflowType; label: string; hint: string }> = [
-  { value: 'ALLOWANCE', label: 'Allowance', hint: 'Runs auto-split rules' },
-  { value: 'EXTRA_INCOME', label: 'Extra Cash', hint: 'Tutoring, gift, gig' },
-  { value: 'DEBT_RECEIVED', label: 'Loan Repaid', hint: 'Friend paid you back' },
-  { value: 'SHARED_COLLECTION', label: 'Group Pot', hint: 'Class/thesis funds' },
+  { value: 'ALLOWANCE', label: 'Primary Income', hint: 'Runs auto-split rules' },
+  { value: 'EXTRA_INCOME', label: 'Extra Cash', hint: 'Bonus, side gig, gift' },
+  { value: 'DEBT_RECEIVED', label: 'Loan Repaid', hint: 'Someone paid you back' },
+  { value: 'SHARED_COLLECTION', label: 'Group Pot', hint: 'Trip / event / shared funds' },
 ];
 
 export function IncomeSheet({
@@ -336,7 +336,7 @@ export function IncomeSheet({
 
           <input
             type="text"
-            placeholder="Optional note (e.g., Weekly baon from parents, Thesis share - Juan)"
+            placeholder="Optional note (e.g., Payday deposit, Weekend trip share - Alex)"
             value={note}
             onChange={(e) => setNote(e.target.value)}
             className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-700 focus:border-teal-500 focus:bg-white focus:outline-none"

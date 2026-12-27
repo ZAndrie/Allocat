@@ -1,6 +1,6 @@
 import { computeNetSavingsRate, computeSpendingBreakdown } from './analytics';
-import { addDaysToDateKey, formatPHP, toLocalDateKey } from './money';
-import type { Bucket, Category, Debt, Transaction } from './types';
+import { addDaysToDateKey, formatMoney, toLocalDateKey } from './money';
+import type { Bucket, Category, CurrencyCode, Debt, Transaction } from './types';
 
 export interface LeakageAlert {
   id: string;
@@ -26,7 +26,9 @@ export function computeLeakageRadar(input: {
   transactions: Transaction[];
   categories: Category[];
   buckets: Bucket[];
+  currencyCode?: CurrencyCode;
 }): LeakageAlert[] {
+  const cur = input.currencyCode ?? 'PHP';
   const catMap = new Map(input.categories.map((c) => [c.id, c]));
   const recentStart = addDaysToDateKey(input.todayDateKey, -6); // 7 days inclusive
   const baselineStart = addDaysToDateKey(input.todayDateKey, -27); // prior 21 days (3 weeks)
@@ -86,8 +88,8 @@ export function computeLeakageRadar(input: {
           categoryName: cat.name,
           categoryIcon: cat.icon,
           headline: `${cat.name} is up ${pctChange}% this week`,
-          detail: `${formatPHP(recent.cents)} spent across ${recent.count} visits (usual weekly pace: ${formatPHP(baselineWeeklyAvg)}).`,
-          tradeoffHint: `Trimming just 1 visit per week (${formatPHP(avgPerVisit, { omitDecimalsIfZero: true })}) frees ${formatPHP(monthlyPreserve, { omitDecimalsIfZero: true })}/month toward ${goalLabel}.`,
+          detail: `${formatMoney(recent.cents, cur)} spent across ${recent.count} visits (usual weekly pace: ${formatMoney(baselineWeeklyAvg, cur)}).`,
+          tradeoffHint: `Trimming just 1 visit per week (${formatMoney(avgPerVisit, cur, { omitDecimalsIfZero: true })}) frees ${formatMoney(monthlyPreserve, cur, { omitDecimalsIfZero: true })}/month toward ${goalLabel}.`,
           percentChange: pctChange,
           recentTotalCents: recent.cents,
           recentVisitCount: recent.count,
@@ -122,8 +124,8 @@ export function computeLeakageRadar(input: {
       categoryName: discretionaryTop.cat.name,
       categoryIcon: discretionaryTop.cat.icon,
       headline: `Small swap opportunity in ${discretionaryTop.cat.name}`,
-      detail: `${formatPHP(discretionaryTop.stats.cents)} across ${discretionaryTop.stats.count} entries in the past 7 days.`,
-      tradeoffHint: `Skipping 1 item (${formatPHP(avgItem, { omitDecimalsIfZero: true })}) per week preserves ${formatPHP(monthlySaved, { omitDecimalsIfZero: true })}/month for midterm supplies or ${goalLabel}.`,
+      detail: `${formatMoney(discretionaryTop.stats.cents, cur)} across ${discretionaryTop.stats.count} entries in the past 7 days.`,
+      tradeoffHint: `Skipping 1 item (${formatMoney(avgItem, cur, { omitDecimalsIfZero: true })}) per week preserves ${formatMoney(monthlySaved, cur, { omitDecimalsIfZero: true })}/month toward ${goalLabel}.`,
       percentChange: null,
       recentTotalCents: discretionaryTop.stats.cents,
       recentVisitCount: discretionaryTop.stats.count,
@@ -201,7 +203,7 @@ export function computeSemesterDigest(input: {
   ).length;
 
   return {
-    periodLabel: `Last ${lookbackDays} days (Term Digest)`,
+    periodLabel: `Last ${lookbackDays} days (Period Digest)`,
     grossPersonalInflowsCents: savings.grossPersonalInflowsCents,
     totalPersonalExpensesCents: breakdown.totalExpenseCents,
     totalSavedAndSweptCents: savings.savedCents,

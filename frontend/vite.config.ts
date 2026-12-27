@@ -11,10 +11,10 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
       manifest: {
-        name: 'Allocat — Student Money & Safe-to-Spend Tracker',
+        name: 'Allocat — Customizable Personal Finance System',
         short_name: 'Allocat',
         description:
-          'Offline-first daily cashflow companion built for college student allowances, auto-splits, and group pots.',
+          'Customizable, offline-first personal finance system for daily Safe-to-Spend budgets, auto-splits, analytics, and shared group pots.',
         theme_color: '#0D9488',
         background_color: '#F7F9FB',
         display: 'standalone',

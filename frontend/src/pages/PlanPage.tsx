@@ -13,7 +13,6 @@ import {
 } from 'lucide-react';
 import {
   evaluateSplitRules,
-  formatPHP,
   formatShortDate,
   pesosToCents,
   toLocalDateKey,
@@ -42,6 +41,7 @@ interface PlanPageProps {
 
 export function PlanPage({ state }: PlanPageProps) {
   const { showToast } = useToast();
+  const { fmt, modules } = state;
   const [sectionTab, setSectionTab] = useState<'SPLITS' | 'DEBTS'>('SPLITS');
   const [modal, setModal] = useState<
     null | 'NEW_RULE' | 'NEW_OBLIGATION' | 'NEW_DEBT' | 'REPAY_DEBT'
@@ -167,7 +167,7 @@ export function PlanPage({ state }: PlanPageProps) {
         state.categories.find((c) => c.financial_nature === 'OBLIGATION')?.id ?? null,
     });
     showToast({
-      message: `Reserved "${obTitle}" (${formatPHP(amountCents)})`,
+      message: `Reserved "${obTitle}" (${fmt(amountCents)})`,
       tone: 'success',
     });
     setObTitle('');
@@ -228,7 +228,7 @@ export function PlanPage({ state }: PlanPageProps) {
       fallbackCategoryId: state.categories[0]?.id ?? '',
     });
     showToast({
-      message: `Recorded ${formatPHP(Math.min(cents, activeDebt.remaining_cents))} repayment`,
+      message: `Recorded ${fmt(Math.min(cents, activeDebt.remaining_cents))} repayment`,
       tone: 'success',
     });
     setModal(null);
@@ -244,7 +244,8 @@ export function PlanPage({ state }: PlanPageProps) {
         </p>
       </header>
 
-      {/* Segmented Switcher */}
+      {/* Segmented Switcher (hides Debt tab if disabled in customizer) */}
+      {modules.showDebtLedger && (
       <div className="inline-grid grid-cols-2 rounded-xl bg-slate-200/70 p-1 w-full sm:w-auto sm:min-w-[340px]">
         <button
           type="button"
@@ -269,8 +270,9 @@ export function PlanPage({ state }: PlanPageProps) {
           Debt Ledger ({activeDebts.length})
         </button>
       </div>
+      )}
 
-      {sectionTab === 'SPLITS' ? (
+      {!modules.showDebtLedger || sectionTab === 'SPLITS' ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Auto-Split Rules Section */}
           <section className="lg:col-span-7 space-y-3 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
@@ -303,7 +305,7 @@ export function PlanPage({ state }: PlanPageProps) {
                   const dest = bucketMap.get(rule.destination_bucket_id);
                   const valLabel =
                     rule.split_type === 'FIXED_AMOUNT'
-                      ? formatPHP(rule.allocation_value, { omitDecimalsIfZero: true })
+                      ? fmt(rule.allocation_value, { omitDecimalsIfZero: true })
                       : `${(rule.allocation_value / 100).toFixed(0)}%`;
 
                   return (
@@ -367,14 +369,14 @@ export function PlanPage({ state }: PlanPageProps) {
                 <div className="flex justify-between text-xs text-teal-900">
                   <span>Auto-saved / routed:</span>
                   <strong className="tabular-nums">
-                    {formatPHP(simEval.totalAllocatedCents)}
+                    {fmt(simEval.totalAllocatedCents)}
                   </strong>
                 </div>
                 <div className="flex justify-between text-xs text-teal-900">
                   <span>Left for spending ({state.profile.allowance_cycle.toLowerCase()}):</span>
                   <strong className="tabular-nums">
-                    {formatPHP(simEval.remainingPersonalCents)} (≈{' '}
-                    {formatPHP(simEval.projectedDailyPersonalCents)}/day)
+                    {fmt(simEval.remainingPersonalCents)} (≈{' '}
+                    {fmt(simEval.projectedDailyPersonalCents)}/day)
                   </strong>
                 </div>
                 {simEval.guardrailWarning && (
@@ -406,8 +408,8 @@ export function PlanPage({ state }: PlanPageProps) {
 
             {unpaidObligations.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-4 text-xs text-slate-500">
-                No upcoming unpaid bills. Add boarding house rent, utilities, or org fees due
-                before your next allowance so Allocat reserves them automatically.
+                No upcoming unpaid bills. Add rent, utilities, subscriptions, or scheduled
+                dues before your next income date so Allocat reserves them automatically.
               </div>
             ) : (
               <div className="space-y-2">
@@ -437,7 +439,7 @@ export function PlanPage({ state }: PlanPageProps) {
 
                       <div className="flex items-center gap-2 shrink-0">
                         <span className="text-xs font-extrabold text-slate-900 tabular-nums">
-                          {formatPHP(ob.amount_cents)}
+                          {fmt(ob.amount_cents)}
                         </span>
                         <button
                           type="button"
@@ -485,7 +487,7 @@ export function PlanPage({ state }: PlanPageProps) {
                     >
                       <span className="line-through">{ob.title}</span>
                       <span className="tabular-nums font-semibold">
-                        {formatPHP(ob.amount_cents)}
+                        {fmt(ob.amount_cents)}
                       </span>
                     </div>
                   ))}
@@ -505,7 +507,7 @@ export function PlanPage({ state }: PlanPageProps) {
                 Money I Owe
               </div>
               <div className="mt-1 text-lg font-extrabold text-rose-950 tabular-nums">
-                {formatPHP(totalOwedByMe)}
+                {fmt(totalOwedByMe)}
               </div>
             </div>
             <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5">
@@ -514,7 +516,7 @@ export function PlanPage({ state }: PlanPageProps) {
                 Owed to Me
               </div>
               <div className="mt-1 text-lg font-extrabold text-emerald-950 tabular-nums">
-                {formatPHP(totalOwedToMe)}
+                {fmt(totalOwedToMe)}
               </div>
             </div>
           </div>
@@ -536,8 +538,8 @@ export function PlanPage({ state }: PlanPageProps) {
 
           {activeDebts.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-6 text-center text-xs text-slate-500">
-              No active debts or receivables. Track peer loans, boarding house balances, or
-              money friends owe you here.
+              No active debts or receivables. Track personal loans, shared balances, or money
+              people owe you here.
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -585,10 +587,10 @@ export function PlanPage({ state }: PlanPageProps) {
 
                       <div className="text-right shrink-0">
                         <div className="text-base font-extrabold text-slate-900 tabular-nums">
-                          {formatPHP(debt.remaining_cents)}
+                          {fmt(debt.remaining_cents)}
                         </div>
                         <div className="text-[10px] text-slate-400 tabular-nums">
-                          of {formatPHP(debt.principal_cents, { omitDecimalsIfZero: true })}
+                          of {fmt(debt.principal_cents, { omitDecimalsIfZero: true })}
                         </div>
                       </div>
                     </div>
@@ -607,7 +609,7 @@ export function PlanPage({ state }: PlanPageProps) {
                         <span>{pct}% repaid</span>
                         {linkedBucket && (
                           <span className="font-semibold text-indigo-700 tabular-nums">
-                            Auto-split jar: {formatPHP(linkedBucket.current_balance_cents)}
+                            Auto-split jar: {fmt(linkedBucket.current_balance_cents)}
                           </span>
                         )}
                       </div>
@@ -653,7 +655,7 @@ export function PlanPage({ state }: PlanPageProps) {
                     {d.counterparty_name} ({d.direction === 'OWED_BY_ME' ? 'Paid' : 'Collected'})
                   </span>
                   <span className="font-bold tabular-nums">
-                    {formatPHP(d.principal_cents)}
+                    {fmt(d.principal_cents)}
                   </span>
                 </div>
               ))}
@@ -765,7 +767,7 @@ export function PlanPage({ state }: PlanPageProps) {
             <input
               type="text"
               required
-              placeholder="e.g., Boarding House Rent, Class Dues"
+              placeholder="e.g., Rent, Fiber Internet, Insurance, Membership"
               value={obTitle}
               onChange={(e) => setObTitle(e.target.value)}
               className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
@@ -928,7 +930,7 @@ export function PlanPage({ state }: PlanPageProps) {
                     : `Collect from ${activeDebt.counterparty_name}`}
                 </h3>
                 <p className="text-xs text-slate-500 tabular-nums">
-                  Remaining balance: {formatPHP(activeDebt.remaining_cents)}
+                  Remaining balance: {fmt(activeDebt.remaining_cents)}
                 </p>
               </div>
               <button type="button" onClick={() => setModal(null)}>

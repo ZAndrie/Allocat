@@ -19,7 +19,7 @@ import {
   Wallet,
   WifiOff,
 } from 'lucide-react';
-import { formatPHP } from './core';
+import { getCurrencySymbol } from './core';
 import { logoutAccount, useAllocatState, type AllocatState } from './db';
 import { ToastProvider, useToast } from './components/ToastContext';
 import { LandingPage } from './pages/LandingPage';
@@ -78,14 +78,14 @@ function WorkspaceShell({
           className="flex items-center gap-3 px-5 py-5 border-b border-slate-100 hover:bg-slate-50/70 transition"
         >
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-600 text-lg font-extrabold text-white shadow-xs">
-            ₱
+            {getCurrencySymbol(state.currencyCode)}
           </div>
           <div className="min-w-0">
             <div className="text-base font-extrabold tracking-tight text-slate-900">
               Allocat
             </div>
             <div className="text-[11px] font-medium text-slate-500 truncate">
-              Student Finance System
+              Personal Finance System
             </div>
           </div>
         </Link>
@@ -159,11 +159,11 @@ function WorkspaceShell({
                 </span>
               </div>
               <div className="mt-1 text-xl font-extrabold tabular-nums">
-                {formatPHP(state.safeToSpend.remainingTodayCents)}
+                {state.fmt(state.safeToSpend.remainingTodayCents)}
               </div>
               <div className="mt-1 text-[11px] text-slate-400 tabular-nums">
                 Liquid:{' '}
-                {formatPHP(state.safeToSpend.liquidCashCents, {
+                {state.fmt(state.safeToSpend.liquidCashCents, {
                   omitDecimalsIfZero: true,
                 })}
               </div>

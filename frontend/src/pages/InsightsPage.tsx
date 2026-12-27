@@ -14,7 +14,6 @@ import {
 import {
   computeNetSavingsRate,
   computeSpendingBreakdown,
-  formatPHP,
 } from '../core';
 import type { AllocatState } from '../db';
 import { AppIcon } from '../components/Icon';
@@ -35,6 +34,9 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
     leakageAlerts,
     semesterDigest,
     streaks,
+    fmt,
+    modules,
+    savingsTargetPercent,
   } = state;
 
   const periodBreakdown = useMemo(
@@ -55,8 +57,9 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
         lookbackDays: periodDays,
         transactions: state.transactions,
         buckets: state.buckets,
+        targetPercent: savingsTargetPercent,
       }),
-    [state.todayDateKey, periodDays, state.transactions, state.buckets]
+    [state.todayDateKey, periodDays, state.transactions, state.buckets, savingsTargetPercent]
   );
 
   if (!profile || !weeklyBurnRate || !semesterDigest) {
@@ -64,7 +67,7 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
   }
 
   const periodLabel =
-    periodDays === 7 ? 'Last 7 Days' : periodDays === 30 ? 'Last 30 Days' : 'Semester (120d)';
+    periodDays === 7 ? 'Last 7 Days' : periodDays === 30 ? 'Last 30 Days' : '4 Months (120d)';
 
   const handlePrintDigest = () => {
     const win = window.open('', '_blank', 'width=760,height=860');
@@ -73,7 +76,7 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>Allocat — Semester Financial Health Digest</title>
+  <title>Allocat — Period Financial Health Digest</title>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; color: #0f172a; margin: 28px; }
     .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 18px; }
@@ -92,12 +95,12 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
     <button class="no-print" onclick="window.print()" style="background:#0d9488;color:#fff;border:none;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;">Save / Print PDF</button>
   </div>
   <div class="grid">
-    <div class="box"><div class="label">Gross Personal Inflows</div><div class="val">${formatPHP(semesterDigest.grossPersonalInflowsCents)}</div></div>
-    <div class="box"><div class="label">Total Personal Expenses</div><div class="val">${formatPHP(semesterDigest.totalPersonalExpensesCents)}</div></div>
-    <div class="box"><div class="label">Total Saved & Swept</div><div class="val" style="color:#0d9488;">${formatPHP(semesterDigest.totalSavedAndSweptCents)} (${semesterDigest.netSavingsRatePercent}%)</div></div>
-    <div class="box"><div class="label">Top Spending Category</div><div class="val">${semesterDigest.topCategoryName ?? 'N/A'} (${formatPHP(semesterDigest.topCategoryCents)})</div></div>
+    <div class="box"><div class="label">Gross Personal Inflows</div><div class="val">${fmt(semesterDigest.grossPersonalInflowsCents)}</div></div>
+    <div class="box"><div class="label">Total Personal Expenses</div><div class="val">${fmt(semesterDigest.totalPersonalExpensesCents)}</div></div>
+    <div class="box"><div class="label">Total Saved & Swept</div><div class="val" style="color:#0d9488;">${fmt(semesterDigest.totalSavedAndSweptCents)} (${semesterDigest.netSavingsRatePercent}%)</div></div>
+    <div class="box"><div class="label">Top Spending Category</div><div class="val">${semesterDigest.topCategoryName ?? 'N/A'} (${fmt(semesterDigest.topCategoryCents)})</div></div>
     <div class="box"><div class="label">Goals Reached / Active</div><div class="val">${semesterDigest.goalsReachedCount} / ${semesterDigest.activeGoalsCount}</div></div>
-    <div class="box"><div class="label">Shared Pots Protected</div><div class="val" style="color:#6d28d9;">${formatPHP(semesterDigest.sharedPotProtectedCents)} (0% Co-Mingled)</div></div>
+    <div class="box"><div class="label">Shared Pots Protected</div><div class="val" style="color:#6d28d9;">${fmt(semesterDigest.sharedPotProtectedCents)} (0% Co-Mingled)</div></div>
   </div>
 </body>
 </html>`);
@@ -116,10 +119,10 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
       <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
-            Analytics & Campus Radar
+            Analytics & Spending Radar
           </h1>
           <p className="text-sm text-slate-500">
-            Burn-rate pacing, 20% savings benchmark, spending breakdown, and leakage radar
+            Burn-rate pacing, {savingsTargetPercent}% savings benchmark, spending breakdown & anomaly radar
           </p>
         </div>
 
@@ -128,7 +131,7 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
             [
               { days: 7 as PeriodDays, label: '7 Days' },
               { days: 30 as PeriodDays, label: '30 Days' },
-              { days: 120 as PeriodDays, label: 'Semester' },
+              { days: 120 as PeriodDays, label: '4 Months' },
             ] as const
           ).map((opt) => (
             <button
@@ -155,7 +158,7 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
             Gross Inflows ({periodLabel})
           </div>
           <div className="mt-1.5 text-xl font-extrabold text-slate-900 tabular-nums">
-            {formatPHP(periodSavings.grossPersonalInflowsCents, { omitDecimalsIfZero: true })}
+            {fmt(periodSavings.grossPersonalInflowsCents, { omitDecimalsIfZero: true })}
           </div>
         </div>
 
@@ -165,7 +168,7 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
             Personal Spend ({periodLabel})
           </div>
           <div className="mt-1.5 text-xl font-extrabold text-slate-900 tabular-nums">
-            {formatPHP(periodBreakdown.totalExpenseCents, { omitDecimalsIfZero: true })}
+            {fmt(periodBreakdown.totalExpenseCents, { omitDecimalsIfZero: true })}
           </div>
         </div>
 
@@ -175,7 +178,7 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
             Saved & Swept ({periodLabel})
           </div>
           <div className="mt-1.5 text-xl font-extrabold text-teal-700 tabular-nums">
-            {formatPHP(periodSavings.savedCents, { omitDecimalsIfZero: true })}
+            {fmt(periodSavings.savedCents, { omitDecimalsIfZero: true })}
           </div>
         </div>
 
@@ -190,7 +193,9 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
             }`}
           >
             {periodSavings.ratePercent}%{' '}
-            <span className="text-xs font-semibold text-slate-400">/ 20% goal</span>
+            <span className="text-xs font-semibold text-slate-400">
+              / {savingsTargetPercent}% goal
+            </span>
           </div>
         </div>
       </div>
@@ -198,7 +203,7 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
       {/* Row 1: Burn-Rate Chart (7 cols) + Net Savings Rate Meter (5 cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-7">
-          <BurnRateChart data={weeklyBurnRate} />
+          <BurnRateChart data={weeklyBurnRate} currencyCode={state.currencyCode} />
         </div>
 
         <section className="lg:col-span-5 rounded-3xl border border-slate-200/90 bg-white p-5 shadow-2xs space-y-4">
@@ -211,7 +216,9 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
                 <h2 className="text-sm font-extrabold text-slate-900">
                   Net Savings Benchmark ({periodLabel})
                 </h2>
-                <p className="text-xs text-slate-500">Target: save 20%+ of gross allowances</p>
+                <p className="text-xs text-slate-500">
+                  Target: save {savingsTargetPercent}%+ of gross inflows
+                </p>
               </div>
             </div>
             <div className="text-right">
@@ -223,7 +230,7 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
                 {periodSavings.ratePercent}%
               </div>
               <div className="text-[10px] font-bold uppercase text-slate-400">
-                {periodSavings.meetsTarget ? 'On target' : 'Below 20%'}
+                {periodSavings.meetsTarget ? 'On target' : `Below ${savingsTargetPercent}%`}
               </div>
             </div>
           </div>
@@ -239,20 +246,20 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
             </div>
             <div
               className="absolute top-0 bottom-0 w-0.5 bg-slate-900"
-              style={{ left: '20%' }}
-              title="20% Target"
+              style={{ left: `${Math.min(95, savingsTargetPercent)}%` }}
+              title={`${savingsTargetPercent}% Target`}
             />
             <div className="mt-2 flex items-center justify-between text-xs text-slate-500 tabular-nums">
               <span>
                 Saved:{' '}
                 <strong className="text-slate-900">
-                  {formatPHP(periodSavings.savedCents, { omitDecimalsIfZero: true })}
+                  {fmt(periodSavings.savedCents, { omitDecimalsIfZero: true })}
                 </strong>
               </span>
               <span>
                 Inflows:{' '}
                 <strong className="text-slate-900">
-                  {formatPHP(periodSavings.grossPersonalInflowsCents, {
+                  {fmt(periodSavings.grossPersonalInflowsCents, {
                     omitDecimalsIfZero: true,
                   })}
                 </strong>
@@ -264,7 +271,7 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
             <div className="rounded-xl bg-slate-50 p-3">
               <div className="text-[11px] text-slate-500">Swept Surplus</div>
               <div className="mt-0.5 text-sm font-extrabold text-indigo-700 tabular-nums">
-                {formatPHP(periodSavings.sweptCents, { omitDecimalsIfZero: true })}
+                {fmt(periodSavings.sweptCents, { omitDecimalsIfZero: true })}
               </div>
             </div>
             <div className="rounded-xl bg-slate-50 p-3">
@@ -278,8 +285,8 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
 
           {!periodSavings.meetsTarget && periodSavings.gapToTargetCents > 0 && (
             <div className="rounded-xl bg-amber-50 border border-amber-200/70 px-3 py-2.5 text-xs text-amber-900">
-              Save <strong>{formatPHP(periodSavings.gapToTargetCents)}</strong> more in this
-              window to hit the 20% student savings milestone.
+              Save <strong>{fmt(periodSavings.gapToTargetCents)}</strong> more in this
+              window to hit your {savingsTargetPercent}% savings milestone.
             </div>
           )}
         </section>
@@ -287,7 +294,9 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
 
       {/* Row 2: Spending Breakdown (6 cols) + Campus Leakage Radar (6 cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <section className="lg:col-span-6 rounded-3xl border border-slate-200/90 bg-white p-5 shadow-2xs space-y-4">
+        <section
+          className={`${modules.showSpendingRadar ? 'lg:col-span-6' : 'lg:col-span-12'} rounded-3xl border border-slate-200/90 bg-white p-5 shadow-2xs space-y-4`}
+        >
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-sm font-extrabold text-slate-900">
@@ -298,7 +307,7 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
               </p>
             </div>
             <span className="text-base font-extrabold text-slate-900 tabular-nums">
-              {formatPHP(periodBreakdown.totalExpenseCents, { omitDecimalsIfZero: true })}
+              {fmt(periodBreakdown.totalExpenseCents, { omitDecimalsIfZero: true })}
             </span>
           </div>
 
@@ -317,7 +326,7 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-indigo-500" />
-                  Academic {acadPct}%
+                  Work/Study {acadPct}%
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-amber-400" />
@@ -346,7 +355,7 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
                       <span className="text-[10px] text-slate-400">({item.count}×)</span>
                     </span>
                     <span className="font-bold text-slate-900 tabular-nums shrink-0">
-                      {formatPHP(item.totalCents, { omitDecimalsIfZero: true })} · {item.sharePercent}%
+                      {fmt(item.totalCents, { omitDecimalsIfZero: true })} · {item.sharePercent}%
                     </span>
                   </div>
                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
@@ -364,12 +373,13 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
           )}
         </section>
 
-        {/* Campus Leakage Radar */}
+        {/* Spending Leakage Radar */}
+        {modules.showSpendingRadar && (
         <section className="lg:col-span-6 rounded-3xl border border-slate-200/90 bg-white p-5 shadow-2xs space-y-3.5">
           <div className="flex items-center justify-between">
             <h2 className="inline-flex items-center gap-1.5 text-sm font-extrabold text-slate-900">
               <Radar className="h-4 w-4 text-indigo-600" />
-              Campus Leakage Radar
+              Spending Leakage Radar
             </h2>
             <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700">
               On-device detection
@@ -421,9 +431,10 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
             </div>
           )}
         </section>
+        )}
       </div>
 
-      {/* Row 3: Full-Width Semester Health Digest */}
+      {/* Row 3: Full-Width Period Health Digest */}
       <section className="rounded-3xl bg-slate-900 p-6 text-white space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -432,7 +443,7 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
               {semesterDigest.periodLabel}
             </span>
             <h2 className="mt-1.5 text-lg font-extrabold">
-              Semester Financial Health Digest
+              Period Financial Health Digest
             </h2>
           </div>
           <button
@@ -451,7 +462,7 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
               Total Saved & Swept
             </div>
             <div className="mt-1 text-xl font-extrabold text-teal-300 tabular-nums">
-              {formatPHP(semesterDigest.totalSavedAndSweptCents, { omitDecimalsIfZero: true })}
+              {fmt(semesterDigest.totalSavedAndSweptCents, { omitDecimalsIfZero: true })}
             </div>
           </div>
           <div className="rounded-2xl bg-white/8 p-4">
@@ -459,7 +470,7 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
               Gross Personal Inflows
             </div>
             <div className="mt-1 text-xl font-extrabold text-white tabular-nums">
-              {formatPHP(semesterDigest.grossPersonalInflowsCents, { omitDecimalsIfZero: true })}
+              {fmt(semesterDigest.grossPersonalInflowsCents, { omitDecimalsIfZero: true })}
             </div>
           </div>
           <div className="rounded-2xl bg-white/8 p-4">
@@ -470,7 +481,7 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
               {semesterDigest.topCategoryName ?? 'No expenses yet'}
             </div>
             <div className="text-xs text-slate-300 tabular-nums">
-              {formatPHP(semesterDigest.topCategoryCents, { omitDecimalsIfZero: true })}
+              {fmt(semesterDigest.topCategoryCents, { omitDecimalsIfZero: true })}
             </div>
           </div>
           <div className="rounded-2xl bg-white/8 p-4">
@@ -482,7 +493,7 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
               0% Mixed Funds
             </div>
             <div className="text-xs text-slate-300 tabular-nums">
-              {formatPHP(semesterDigest.sharedPotProtectedCents, { omitDecimalsIfZero: true })} isolated
+              {fmt(semesterDigest.sharedPotProtectedCents, { omitDecimalsIfZero: true })} isolated
             </div>
           </div>
         </div>
@@ -490,7 +501,7 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-xs text-slate-300">
           <span className="inline-flex items-center gap-1.5">
             <TrendingUp className="h-4 w-4 text-teal-400" />
-            {semesterDigest.transactionCount} transactions tracked this term
+            {semesterDigest.transactionCount} transactions tracked this period
           </span>
           <span>
             Goals reached: {semesterDigest.goalsReachedCount}/{semesterDigest.activeGoalsCount} ·

@@ -1,10 +1,17 @@
 import { AlertTriangle, CalendarClock, Lock, Users } from 'lucide-react';
-import { formatPHP, formatShortDate, type RolloverMode, type SafeToSpendResult } from '../core';
+import {
+  formatMoney,
+  formatShortDate,
+  type CurrencyCode,
+  type RolloverMode,
+  type SafeToSpendResult,
+} from '../core';
 
 interface SafeToSpendGaugeProps {
   result: SafeToSpendResult;
   nextAllowanceDate: string;
   rolloverMode: RolloverMode;
+  currencyCode?: CurrencyCode;
   onUpdateAllowanceDate?: () => void;
 }
 
@@ -12,8 +19,13 @@ export function SafeToSpendGauge({
   result,
   nextAllowanceDate,
   rolloverMode,
+  currencyCode = 'PHP',
   onUpdateAllowanceDate,
 }: SafeToSpendGaugeProps) {
+  const fmt = (
+    c: number,
+    opts?: { showSign?: boolean; omitDecimalsIfZero?: boolean }
+  ) => formatMoney(c, currencyCode, opts);
   const radius = 84;
   const strokeWidth = 14;
   const circumference = Math.PI * radius;
@@ -101,14 +113,14 @@ export function SafeToSpendGauge({
             <div
               className={`text-3xl lg:text-4xl font-extrabold tracking-tight tabular-nums ${tone.amountText}`}
             >
-              {formatPHP(result.remainingTodayCents)}
+              {fmt(result.remainingTodayCents)}
             </div>
             <p className="mt-1 text-xs text-slate-500 tabular-nums">
               of{' '}
               <span className="font-bold text-slate-700">
-                {formatPHP(result.dailyCeilingCents)}
+                {fmt(result.dailyCeilingCents)}
               </span>{' '}
-              daily ceiling · {formatPHP(result.spentTodayCents)} spent
+              daily ceiling · {fmt(result.spentTodayCents)} spent
             </p>
           </div>
         </div>
@@ -118,7 +130,7 @@ export function SafeToSpendGauge({
           <div className="rounded-xl bg-slate-50 border border-slate-100 p-3">
             <div className="text-[11px] font-semibold text-slate-500">Spendable Pool</div>
             <div className="mt-1 text-base font-extrabold text-slate-900 tabular-nums">
-              {formatPHP(result.spendablePoolCents, { omitDecimalsIfZero: true })}
+              {fmt(result.spendablePoolCents, { omitDecimalsIfZero: true })}
             </div>
           </div>
           <div className="rounded-xl bg-indigo-50/70 border border-indigo-100 p-3">
@@ -127,7 +139,7 @@ export function SafeToSpendGauge({
               Locked Goals
             </div>
             <div className="mt-1 text-base font-extrabold text-indigo-950 tabular-nums">
-              {formatPHP(result.lockedBucketsCents, { omitDecimalsIfZero: true })}
+              {fmt(result.lockedBucketsCents, { omitDecimalsIfZero: true })}
             </div>
           </div>
           <div className="rounded-xl bg-violet-50/70 border border-violet-100 p-3">
@@ -136,13 +148,13 @@ export function SafeToSpendGauge({
               Shared Pots
             </div>
             <div className="mt-1 text-base font-extrabold text-violet-950 tabular-nums">
-              {formatPHP(result.sharedPotsCents, { omitDecimalsIfZero: true })}
+              {fmt(result.sharedPotsCents, { omitDecimalsIfZero: true })}
             </div>
           </div>
           <div className="rounded-xl bg-amber-50/70 border border-amber-100 p-3">
             <div className="text-[11px] font-semibold text-amber-800">Bills Reserved</div>
             <div className="mt-1 text-base font-extrabold text-amber-950 tabular-nums">
-              {formatPHP(result.fixedObligationsCents, { omitDecimalsIfZero: true })}
+              {fmt(result.fixedObligationsCents, { omitDecimalsIfZero: true })}
             </div>
           </div>
         </div>
@@ -154,7 +166,7 @@ export function SafeToSpendGauge({
           <span>
             Upcoming obligations and locked buckets exceed liquid cash by{' '}
             <strong className="tabular-nums">
-              {formatPHP(Math.abs(result.spendablePoolCents))}
+              {fmt(Math.abs(result.spendablePoolCents))}
             </strong>
             . Log an allowance or adjust a reserve.
           </span>
@@ -172,7 +184,7 @@ export function SafeToSpendGauge({
         </span>
         <span className="tabular-nums">
           Total liquid across wallets:{' '}
-          <strong className="text-slate-800">{formatPHP(result.liquidCashCents)}</strong>
+          <strong className="text-slate-800">{fmt(result.liquidCashCents)}</strong>
         </span>
       </div>
     </section>

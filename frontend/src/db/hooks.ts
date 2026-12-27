@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
+  DEFAULT_TRACKER_MODULES,
   computeDualStreaks,
   computeLeakageRadar,
   computeNetSavingsRate,
@@ -8,10 +9,12 @@ import {
   computeSemesterDigest,
   computeSpendingBreakdown,
   computeWeeklyBurnRate,
+  formatMoney,
   toLocalDateKey,
   type Account,
   type Bucket,
   type Category,
+  type CurrencyCode,
   type Debt,
   type FixedObligation,
   type LeakageAlert,
@@ -23,6 +26,7 @@ import {
   type SpendingBreakdownResult,
   type SplitRule,
   type StreakSummary,
+  type TrackerModulesConfig,
   type Transaction,
   type UserProfile,
   type WeeklyBurnRateResult,
@@ -55,6 +59,10 @@ export interface AllocatState {
   semesterDigest: SemesterDigestResult | null;
   defaultAccount: Account | null;
   personalBucket: Bucket | null;
+  currencyCode: CurrencyCode;
+  savingsTargetPercent: number;
+  modules: TrackerModulesConfig;
+  fmt: (cents: number, opts?: { showSign?: boolean; omitDecimalsIfZero?: boolean }) => string;
 }
 
 export function useAllocatState(): AllocatState {
@@ -205,6 +213,7 @@ export function useAllocatState(): AllocatState {
       lookbackDays: 30,
       transactions: raw.transactions,
       buckets: raw.buckets,
+      targetPercent: raw.profile.savings_target_percent ?? 20,
     });
 
     const leakageAlerts = computeLeakageRadar({
@@ -212,6 +221,7 @@ export function useAllocatState(): AllocatState {
       transactions: raw.transactions,
       categories: raw.categories,
       buckets: raw.buckets,
+      currencyCode: raw.profile.currency_code ?? 'PHP',
     });
 
     const semesterDigest = computeSemesterDigest({
@@ -233,6 +243,17 @@ export function useAllocatState(): AllocatState {
     };
   }, [raw, todayDateKey]);
 
+  const currencyCode: CurrencyCode = raw?.profile?.currency_code ?? 'PHP';
+  const savingsTargetPercent = raw?.profile?.savings_target_percent ?? 20;
+  const modules: TrackerModulesConfig = {
+    ...DEFAULT_TRACKER_MODULES,
+    ...(raw?.profile?.enabled_modules ?? {}),
+  };
+  const fmt = (
+    cents: number,
+    opts?: { showSign?: boolean; omitDecimalsIfZero?: boolean }
+  ) => formatMoney(cents, currencyCode, opts);
+
   if (!raw) {
     return {
       isLoading: true,
@@ -253,6 +274,10 @@ export function useAllocatState(): AllocatState {
       ...derived,
       defaultAccount: null,
       personalBucket: null,
+      currencyCode,
+      savingsTargetPercent,
+      modules,
+      fmt,
     };
   }
 
@@ -270,5 +295,9 @@ export function useAllocatState(): AllocatState {
     ...derived,
     defaultAccount,
     personalBucket,
+    currencyCode,
+    savingsTargetPercent,
+    modules,
+    fmt,
   };
 }

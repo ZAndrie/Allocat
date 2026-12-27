@@ -60,10 +60,40 @@ export interface SyncTimestamps {
   deleted_at: string | null;
 }
 
+export type CurrencyCode = 'PHP' | 'USD' | 'EUR' | 'GBP' | 'JPY' | 'SGD' | 'AUD';
+
+export type TrackerPresetId =
+  | 'GENERAL'
+  | 'PROFESSIONAL'
+  | 'FREELANCER'
+  | 'STUDENT'
+  | 'MINIMAL';
+
+export interface TrackerModulesConfig {
+  showQuickLog: boolean;
+  showStreaks: boolean;
+  showPocketSweep: boolean;
+  showSharedPots: boolean;
+  showDebtLedger: boolean;
+  showSpendingRadar: boolean;
+}
+
+export const DEFAULT_TRACKER_MODULES: TrackerModulesConfig = {
+  showQuickLog: true,
+  showStreaks: true,
+  showPocketSweep: true,
+  showSharedPots: true,
+  showDebtLedger: true,
+  showSpendingRadar: true,
+};
+
 export interface UserProfile {
   id: string;
   display_name: string;
-  currency_code: 'PHP';
+  currency_code: CurrencyCode;
+  tracker_preset?: TrackerPresetId;
+  savings_target_percent?: number; // Default 20
+  enabled_modules?: TrackerModulesConfig;
   allowance_cycle: AllowanceCycle;
   next_allowance_date: string; // YYYY-MM-DD
   rollover_mode: RolloverMode;

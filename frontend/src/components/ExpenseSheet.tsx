@@ -162,7 +162,7 @@ export function ExpenseSheet({
           <div>
             <h2 className="text-lg font-bold text-slate-900">Log Expense</h2>
             <p className="text-xs text-slate-500">
-              {multiMode ? 'Rapid multi-entry pass' : 'Fast campus capture'}
+              {multiMode ? 'Rapid multi-entry pass' : 'Fast daily capture'}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -342,7 +342,7 @@ export function ExpenseSheet({
 
                 <input
                   type="text"
-                  placeholder="Optional note (e.g., Jeepney to school, handouts)"
+                  placeholder="Optional note (e.g., Groceries, coffee, commute)"
                   value={row.note}
                   onChange={(e) => updateRow(row.key, { note: e.target.value })}
                   className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 placeholder:text-slate-400 focus:border-teal-500 focus:outline-none"

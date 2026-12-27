@@ -205,7 +205,7 @@ export async function openPrintableSharedPotReport(input: {
 
   ${
     input.contributors.length > 0
-      ? `<h2 style="font-size:15px;margin-top:22px;">Classmate Contributions</h2>
+      ? `<h2 style="font-size:15px;margin-top:22px;">Member Contributions</h2>
          <table><thead><tr><th>Member</th><th style="text-align:right;">Expected</th><th style="text-align:right;">Paid</th><th style="text-align:center;">Status</th></tr></thead><tbody>${contribRows}</tbody></table>`
       : ''
   }
