@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
+  ArrowLeft,
   ArrowRight,
   Check,
   Radar,
@@ -28,6 +30,7 @@ const CYCLES: Array<{ value: AllowanceCycle; label: string; sub: string }> = [
 ];
 
 export function OnboardingPage() {
+  const navigate = useNavigate();
   const todayKey = toLocalDateKey();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [displayName, setDisplayName] = useState('');
@@ -70,6 +73,7 @@ export function OnboardingPage() {
         enableStarterSplitRule: enableSplit,
         starterSplitAmountCents: Math.max(0, pesosToCents(splitInput)),
       });
+      navigate('/dashboard');
     } finally {
       setBusy(false);
     }
@@ -79,6 +83,7 @@ export function OnboardingPage() {
     setBusy(true);
     try {
       await seedFullDemoData();
+      navigate('/dashboard');
     } finally {
       setBusy(false);
     }
@@ -184,9 +189,13 @@ export function OnboardingPage() {
           <div>
             {/* Step header & progress */}
             <div className="flex items-center justify-between mb-4">
-              <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                Quick Setup · Works 100% locally in your browser
-              </div>
+              <Link
+                to="/"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-teal-700 transition"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Back to Homepage
+              </Link>
               <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-teal-700">
                 Step {step} of 3
               </span>

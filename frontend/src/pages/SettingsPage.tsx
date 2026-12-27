@@ -350,7 +350,7 @@ export function SettingsPage({ state }: SettingsPageProps) {
               await resetAllLocalData();
               await seedFullDemoData();
               showToast({ message: 'Demo dataset loaded!', tone: 'success' });
-              navigate('/');
+              navigate('/dashboard');
             }
           }}
           className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 py-2.5 text-xs font-bold text-indigo-800 hover:bg-indigo-100 cursor-pointer"

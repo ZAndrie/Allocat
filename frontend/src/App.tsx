@@ -1,7 +1,15 @@
-import { BrowserRouter, NavLink, Navigate, Route, Routes } from 'react-router-dom';
+import {
+  BrowserRouter,
+  Link,
+  NavLink,
+  Navigate,
+  Route,
+  Routes,
+} from 'react-router-dom';
 import {
   BarChart3,
   Home,
+  LayoutDashboard,
   ReceiptText,
   Settings,
   Split,
@@ -9,40 +17,33 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { formatPHP } from './core';
-import { useAllocatState } from './db';
+import { useAllocatState, type AllocatState } from './db';
 import { ToastProvider } from './components/ToastContext';
+import { LandingPage } from './pages/LandingPage';
 import { OnboardingPage } from './pages/OnboardingPage';
 import { HomePage } from './pages/HomePage';
 import { WalletsPage } from './pages/WalletsPage';
 import { PlanPage } from './pages/PlanPage';
-import { InsightsPage } from './pages/InsightsPage';
+import { AnalyticsPage } from './pages/InsightsPage';
 import { LedgerPage } from './pages/LedgerPage';
 import { SettingsPage } from './pages/SettingsPage';
 
-const NAV_ITEMS = [
-  { to: '/', label: 'Dashboard', icon: Home },
+const SYSTEM_NAV_ITEMS = [
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/analytics', label: 'Analytics', icon: BarChart3 },
   { to: '/wallets', label: 'Wallets & Pots', icon: Wallet },
   { to: '/plan', label: 'Plan & Debts', icon: Split },
-  { to: '/insights', label: 'Insights & Radar', icon: BarChart3 },
   { to: '/ledger', label: 'Ledger', icon: ReceiptText },
 ];
 
-function AppShell() {
-  const state = useAllocatState();
+function WorkspaceShell({
+  state,
+  children,
+}: {
+  state: AllocatState;
+  children: React.ReactNode;
+}) {
   const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
-
-  if (state.isLoading) {
-    return (
-      <div className="flex min-h-dvh items-center justify-center bg-[#F7F9FB]">
-        <div className="flex flex-col items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-600 text-2xl font-extrabold text-white animate-pulse shadow-sm">
-            ₱
-          </div>
-          <p className="text-sm font-semibold text-slate-500">Loading Allocat...</p>
-        </div>
-      </div>
-    );
-  }
 
   if (!state.profile || !state.profile.onboarding_completed) {
     return <OnboardingPage />;
@@ -52,8 +53,11 @@ function AppShell() {
     <div className="min-h-dvh bg-[#F7F9FB] text-slate-900 flex flex-col md:flex-row">
       {/* Desktop Left Sidebar */}
       <aside className="hidden md:flex md:w-64 lg:w-68 md:shrink-0 md:flex-col md:sticky md:top-0 md:h-dvh border-r border-slate-200/90 bg-white">
-        {/* Brand */}
-        <div className="flex items-center gap-3 px-5 py-5 border-b border-slate-100">
+        {/* Brand — links back to Homepage */}
+        <Link
+          to="/"
+          className="flex items-center gap-3 px-5 py-5 border-b border-slate-100 hover:bg-slate-50/70 transition"
+        >
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-600 text-lg font-extrabold text-white shadow-xs">
             ₱
           </div>
@@ -62,18 +66,39 @@ function AppShell() {
               Allocat
             </div>
             <div className="text-[11px] font-medium text-slate-500 truncate">
-              Student Cashflow Web App
+              Student Finance System
             </div>
           </div>
-        </div>
+        </Link>
 
         {/* Navigation Links */}
-        <nav aria-label="Primary navigation" className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+        <nav
+          aria-label="Primary navigation"
+          className="flex-1 px-3 py-4 space-y-1 overflow-y-auto"
+        >
+          <NavLink
+            to="/"
+            end
+            className={({ isActive }) =>
+              `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
+                isActive
+                  ? 'bg-teal-50 text-teal-800 shadow-2xs ring-1 ring-teal-200/70'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+              }`
+            }
+          >
+            <Home className="h-4.5 w-4.5 shrink-0" />
+            <span>Homepage</span>
+          </NavLink>
+
+          <div className="pt-2 pb-1 px-3.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            Workspace
+          </div>
+
+          {SYSTEM_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
-              end={to === '/'}
               className={({ isActive }) =>
                 `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
                   isActive
@@ -118,7 +143,10 @@ function AppShell() {
                 {formatPHP(state.safeToSpend.remainingTodayCents)}
               </div>
               <div className="mt-1 text-[11px] text-slate-400 tabular-nums">
-                Liquid: {formatPHP(state.safeToSpend.liquidCashCents, { omitDecimalsIfZero: true })}
+                Liquid:{' '}
+                {formatPHP(state.safeToSpend.liquidCashCents, {
+                  omitDecimalsIfZero: true,
+                })}
               </div>
             </div>
 
@@ -142,33 +170,33 @@ function AppShell() {
 
       {/* Mobile Compact Header (< md) */}
       <header className="md:hidden sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white/95 backdrop-blur px-4 py-3">
-        <div className="flex items-center gap-2">
+        <Link to="/" className="flex items-center gap-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-600 text-sm font-extrabold text-white">
             ₱
           </div>
           <span className="text-base font-extrabold text-slate-900">Allocat</span>
+        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            to="/"
+            className="rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-600"
+          >
+            Home
+          </Link>
+          <NavLink
+            to="/settings"
+            className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 text-slate-600"
+            aria-label="Settings"
+          >
+            <Settings className="h-4 w-4" />
+          </NavLink>
         </div>
-        <NavLink
-          to="/settings"
-          className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 text-slate-600"
-          aria-label="Settings"
-        >
-          <Settings className="h-4 w-4" />
-        </NavLink>
       </header>
 
       {/* Main Content Canvas */}
       <main className="flex-1 min-w-0 pb-24 md:pb-10">
         <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8 py-5 md:py-7">
-          <Routes>
-            <Route path="/" element={<HomePage state={state} />} />
-            <Route path="/wallets" element={<WalletsPage state={state} />} />
-            <Route path="/plan" element={<PlanPage state={state} />} />
-            <Route path="/insights" element={<InsightsPage state={state} />} />
-            <Route path="/ledger" element={<LedgerPage state={state} />} />
-            <Route path="/settings" element={<SettingsPage state={state} />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+          {children}
         </div>
       </main>
 
@@ -178,11 +206,10 @@ function AppShell() {
         className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur px-2 py-2"
       >
         <div className="grid grid-cols-5 gap-1">
-          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+          {SYSTEM_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
-              end={to === '/'}
               className={({ isActive }) =>
                 `flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-bold transition ${
                   isActive ? 'bg-teal-50 text-teal-700' : 'text-slate-400'
@@ -199,11 +226,87 @@ function AppShell() {
   );
 }
 
+function AppRoutes() {
+  const state = useAllocatState();
+
+  if (state.isLoading) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-[#F7F9FB]">
+        <div className="flex flex-col items-center gap-3">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-600 text-2xl font-extrabold text-white animate-pulse shadow-sm">
+            ₱
+          </div>
+          <p className="text-sm font-semibold text-slate-500">Loading Allocat...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <Routes>
+      {/* Dedicated Web Homepage */}
+      <Route path="/" element={<LandingPage state={state} />} />
+
+      {/* Workspace System Routes */}
+      <Route
+        path="/dashboard"
+        element={
+          <WorkspaceShell state={state}>
+            <HomePage state={state} />
+          </WorkspaceShell>
+        }
+      />
+      <Route
+        path="/analytics"
+        element={
+          <WorkspaceShell state={state}>
+            <AnalyticsPage state={state} />
+          </WorkspaceShell>
+        }
+      />
+      <Route path="/insights" element={<Navigate to="/analytics" replace />} />
+      <Route
+        path="/wallets"
+        element={
+          <WorkspaceShell state={state}>
+            <WalletsPage state={state} />
+          </WorkspaceShell>
+        }
+      />
+      <Route
+        path="/plan"
+        element={
+          <WorkspaceShell state={state}>
+            <PlanPage state={state} />
+          </WorkspaceShell>
+        }
+      />
+      <Route
+        path="/ledger"
+        element={
+          <WorkspaceShell state={state}>
+            <LedgerPage state={state} />
+          </WorkspaceShell>
+        }
+      />
+      <Route
+        path="/settings"
+        element={
+          <WorkspaceShell state={state}>
+            <SettingsPage state={state} />
+          </WorkspaceShell>
+        }
+      />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
+
 export default function App() {
   return (
     <BrowserRouter>
       <ToastProvider>
-        <AppShell />
+        <AppRoutes />
       </ToastProvider>
     </BrowserRouter>
   );

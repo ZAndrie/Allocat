@@ -40,7 +40,7 @@ Allocat uses a **Decoupled Local-First PWA + Headless REST API** architecture:
 | :--- | :--- | :--- |
 | **Build Tool** | **Vite** | Instant dev startup (~1–2 s) and low RAM (~150–250 MB) on 8 GB RAM / HDD hardware; clean static bundle output. |
 | **UI Framework** | **React 19 + TypeScript (strict)** | Industry-standard component ecosystem; strict types protect financial calculations. |
-| **Routing** | **React Router** | Serves the mobile-first Allocat app directly at `/` (bottom-tab views & setup). Marketing/download web page is deferred until Phase 5 Android distribution. |
+| **Routing** | **React Router** | Serves the Allocat Homepage (`/`) plus the full desktop web workspace (`/dashboard`, `/analytics`, `/wallets`, `/plan`, `/ledger`, `/settings`). |
 | **Styling & Icons** | **Tailwind CSS + Lucide React** | Desktop-first responsive Web Application layout (left sidebar, multi-column grids, centered dialogs, full ledger table) that also adapts gracefully to smaller screens. |
 | **Offline Local DB** | **Dexie.js (`dexie` + `dexie-react-hooks`)** | Native browser IndexedDB wrapper with ACID transactions, versioned migrations, reactive live queries (`useLiveQuery`), and large offline capacity (including compressed receipt blobs). |
 | **PWA Support** | **`vite-plugin-pwa`** | Generates Web App Manifest + offline Service Worker so students can install Allocat to Android Home Screen ("Add to Home Screen") and use it with zero mobile data. |

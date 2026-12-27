@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Award,
@@ -7,37 +8,63 @@ import {
   Radar,
   ShieldCheck,
   Sparkles,
+  TrendingDown,
   TrendingUp,
 } from 'lucide-react';
-import { formatPHP } from '../core';
+import {
+  computeNetSavingsRate,
+  computeSpendingBreakdown,
+  formatPHP,
+} from '../core';
 import type { AllocatState } from '../db';
 import { AppIcon } from '../components/Icon';
 import { BurnRateChart } from '../components/BurnRateChart';
 
-interface InsightsPageProps {
+interface AnalyticsPageProps {
   state: AllocatState;
 }
 
-export function InsightsPage({ state }: InsightsPageProps) {
+type PeriodDays = 7 | 30 | 120;
+
+export function AnalyticsPage({ state }: AnalyticsPageProps) {
+  const [periodDays, setPeriodDays] = useState<PeriodDays>(30);
+
   const {
     profile,
     weeklyBurnRate,
-    spendingBreakdown,
-    netSavingsRate,
     leakageAlerts,
     semesterDigest,
     streaks,
   } = state;
 
-  if (
-    !profile ||
-    !weeklyBurnRate ||
-    !spendingBreakdown ||
-    !netSavingsRate ||
-    !semesterDigest
-  ) {
+  const periodBreakdown = useMemo(
+    () =>
+      computeSpendingBreakdown({
+        todayDateKey: state.todayDateKey,
+        lookbackDays: periodDays,
+        transactions: state.transactions,
+        categories: state.categories,
+      }),
+    [state.todayDateKey, periodDays, state.transactions, state.categories]
+  );
+
+  const periodSavings = useMemo(
+    () =>
+      computeNetSavingsRate({
+        todayDateKey: state.todayDateKey,
+        lookbackDays: periodDays,
+        transactions: state.transactions,
+        buckets: state.buckets,
+      }),
+    [state.todayDateKey, periodDays, state.transactions, state.buckets]
+  );
+
+  if (!profile || !weeklyBurnRate || !semesterDigest) {
     return null;
   }
+
+  const periodLabel =
+    periodDays === 7 ? 'Last 7 Days' : periodDays === 30 ? 'Last 30 Days' : 'Semester (120d)';
 
   const handlePrintDigest = () => {
     const win = window.open('', '_blank', 'width=760,height=860');
@@ -77,24 +104,98 @@ export function InsightsPage({ state }: InsightsPageProps) {
     win.document.close();
   };
 
-  const totalMix = Math.max(1, spendingBreakdown.totalExpenseCents);
-  const essPct = Math.round((spendingBreakdown.essentialCents / totalMix) * 100);
-  const acadPct = Math.round((spendingBreakdown.academicCents / totalMix) * 100);
-  const discPct = Math.round((spendingBreakdown.discretionaryCents / totalMix) * 100);
+  const totalMix = Math.max(1, periodBreakdown.totalExpenseCents);
+  const essPct = Math.round((periodBreakdown.essentialCents / totalMix) * 100);
+  const acadPct = Math.round((periodBreakdown.academicCents / totalMix) * 100);
+  const discPct = Math.round((periodBreakdown.discretionaryCents / totalMix) * 100);
   const oblPct = Math.max(0, 100 - essPct - acadPct - discPct);
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
-          Insights & Campus Radar
-        </h1>
-        <p className="text-sm text-slate-500">
-          Burn-rate pacing, 20% savings benchmark, anomaly radar, and semester health digest
-        </p>
+      {/* Header + Dynamic Timeframe Switcher */}
+      <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+            Analytics & Campus Radar
+          </h1>
+          <p className="text-sm text-slate-500">
+            Burn-rate pacing, 20% savings benchmark, spending breakdown, and leakage radar
+          </p>
+        </div>
+
+        <div className="inline-flex rounded-xl bg-slate-200/75 p-1 self-start sm:self-auto">
+          {(
+            [
+              { days: 7 as PeriodDays, label: '7 Days' },
+              { days: 30 as PeriodDays, label: '30 Days' },
+              { days: 120 as PeriodDays, label: 'Semester' },
+            ] as const
+          ).map((opt) => (
+            <button
+              key={opt.days}
+              type="button"
+              onClick={() => setPeriodDays(opt.days)}
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
+                periodDays === opt.days
+                  ? 'bg-white text-slate-900 shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
       </header>
 
-      {/* Row 1: Burn-Rate Chart (7 cols) + Net Savings Rate (5 cols) */}
+      {/* Top Period KPI Summary Row */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+            <TrendingUp className="h-3.5 w-3.5 text-emerald-600" />
+            Gross Inflows ({periodLabel})
+          </div>
+          <div className="mt-1.5 text-xl font-extrabold text-slate-900 tabular-nums">
+            {formatPHP(periodSavings.grossPersonalInflowsCents, { omitDecimalsIfZero: true })}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+            <TrendingDown className="h-3.5 w-3.5 text-rose-500" />
+            Personal Spend ({periodLabel})
+          </div>
+          <div className="mt-1.5 text-xl font-extrabold text-slate-900 tabular-nums">
+            {formatPHP(periodBreakdown.totalExpenseCents, { omitDecimalsIfZero: true })}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+            <PiggyBank className="h-3.5 w-3.5 text-teal-600" />
+            Saved & Swept ({periodLabel})
+          </div>
+          <div className="mt-1.5 text-xl font-extrabold text-teal-700 tabular-nums">
+            {formatPHP(periodSavings.savedCents, { omitDecimalsIfZero: true })}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+            <Flame className="h-3.5 w-3.5 text-amber-500" />
+            Net Savings Rate
+          </div>
+          <div
+            className={`mt-1.5 text-xl font-extrabold tabular-nums ${
+              periodSavings.meetsTarget ? 'text-teal-700' : 'text-amber-600'
+            }`}
+          >
+            {periodSavings.ratePercent}%{' '}
+            <span className="text-xs font-semibold text-slate-400">/ 20% goal</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Row 1: Burn-Rate Chart (7 cols) + Net Savings Rate Meter (5 cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-7">
           <BurnRateChart data={weeklyBurnRate} />
@@ -107,20 +208,22 @@ export function InsightsPage({ state }: InsightsPageProps) {
                 <PiggyBank className="h-5 w-5" />
               </div>
               <div>
-                <h2 className="text-sm font-extrabold text-slate-900">Net Savings Rate (30d)</h2>
-                <p className="text-xs text-slate-500">Baseline benchmark: 20%+ of allowances</p>
+                <h2 className="text-sm font-extrabold text-slate-900">
+                  Net Savings Benchmark ({periodLabel})
+                </h2>
+                <p className="text-xs text-slate-500">Target: save 20%+ of gross allowances</p>
               </div>
             </div>
             <div className="text-right">
               <div
                 className={`text-2xl font-extrabold tabular-nums ${
-                  netSavingsRate.meetsTarget ? 'text-teal-700' : 'text-amber-600'
+                  periodSavings.meetsTarget ? 'text-teal-700' : 'text-amber-600'
                 }`}
               >
-                {netSavingsRate.ratePercent}%
+                {periodSavings.ratePercent}%
               </div>
               <div className="text-[10px] font-bold uppercase text-slate-400">
-                {netSavingsRate.meetsTarget ? 'On target' : 'Below 20%'}
+                {periodSavings.meetsTarget ? 'On target' : 'Below 20%'}
               </div>
             </div>
           </div>
@@ -129,9 +232,9 @@ export function InsightsPage({ state }: InsightsPageProps) {
             <div className="h-3.5 w-full overflow-hidden rounded-full bg-slate-100">
               <div
                 className={`h-full rounded-full transition-all duration-500 ${
-                  netSavingsRate.meetsTarget ? 'bg-teal-600' : 'bg-amber-500'
+                  periodSavings.meetsTarget ? 'bg-teal-600' : 'bg-amber-500'
                 }`}
-                style={{ width: `${Math.min(100, netSavingsRate.ratePercent)}%` }}
+                style={{ width: `${Math.min(100, periodSavings.ratePercent)}%` }}
               />
             </div>
             <div
@@ -143,13 +246,13 @@ export function InsightsPage({ state }: InsightsPageProps) {
               <span>
                 Saved:{' '}
                 <strong className="text-slate-900">
-                  {formatPHP(netSavingsRate.savedCents, { omitDecimalsIfZero: true })}
+                  {formatPHP(periodSavings.savedCents, { omitDecimalsIfZero: true })}
                 </strong>
               </span>
               <span>
                 Inflows:{' '}
                 <strong className="text-slate-900">
-                  {formatPHP(netSavingsRate.grossPersonalInflowsCents, {
+                  {formatPHP(periodSavings.grossPersonalInflowsCents, {
                     omitDecimalsIfZero: true,
                   })}
                 </strong>
@@ -161,7 +264,7 @@ export function InsightsPage({ state }: InsightsPageProps) {
             <div className="rounded-xl bg-slate-50 p-3">
               <div className="text-[11px] text-slate-500">Swept Surplus</div>
               <div className="mt-0.5 text-sm font-extrabold text-indigo-700 tabular-nums">
-                {formatPHP(netSavingsRate.sweptCents, { omitDecimalsIfZero: true })}
+                {formatPHP(periodSavings.sweptCents, { omitDecimalsIfZero: true })}
               </div>
             </div>
             <div className="rounded-xl bg-slate-50 p-3">
@@ -173,31 +276,33 @@ export function InsightsPage({ state }: InsightsPageProps) {
             </div>
           </div>
 
-          {!netSavingsRate.meetsTarget && netSavingsRate.gapToTargetCents > 0 && (
+          {!periodSavings.meetsTarget && periodSavings.gapToTargetCents > 0 && (
             <div className="rounded-xl bg-amber-50 border border-amber-200/70 px-3 py-2.5 text-xs text-amber-900">
-              Save <strong>{formatPHP(netSavingsRate.gapToTargetCents)}</strong> more this period
-              to reach the 20% student savings benchmark.
+              Save <strong>{formatPHP(periodSavings.gapToTargetCents)}</strong> more in this
+              window to hit the 20% student savings milestone.
             </div>
           )}
         </section>
       </div>
 
-      {/* Row 2: 30-Day Spending Breakdown (6 cols) + Campus Leakage Radar (6 cols) */}
+      {/* Row 2: Spending Breakdown (6 cols) + Campus Leakage Radar (6 cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <section className="lg:col-span-6 rounded-3xl border border-slate-200/90 bg-white p-5 shadow-2xs space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-extrabold text-slate-900">Spending Breakdown (30d)</h2>
+              <h2 className="text-sm font-extrabold text-slate-900">
+                Spending Breakdown ({periodLabel})
+              </h2>
               <p className="text-xs text-slate-500">
                 Personal expenses only (Shared Pots excluded)
               </p>
             </div>
             <span className="text-base font-extrabold text-slate-900 tabular-nums">
-              {formatPHP(spendingBreakdown.totalExpenseCents, { omitDecimalsIfZero: true })}
+              {formatPHP(periodBreakdown.totalExpenseCents, { omitDecimalsIfZero: true })}
             </span>
           </div>
 
-          {spendingBreakdown.totalExpenseCents > 0 && (
+          {periodBreakdown.totalExpenseCents > 0 && (
             <div className="space-y-2">
               <div className="flex h-3 w-full overflow-hidden rounded-full bg-slate-100">
                 {essPct > 0 && <div className="bg-teal-500" style={{ width: `${essPct}%` }} />}
@@ -226,13 +331,13 @@ export function InsightsPage({ state }: InsightsPageProps) {
             </div>
           )}
 
-          {spendingBreakdown.byCategory.length === 0 ? (
+          {periodBreakdown.byCategory.length === 0 ? (
             <p className="text-xs text-slate-400 text-center py-6">
               Log personal expenses to view category proportions.
             </p>
           ) : (
             <div className="space-y-3 border-t border-slate-100 pt-3">
-              {spendingBreakdown.byCategory.slice(0, 8).map((item) => (
+              {periodBreakdown.byCategory.slice(0, 8).map((item) => (
                 <div key={item.categoryId} className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
                     <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 truncate">
@@ -396,3 +501,5 @@ export function InsightsPage({ state }: InsightsPageProps) {
     </div>
   );
 }
+
+export const InsightsPage = AnalyticsPage;
