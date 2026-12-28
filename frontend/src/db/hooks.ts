@@ -14,6 +14,7 @@ import {
   type Account,
   type Bucket,
   type Category,
+  type ColorThemeId,
   type CurrencyCode,
   type Debt,
   type FixedObligation,
@@ -63,6 +64,7 @@ export interface AllocatState {
   defaultAccount: Account | null;
   personalBucket: Bucket | null;
   currencyCode: CurrencyCode;
+  colorTheme: ColorThemeId;
   savingsTargetPercent: number;
   modules: TrackerModulesConfig;
   fmt: (cents: number, opts?: { showSign?: boolean; omitDecimalsIfZero?: boolean }) => string;
@@ -263,6 +265,7 @@ export function useAllocatState(): AllocatState {
   }, [raw, todayDateKey]);
 
   const currencyCode: CurrencyCode = raw?.profile?.currency_code ?? 'PHP';
+  const colorTheme: ColorThemeId = raw?.profile?.color_theme ?? 'charcoal-emerald';
   const savingsTargetPercent = raw?.profile?.savings_target_percent ?? 20;
   const modules: TrackerModulesConfig = {
     ...DEFAULT_TRACKER_MODULES,
@@ -296,6 +299,7 @@ export function useAllocatState(): AllocatState {
       defaultAccount: null,
       personalBucket: null,
       currencyCode,
+      colorTheme,
       savingsTargetPercent,
       modules,
       fmt,
@@ -317,6 +321,7 @@ export function useAllocatState(): AllocatState {
     defaultAccount,
     personalBucket,
     currencyCode,
+    colorTheme,
     savingsTargetPercent,
     modules,
     fmt,

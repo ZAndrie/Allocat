@@ -1,18 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  Radar,
-  ShieldCheck,
-  Sliders,
-  Sparkles,
-  Split,
-  Users,
-  Wallet,
-} from 'lucide-react';
-import {
+  COLOR_THEMES,
   CURRENCY_OPTIONS,
   DEFAULT_TRACKER_MODULES,
   TRACKER_PRESETS,
@@ -23,6 +13,7 @@ import {
   pesosToCents,
   toLocalDateKey,
   type AllowanceCycle,
+  type ColorThemeId,
   type CurrencyCode,
   type RolloverMode,
   type TrackerModulesConfig,
@@ -31,25 +22,88 @@ import {
 import { completeOnboarding, seedFullDemoData } from '../../db';
 import { AllocatLogo, OptionalTag, RequiredMark } from '../../components';
 
-const CYCLES: Array<{ value: AllowanceCycle; label: string; sub: string }> = [
-  { value: 'DAILY', label: 'Daily', sub: 'Daily cashflow' },
-  { value: 'WEEKLY', label: 'Weekly', sub: 'Every 7 days' },
-  { value: 'BIWEEKLY', label: 'Bi-Weekly', sub: 'Every 14 days' },
-  { value: 'MONTHLY', label: 'Monthly', sub: 'Once a month' },
-  { value: 'IRREGULAR', label: 'Irregular', sub: 'Custom target date' },
+const CYCLES: Array<{ value: AllowanceCycle; label: string }> = [
+  { value: 'DAILY', label: 'Daily' },
+  { value: 'WEEKLY', label: 'Weekly' },
+  { value: 'BIWEEKLY', label: 'Bi-Weekly' },
+  { value: 'MONTHLY', label: 'Monthly' },
+  { value: 'IRREGULAR', label: 'Irregular' },
 ];
 
-const MODULE_ITEMS: Array<{
+const FEATURE_CATALOG: Array<{
   key: keyof TrackerModulesConfig;
-  label: string;
-  desc: string;
+  title: string;
+  description: string;
 }> = [
-  { key: 'showQuickLog', label: '1-Click Quick-Log Presets', desc: 'Fast recurring spend chips' },
-  { key: 'showStreaks', label: 'Streaks & Habits', desc: 'Under-budget & no-spend counters' },
-  { key: 'showPocketSweep', label: 'End-of-Day Pocket Sweep', desc: 'Move daily surplus to savings' },
-  { key: 'showSharedPots', label: 'Shared Group Pots', desc: 'Walled-off trip, roommate & event funds' },
-  { key: 'showDebtLedger', label: 'Debt & Borrowing Ledger', desc: 'Track loans owed & receivables' },
-  { key: 'showSpendingRadar', label: 'Spending Leakage Radar', desc: 'Spot weekly spending spikes' },
+  {
+    key: 'showQuickLog',
+    title: 'One-tap quick shortcuts',
+    description: 'Save usual meals, coffee, or commute as instant buttons on your Dashboard.',
+  },
+  {
+    key: 'showStreaks',
+    title: 'Daily spending streaks',
+    description: 'Quietly track consecutive under-budget and no-spend days.',
+  },
+  {
+    key: 'showPocketSweep',
+    title: 'End-of-day pocket sweep',
+    description: 'Move leftover daily cash into your savings jar at the end of the day.',
+  },
+  {
+    key: 'showSharedPots',
+    title: 'Shared group pots',
+    description: 'Keep trips, household bills, and group funds isolated with receipt proof.',
+  },
+  {
+    key: 'showDebtLedger',
+    title: 'Debt & borrowing tracker',
+    description: 'Track money you borrowed and money friends owe you, including partial repayments.',
+  },
+  {
+    key: 'showSpendingRadar',
+    title: 'Weekly spending radar',
+    description: 'Spot small everyday spending spikes before they quietly add up.',
+  },
+  {
+    key: 'showAnalytics',
+    title: 'Analytics & health charts',
+    description: 'Visual burn-rate graphs, net savings rate, and spending breakdowns.',
+  },
+  {
+    key: 'showPlan',
+    title: 'Auto-split rules & fixed bills',
+    description: 'Automatically reserve rent, utilities, and savings whenever income arrives.',
+  },
+];
+
+const PRESET_MODULES: Record<TrackerPresetId, TrackerModulesConfig> = {
+  GENERAL: { ...DEFAULT_TRACKER_MODULES },
+  PROFESSIONAL: {
+    ...DEFAULT_TRACKER_MODULES,
+    showStreaks: false,
+  },
+  FREELANCER: {
+    ...DEFAULT_TRACKER_MODULES,
+    showStreaks: false,
+  },
+  STUDENT: { ...DEFAULT_TRACKER_MODULES },
+  MINIMAL: {
+    showQuickLog: true,
+    showStreaks: false,
+    showPocketSweep: false,
+    showSharedPots: false,
+    showDebtLedger: false,
+    showSpendingRadar: false,
+    showAnalytics: false,
+    showPlan: false,
+  },
+};
+
+const STEP_LABELS = [
+  { num: 1 as const, label: 'Features' },
+  { num: 2 as const, label: 'Color theme' },
+  { num: 3 as const, label: 'Budget setup' },
 ];
 
 export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
@@ -57,8 +111,13 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
   const todayKey = toLocalDateKey();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [displayName, setDisplayName] = useState(defaultName);
   const [preset, setPreset] = useState<TrackerPresetId>('GENERAL');
+  const [modules, setModules] = useState<TrackerModulesConfig>({
+    ...DEFAULT_TRACKER_MODULES,
+  });
+  const [colorTheme, setColorTheme] = useState<ColorThemeId>('charcoal-emerald');
+
+  const [displayName, setDisplayName] = useState(defaultName);
   const [currencyCode, setCurrencyCode] = useState<CurrencyCode>('PHP');
   const [cycle, setCycle] = useState<AllowanceCycle>('BIWEEKLY');
   const [nextDate, setNextDate] = useState(nextCycleDateKey(todayKey, 'BIWEEKLY'));
@@ -73,18 +132,19 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
   const [savingsTargetPct, setSavingsTargetPct] = useState('20');
   const [enableSplit, setEnableSplit] = useState(true);
   const [splitInput, setSplitInput] = useState('300');
-  const [modules, setModules] = useState<TrackerModulesConfig>({
-    ...DEFAULT_TRACKER_MODULES,
-  });
   const [busy, setBusy] = useState(false);
 
   const sym = getCurrencySymbol(currencyCode);
+  const activeFeatureCount = Object.values(modules).filter(Boolean).length;
+  const activeThemeObj = COLOR_THEMES.find((t) => t.id === colorTheme) ?? COLOR_THEMES[0];
+  const isDarkTheme = colorTheme === 'midnight-dark';
 
   const handlePresetSelect = (nextPreset: TrackerPresetId) => {
     setPreset(nextPreset);
     const def = getTrackerPreset(nextPreset);
     setCycle(def.defaultCycle);
     setNextDate(nextCycleDateKey(todayKey, def.defaultCycle));
+    setModules({ ...PRESET_MODULES[nextPreset] });
   };
 
   const handleCycleSelect = (next: AllowanceCycle) => {
@@ -109,7 +169,11 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
         displayName: displayName || 'User',
         currencyCode,
         trackerPreset: preset,
-        savingsTargetPercent: Math.max(5, Math.min(80, parseInt(savingsTargetPct || '20', 10) || 20)),
+        colorTheme,
+        savingsTargetPercent: Math.max(
+          5,
+          Math.min(80, parseInt(savingsTargetPct || '20', 10) || 20)
+        ),
         enabledModules: modules,
         allowanceCycle: cycle,
         nextAllowanceDate: nextDate,
@@ -119,7 +183,7 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
         startingGcashCents: Math.max(0, pesosToCents(ewalletInput)),
         startingMayaCents: Math.max(0, pesosToCents(bankInput)),
         initialEmergencyFundCents: Math.max(0, pesosToCents(emergencyInput)),
-        enableStarterSplitRule: enableSplit,
+        enableStarterSplitRule: enableSplit && modules.showPlan,
         starterSplitAmountCents: Math.max(0, pesosToCents(splitInput)),
       });
       navigate('/dashboard');
@@ -139,287 +203,477 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
   };
 
   return (
-    <div className="min-h-dvh bg-[#F7F9FB] flex items-center justify-center p-4 sm:p-6 lg:p-10">
-      <div className="w-full max-w-5xl overflow-hidden rounded-3xl bg-white shadow-xl ring-1 ring-slate-200/90 grid grid-cols-1 lg:grid-cols-12">
-        {/* Left Feature Showcase Panel */}
-        <div className="lg:col-span-5 bg-gradient-to-br from-slate-900 via-slate-900 to-teal-950 p-7 sm:p-9 text-white flex flex-col justify-between gap-8">
-          <div className="space-y-6">
-            <div className="flex items-center gap-3">
-              <AllocatLogo size="lg" variant="inverted" />
-              <div>
-                <h1 className="text-xl font-normal tracking-tight">Allocat</h1>
-                <p className="text-xs text-teal-200/80">
-                  Give your money a clear place
-                </p>
-              </div>
-            </div>
-
-            <div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold leading-tight tracking-tight">
-                Tailor your finance tracker to fit your life.
-              </h2>
-              <p className="mt-2.5 text-sm text-slate-300 leading-relaxed">
-                Whether you manage a monthly salary, freelance payouts, household bills, or a
-                weekly budget—Allocat adapts its categories, currency, and modules to you.
-              </p>
-            </div>
-
-            <div className="space-y-3.5 pt-2">
-              <div className="flex items-start gap-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-teal-500/20 text-teal-300">
-                  <Sparkles className="h-4 w-4" />
-                </div>
-                <div>
-                  <div className="text-xs font-bold text-white">Daily Safe-to-Spend Gauge</div>
-                  <p className="text-xs text-slate-400">
-                    Turns remaining cash into a calm daily cap with rollover & pocket sweeps.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-500/20 text-indigo-300">
-                  <Split className="h-4 w-4" />
-                </div>
-                <div>
-                  <div className="text-xs font-bold text-white">Pay-Yourself-First Auto-Splits</div>
-                  <p className="text-xs text-slate-400">
-                    Automatically route savings and debt repayments whenever income lands.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-violet-500/20 text-violet-300">
-                  <Users className="h-4 w-4" />
-                </div>
-                <div>
-                  <div className="text-xs font-bold text-white">Isolated Shared Group Pots</div>
-                  <p className="text-xs text-slate-400">
-                    Keep trip, roommate, event, or project collections separate with PDF proof.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500/20 text-amber-300">
-                  <Radar className="h-4 w-4" />
-                </div>
-                <div>
-                  <div className="text-xs font-bold text-white">Modular & Customizable</div>
-                  <p className="text-xs text-slate-400">
-                    Choose your currency, categories, savings target, and visible widgets.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="rounded-2xl bg-white/8 border border-white/10 p-4 space-y-2.5">
-            <div className="text-xs font-semibold text-teal-200">
-              Want to populate this account with sample data first?
-            </div>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={handleLoadDemo}
-              className="w-full rounded-xl bg-white py-2.5 px-4 text-xs font-extrabold text-slate-900 hover:bg-teal-50 transition cursor-pointer disabled:opacity-50"
-            >
-              {busy ? 'Loading Sample...' : 'Load 2-Week Sample Finance Data →'}
-            </button>
-          </div>
+    <div
+      data-theme={colorTheme}
+      className="allocat-workspace min-h-dvh grid grid-cols-1 lg:grid-cols-12"
+    >
+      {/* Left Theme-Aware Editorial Brand & Live Summary Panel */}
+      <aside
+        style={{
+          backgroundColor: 'var(--ws-primary)',
+          color: 'var(--ws-primary-fg)',
+        }}
+        className="lg:col-span-4 relative overflow-hidden px-8 sm:px-10 xl:px-12 py-8 lg:py-10 flex flex-col justify-between gap-8 transition-colors duration-300"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute -bottom-6 -left-3 overflow-hidden"
+        >
+          <span className="text-[clamp(5.5rem,13vw,10rem)] font-normal tracking-[-0.04em] leading-none text-white/[0.045] whitespace-nowrap">
+            Allocat
+          </span>
         </div>
 
-        {/* Right Interactive Setup Form */}
-        <div className="lg:col-span-7 p-6 sm:p-9 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <Link
-                to="/"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-teal-700 transition"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                Back to Homepage
-              </Link>
-              <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-teal-700">
-                Step {step} of 3
-              </span>
-            </div>
+        <div className="relative z-10 space-y-8">
+          <Link to="/" className="inline-flex items-center gap-3 w-fit">
+            <AllocatLogo size="md" variant="inverted" />
+            <span className="text-xl font-normal tracking-tight text-white">Allocat</span>
+          </Link>
 
-            <div className="grid grid-cols-3 gap-2 mb-6">
-              {[1, 2, 3].map((n) => (
-                <div
-                  key={n}
-                  className={`h-1.5 rounded-full transition-all ${
-                    n <= step ? 'bg-teal-600' : 'bg-slate-200'
-                  }`}
-                />
-              ))}
-            </div>
+          <div className="space-y-4">
+            <div
+              aria-hidden="true"
+              style={{ backgroundColor: 'var(--ws-accent)' }}
+              className="h-px w-14 opacity-90"
+            />
+            <h1 className="text-3xl xl:text-[2.45rem] font-normal tracking-[-0.025em] leading-[1.12] text-white">
+              Shape your workspace around <em className="italic" style={{ color: 'var(--ws-accent)' }}>your</em> routine.
+            </h1>
+            <p className="text-sm text-white/70 leading-relaxed max-w-sm">
+              Choose only the features you want and pick a color theme for your account.
+              Every account keeps its own preferences and you can change them anytime in Settings.
+            </p>
+          </div>
 
-            {step === 1 && (
-              <div className="space-y-4">
-                <div>
-                  <h3 className="text-xl font-extrabold text-slate-900">
-                    Choose Your Tracker Style & Rhythm
-                  </h3>
-                  <p className="mt-1 text-xs text-slate-500">
-                    Pick a starter preset (fully editable later in Settings).
-                  </p>
+          {/* Quiet Step Cadence */}
+          <ol className="space-y-2.5 pt-2 border-t border-white/12">
+            {STEP_LABELS.map((item) => {
+              const isCurrent = step === item.num;
+              const isDone = step > item.num;
+              return (
+                <li key={item.num}>
+                  <button
+                    type="button"
+                    onClick={() => setStep(item.num)}
+                    className={`w-full flex items-center justify-between py-1.5 text-left text-sm transition cursor-pointer ${
+                      isCurrent ? 'text-white' : isDone ? 'text-white/80' : 'text-white/45'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-3">
+                      <span
+                        style={isCurrent ? { color: 'var(--ws-accent)' } : undefined}
+                        className="text-xs tabular-nums"
+                      >
+                        0{item.num}
+                      </span>
+                      <span>{item.label}</span>
+                    </span>
+                    {isDone && (
+                      <Check className="h-3.5 w-3.5" style={{ color: 'var(--ws-accent)' }} />
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+
+          {/* Live Account Preference Summary */}
+          <dl className="space-y-2 border-t border-white/12 pt-4 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <dt className="text-white/55">Active features</dt>
+              <dd className="text-white tabular-nums">
+                {activeFeatureCount} of {FEATURE_CATALOG.length}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <dt className="text-white/55">Color theme</dt>
+              <dd className="text-white">{activeThemeObj.name}</dd>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <dt className="text-white/55">Currency &amp; cycle</dt>
+              <dd className="text-white">
+                {currencyCode} · {CYCLES.find((c) => c.value === cycle)?.label}
+              </dd>
+            </div>
+          </dl>
+        </div>
+
+        <div className="relative z-10 pt-4 border-t border-white/12 flex items-center justify-between gap-3 text-xs">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={handleLoadDemo}
+            className="text-white/75 underline underline-offset-4 hover:text-white transition cursor-pointer disabled:opacity-50"
+          >
+            {busy ? 'Loading sample...' : 'Load sample data instead'}
+          </button>
+          <span className="text-white/45">© {new Date().getFullYear()} Allocat</span>
+        </div>
+      </aside>
+
+      {/* Right Interactive Preference Canvas */}
+      <main
+        style={{
+          backgroundColor: 'var(--ws-surface)',
+          color: 'var(--ws-text)',
+        }}
+        className="lg:col-span-8 flex flex-col min-h-dvh transition-colors duration-300"
+      >
+        <div className="flex items-center justify-between px-6 sm:px-10 lg:px-12 pt-6 pb-4 border-b" style={{ borderColor: 'var(--ws-border)' }}>
+          <Link
+            to="/"
+            style={{ color: 'var(--ws-text-muted)' }}
+            className="inline-flex items-center gap-1.5 text-sm hover:opacity-100 transition"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to homepage
+          </Link>
+          <span className="text-xs tabular-nums" style={{ color: 'var(--ws-text-muted)' }}>
+            Step {step} of 3
+          </span>
+        </div>
+
+        <div className="flex-1 flex flex-col justify-between px-6 sm:px-10 lg:px-12 py-7 max-w-3xl w-full mx-auto">
+          {/* STEP 1: ALL SYSTEM FEATURES + STARTER PRESETS */}
+          {step === 1 && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-3xl font-normal tracking-[-0.02em] leading-tight">
+                  Choose the features you want
+                </h2>
+                <p className="mt-1.5 text-sm" style={{ color: 'var(--ws-text-muted)' }}>
+                  Turn on only what fits your daily routine. Unchecked features stay hidden from your navigation and dashboard.
+                </p>
+              </div>
+
+              {/* Quick Starter Presets */}
+              <div className="space-y-2">
+                <div className="text-xs uppercase tracking-wider" style={{ color: 'var(--ws-text-muted)' }}>
+                  Quick starter setups
                 </div>
+                <div className="flex flex-wrap gap-2">
+                  {TRACKER_PRESETS.map((p) => {
+                    const active = preset === p.id;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => handlePresetSelect(p.id)}
+                        style={
+                          active
+                            ? {
+                                backgroundColor: 'var(--ws-primary)',
+                                color: 'var(--ws-primary-fg)',
+                                borderColor: 'var(--ws-primary)',
+                              }
+                            : {
+                                backgroundColor: 'transparent',
+                                color: 'var(--ws-text)',
+                                borderColor: 'var(--ws-border)',
+                              }
+                        }
+                        className="rounded-full border px-3.5 py-1.5 text-xs transition cursor-pointer"
+                      >
+                        {p.title}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-                {/* Preset Picker */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {TRACKER_PRESETS.map((p) => (
+              {/* Full Feature Toggle Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {FEATURE_CATALOG.map((feat) => {
+                  const enabled = modules[feat.key];
+                  return (
+                    <label
+                      key={feat.key}
+                      style={{
+                        borderColor: enabled ? 'var(--ws-accent)' : 'var(--ws-border)',
+                        backgroundColor: enabled ? 'var(--ws-accent-soft)' : 'transparent',
+                      }}
+                      className="flex items-start justify-between gap-3 rounded-xl border p-4 cursor-pointer transition"
+                    >
+                      <div className="space-y-1">
+                        <div className="text-sm font-semibold" style={{ color: 'var(--ws-text)' }}>
+                          {feat.title}
+                        </div>
+                        <p className="text-xs leading-relaxed" style={{ color: 'var(--ws-text-muted)' }}>
+                          {feat.description}
+                        </p>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={enabled}
+                        onChange={() => toggleModule(feat.key)}
+                        className="mt-1 h-4 w-4 shrink-0 accent-[#10B981] cursor-pointer"
+                      />
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* STEP 2: PER-ACCOUNT COLOR THEME */}
+          {step === 2 && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-3xl font-normal tracking-[-0.02em] leading-tight">
+                  Choose your interface theme
+                </h2>
+                <p className="mt-1.5 text-sm" style={{ color: 'var(--ws-text-muted)' }}>
+                  Each account saves its own color theme and syncs across devices. Select a theme below to preview it live.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {COLOR_THEMES.map((theme) => {
+                  const active = colorTheme === theme.id;
+                  return (
                     <button
-                      key={p.id}
+                      key={theme.id}
                       type="button"
-                      onClick={() => handlePresetSelect(p.id)}
-                      className={`rounded-xl border p-2.5 text-left transition cursor-pointer ${
-                        preset === p.id
-                          ? 'border-teal-600 bg-teal-50 text-teal-950 ring-1 ring-teal-600/20'
-                          : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
-                      }`}
+                      onClick={() => setColorTheme(theme.id)}
+                      style={{
+                        borderColor: active ? 'var(--ws-accent)' : 'var(--ws-border)',
+                        backgroundColor: active ? 'var(--ws-accent-soft)' : 'transparent',
+                      }}
+                      className="rounded-2xl border p-4 text-left transition cursor-pointer space-y-3.5"
                     >
-                      <div className="text-xs font-bold">{p.title}</div>
-                      <div className="text-[11px] opacity-75">{p.subtitle}</div>
+                      {/* Mini Interface Preview Bar */}
+                      <div
+                        className="h-20 rounded-xl border overflow-hidden flex"
+                        style={{
+                          backgroundColor: theme.canvas,
+                          borderColor: theme.isDark ? '#27272A' : '#E4E4E7',
+                        }}
+                      >
+                        <div
+                          className="w-1/3 p-2.5 flex flex-col justify-between"
+                          style={{ backgroundColor: theme.primary }}
+                        >
+                          <div className="h-2 w-8 rounded-full bg-white/80" />
+                          <div className="space-y-1">
+                            <div
+                              className="h-1.5 w-10 rounded-full"
+                              style={{ backgroundColor: theme.accent }}
+                            />
+                            <div className="h-1.5 w-7 rounded-full bg-white/30" />
+                          </div>
+                        </div>
+                        <div className="flex-1 p-2.5 flex flex-col justify-between">
+                          <div
+                            className="h-6 rounded-lg border px-2 flex items-center justify-between"
+                            style={{
+                              backgroundColor: theme.surface,
+                              borderColor: theme.isDark ? '#3F3F46' : '#E4E4E7',
+                            }}
+                          >
+                            <div
+                              className="h-1.5 w-10 rounded-full"
+                              style={{
+                                backgroundColor: theme.isDark ? '#F4F4F5' : theme.primary,
+                              }}
+                            />
+                            <div
+                              className="h-2 w-2 rounded-full"
+                              style={{ backgroundColor: theme.accent }}
+                            />
+                          </div>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            <div
+                              className="h-5 rounded-md border"
+                              style={{
+                                backgroundColor: theme.surface,
+                                borderColor: theme.isDark ? '#3F3F46' : '#E4E4E7',
+                              }}
+                            />
+                            <div
+                              className="h-5 rounded-md border"
+                              style={{
+                                backgroundColor: theme.surface,
+                                borderColor: theme.isDark ? '#3F3F46' : '#E4E4E7',
+                              }}
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="text-base font-normal" style={{ color: 'var(--ws-text)' }}>
+                            {theme.name}
+                          </div>
+                          <p className="mt-0.5 text-xs leading-relaxed" style={{ color: 'var(--ws-text-muted)' }}>
+                            {theme.description}
+                          </p>
+                        </div>
+                        {active && (
+                          <span
+                            style={{
+                              backgroundColor: 'var(--ws-accent)',
+                              color: isDarkTheme ? '#09090B' : '#FFFFFF',
+                            }}
+                            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
+                          >
+                            <Check className="h-3 w-3" />
+                          </span>
+                        )}
+                      </div>
                     </button>
-                  ))}
-                </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-800 mb-1">
-                      Display Name
-                      <OptionalTag />
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g., Alex"
-                      value={displayName}
-                      onChange={(e) => setDisplayName(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-800 mb-1">
-                      Preferred Currency
-                      <RequiredMark />
-                    </label>
-                    <select
-                      value={currencyCode}
-                      onChange={(e) => setCurrencyCode(e.target.value as CurrencyCode)}
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 focus:border-teal-500 focus:outline-none"
-                    >
-                      {CURRENCY_OPTIONS.map((c) => (
-                        <option key={c.code} value={c.code}>
-                          {c.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
+          {/* STEP 3: CURRENCY, PAYDAY RHYTHM & STARTING BALANCES */}
+          {step === 3 && (
+            <div className="space-y-5">
+              <div>
+                <h2 className="text-3xl font-normal tracking-[-0.02em] leading-tight">
+                  Set your budget rhythm
+                </h2>
+                <p className="mt-1.5 text-sm" style={{ color: 'var(--ws-text-muted)' }}>
+                  Tell Allocat your currency, payday schedule, and starting balances so your daily limit is ready right away.
+                </p>
+              </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-xs font-bold text-slate-800 mb-1.5">
-                    Income / Budget Cycle
+                  <label className="block text-sm mb-1.5" style={{ color: 'var(--ws-text)' }}>
+                    Display name
+                    <OptionalTag />
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g., Alex"
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm focus:border-slate-800 focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm mb-1.5" style={{ color: 'var(--ws-text)' }}>
+                    Preferred currency
                     <RequiredMark />
                   </label>
-                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
-                    {CYCLES.map((c) => (
+                  <select
+                    value={currencyCode}
+                    onChange={(e) => setCurrencyCode(e.target.value as CurrencyCode)}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-slate-800 focus:outline-none"
+                  >
+                    {CURRENCY_OPTIONS.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm mb-1.5" style={{ color: 'var(--ws-text)' }}>
+                  Payday / budget cycle
+                  <RequiredMark />
+                </label>
+                <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                  {CYCLES.map((c) => {
+                    const active = cycle === c.value;
+                    return (
                       <button
                         key={c.value}
                         type="button"
                         onClick={() => handleCycleSelect(c.value)}
-                        className={`rounded-xl border px-2.5 py-2 text-left transition cursor-pointer ${
-                          cycle === c.value
-                            ? 'border-teal-600 bg-teal-50 text-teal-950'
-                            : 'border-slate-200 bg-white text-slate-700'
-                        }`}
+                        style={
+                          active
+                            ? {
+                                backgroundColor: 'var(--ws-primary)',
+                                color: 'var(--ws-primary-fg)',
+                                borderColor: 'var(--ws-primary)',
+                              }
+                            : {
+                                borderColor: 'var(--ws-border)',
+                                color: 'var(--ws-text)',
+                              }
+                        }
+                        className="rounded-xl border px-3 py-2 text-xs font-semibold transition cursor-pointer"
                       >
-                        <div className="text-xs font-bold">{c.label}</div>
+                        {c.label}
                       </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-800 mb-1">
-                      Next Income / Reset Date
-                      <RequiredMark />
-                    </label>
-                    <input
-                      type="date"
-                      required
-                      value={nextDate}
-                      min={todayKey}
-                      onChange={(e) => setNextDate(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-800 mb-1">
-                      Daily Surplus Rollover
-                      <RequiredMark />
-                    </label>
-                    <select
-                      value={rolloverMode}
-                      onChange={(e) => setRolloverMode(e.target.value as RolloverMode)}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800"
-                    >
-                      <option value="SPREAD_REMAINING">Spread across remaining days</option>
-                      <option value="CARRY_TOMORROW">Carry unspent into tomorrow</option>
-                    </select>
-                  </div>
+                    );
+                  })}
                 </div>
               </div>
-            )}
 
-            {step === 2 && (
-              <div className="space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <h3 className="text-xl font-extrabold text-slate-900">
-                    Starting Wallets & Balances ({currencyCode})
-                  </h3>
-                  <p className="mt-1 text-sm text-slate-500">
-                    Track multiple wallets separately or combine everything into one simple pool.
-                  </p>
+                  <label className="block text-sm mb-1.5" style={{ color: 'var(--ws-text)' }}>
+                    Next income date
+                    <RequiredMark />
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={nextDate}
+                    min={todayKey}
+                    onChange={(e) => setNextDate(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm"
+                  />
                 </div>
+                <div>
+                  <label className="block text-sm mb-1.5" style={{ color: 'var(--ws-text)' }}>
+                    Unspent daily surplus
+                    <RequiredMark />
+                  </label>
+                  <select
+                    value={rolloverMode}
+                    onChange={(e) => setRolloverMode(e.target.value as RolloverMode)}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm"
+                  >
+                    <option value="SPREAD_REMAINING">Spread across remaining days</option>
+                    <option value="CARRY_TOMORROW">Carry into tomorrow</option>
+                  </select>
+                </div>
+              </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setSimpleWalletMode(false)}
-                    className={`rounded-xl border p-3.5 text-left transition cursor-pointer ${
-                      !simpleWalletMode
-                        ? 'border-teal-600 bg-teal-50 text-teal-950'
-                        : 'border-slate-200 bg-white text-slate-700'
-                    }`}
-                  >
-                    <Wallet className="h-4 w-4 text-teal-600 mb-1" />
-                    <div className="text-xs font-bold">Multi-Wallet Tracking</div>
-                    <div className="text-[11px] opacity-75">Cash, E-Wallets & Bank</div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSimpleWalletMode(true)}
-                    className={`rounded-xl border p-3.5 text-left transition cursor-pointer ${
-                      simpleWalletMode
-                        ? 'border-teal-600 bg-teal-50 text-teal-950'
-                        : 'border-slate-200 bg-white text-slate-700'
-                    }`}
-                  >
-                    <Sparkles className="h-4 w-4 text-teal-600 mb-1" />
-                    <div className="text-xs font-bold">Single Pool Mode</div>
-                    <div className="text-[11px] opacity-75">One combined cash balance</div>
-                  </button>
+              {/* Starting Wallets */}
+              <div className="space-y-3 pt-2 border-t" style={{ borderColor: 'var(--ws-border)' }}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-sm font-semibold">Starting balances ({currencyCode})</span>
+                  <div className="inline-flex rounded-full border p-0.5 text-xs" style={{ borderColor: 'var(--ws-border)' }}>
+                    <button
+                      type="button"
+                      onClick={() => setSimpleWalletMode(false)}
+                      style={
+                        !simpleWalletMode
+                          ? { backgroundColor: 'var(--ws-primary)', color: 'var(--ws-primary-fg)' }
+                          : { color: 'var(--ws-text-muted)' }
+                      }
+                      className="rounded-full px-3 py-1 transition cursor-pointer"
+                    >
+                      Multiple wallets
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSimpleWalletMode(true)}
+                      style={
+                        simpleWalletMode
+                          ? { backgroundColor: 'var(--ws-primary)', color: 'var(--ws-primary-fg)' }
+                          : { color: 'var(--ws-text-muted)' }
+                      }
+                      className="rounded-full px-3 py-1 transition cursor-pointer"
+                    >
+                      Single pool
+                    </button>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className={simpleWalletMode ? 'sm:col-span-3' : ''}>
-                    <label className="block text-xs font-bold text-slate-800 mb-1">
-                      {simpleWalletMode ? `Total Available (${sym})` : `Cash on Hand (${sym})`}
+                    <label className="block text-xs mb-1" style={{ color: 'var(--ws-text)' }}>
+                      {simpleWalletMode ? `Total available (${sym})` : `Cash on hand (${sym})`}
                       <RequiredMark />
                     </label>
                     <input
@@ -427,14 +681,14 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                       inputMode="decimal"
                       value={cashInput}
                       onChange={(e) => setCashInput(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base font-bold tabular-nums focus:border-teal-500 focus:outline-none"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base font-bold tabular-nums"
                     />
                   </div>
                   {!simpleWalletMode && (
                     <>
                       <div>
-                        <label className="block text-xs font-bold text-slate-600 mb-1">
-                          Primary E-Wallet ({sym})
+                        <label className="block text-xs mb-1" style={{ color: 'var(--ws-text-muted)' }}>
+                          E-Wallet ({sym})
                           <OptionalTag />
                         </label>
                         <input
@@ -442,12 +696,12 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                           inputMode="decimal"
                           value={ewalletInput}
                           onChange={(e) => setEwalletInput(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-base font-bold tabular-nums focus:border-teal-500 focus:bg-white focus:outline-none"
+                          className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-base font-bold tabular-nums focus:bg-white"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-slate-600 mb-1">
-                          Secondary / Bank ({sym})
+                        <label className="block text-xs mb-1" style={{ color: 'var(--ws-text-muted)' }}>
+                          Bank ({sym})
                           <OptionalTag />
                         </label>
                         <input
@@ -455,133 +709,94 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                           inputMode="decimal"
                           value={bankInput}
                           onChange={(e) => setBankInput(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-base font-bold tabular-nums focus:border-teal-500 focus:bg-white focus:outline-none"
+                          className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-base font-bold tabular-nums focus:bg-white"
                         />
                       </div>
                     </>
                   )}
                 </div>
 
-                <div className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4">
-                  <label className="block text-xs font-bold text-indigo-800 mb-1.5">
-                    Already Set Aside for Emergency Savings ({sym})
-                    <OptionalTag />
-                  </label>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    value={emergencyInput}
-                    onChange={(e) => setEmergencyInput(e.target.value)}
-                    className="w-full sm:w-56 rounded-xl border border-indigo-200 bg-white px-3.5 py-2.5 text-base font-bold text-indigo-950 tabular-nums focus:border-indigo-500 focus:outline-none"
-                  />
-                  <p className="mt-1.5 text-xs text-slate-600">
-                    Locked inside your liquid total of{' '}
-                    <strong className="tabular-nums text-slate-900">
-                      {formatMoney(totalStartingCents, currencyCode)}
-                    </strong>{' '}
-                    so it stays protected from daily spending.
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {step === 3 && (
-              <div className="space-y-4">
-                <div>
-                  <h3 className="text-xl font-extrabold text-slate-900">
-                    Customize Your Tracker Modules & Auto-Save
-                  </h3>
-                  <p className="mt-1 text-xs text-slate-500">
-                    Turn on only the tools you want—you can toggle any module anytime in
-                    Settings.
-                  </p>
-                </div>
-
-                {/* Module toggles */}
-                <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-3.5 space-y-2">
-                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1">
-                    <Sliders className="h-3.5 w-3.5 text-teal-600" />
-                    Active Modules
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <label className="block text-xs mb-1" style={{ color: 'var(--ws-text-muted)' }}>
+                      Emergency savings already set aside ({sym})
+                      <OptionalTag />
+                    </label>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      value={emergencyInput}
+                      onChange={(e) => setEmergencyInput(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2 text-sm font-bold tabular-nums focus:bg-white"
+                    />
+                    <p className="mt-1 text-[11px]" style={{ color: 'var(--ws-text-muted)' }}>
+                      Protected inside your{' '}
+                      <strong className="tabular-nums">
+                        {formatMoney(totalStartingCents, currencyCode)}
+                      </strong>{' '}
+                      total.
+                    </p>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {MODULE_ITEMS.map((m) => (
-                      <label
-                        key={m.key}
-                        className="flex items-start justify-between gap-2 rounded-xl border border-slate-200 bg-white p-2.5 cursor-pointer"
-                      >
-                        <div className="min-w-0">
-                          <div className="text-xs font-bold text-slate-800">{m.label}</div>
-                          <div className="text-[10px] text-slate-500">{m.desc}</div>
-                        </div>
+
+                  {modules.showPlan && (
+                    <div className="space-y-1.5">
+                      <label className="inline-flex items-center gap-2 text-xs cursor-pointer">
                         <input
                           type="checkbox"
-                          checked={modules[m.key]}
-                          onChange={() => toggleModule(m.key)}
-                          className="mt-0.5 h-4 w-4 accent-teal-600 shrink-0"
+                          checked={enableSplit}
+                          onChange={(e) => setEnableSplit(e.target.checked)}
+                          className="h-3.5 w-3.5 accent-[#10B981]"
                         />
+                        <span>Auto-save per income ({sym})</span>
+                        <OptionalTag />
                       </label>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Starter split + Savings target */}
-                <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-900 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={enableSplit}
-                        onChange={(e) => setEnableSplit(e.target.checked)}
-                        className="h-4 w-4 accent-teal-600"
-                      />
-                      <ShieldCheck className="h-4 w-4 text-teal-600" />
-                      Auto-save on every income drop
-                    </label>
-                    <div className="flex items-center gap-1.5 text-xs">
-                      <span className="font-semibold text-slate-500">Savings Target:</span>
-                      <input
-                        type="number"
-                        min="5"
-                        max="80"
-                        value={savingsTargetPct}
-                        onChange={(e) => setSavingsTargetPct(e.target.value)}
-                        className="w-16 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-center font-bold tabular-nums"
-                      />
-                      <span className="font-bold text-slate-600">%</span>
-                    </div>
-                  </div>
-
-                  {enableSplit && (
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                        Amount auto-routed to Emergency Fund per income ({sym})
-                      </label>
-                      <input
-                        type="number"
-                        inputMode="decimal"
-                        value={splitInput}
-                        onChange={(e) => setSplitInput(e.target.value)}
-                        className="w-full sm:w-48 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-base font-extrabold text-teal-800 tabular-nums"
-                      />
+                      {enableSplit && (
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="number"
+                            inputMode="decimal"
+                            value={splitInput}
+                            onChange={(e) => setSplitInput(e.target.value)}
+                            className="w-28 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm font-bold tabular-nums focus:bg-white"
+                          />
+                          <div className="flex items-center gap-1 text-xs" style={{ color: 'var(--ws-text-muted)' }}>
+                            <span>Goal:</span>
+                            <input
+                              type="number"
+                              min="5"
+                              max="80"
+                              value={savingsTargetPct}
+                              onChange={(e) => setSavingsTargetPct(e.target.value)}
+                              className="w-14 rounded-lg border border-slate-200 px-2 py-1.5 text-center text-xs font-bold tabular-nums"
+                            />
+                            <span>%</span>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
-          <div className="mt-7 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+          {/* Footer Navigation */}
+          <div
+            className="mt-8 pt-5 border-t flex items-center justify-between gap-3"
+            style={{ borderColor: 'var(--ws-border)' }}
+          >
             {step > 1 ? (
               <button
                 type="button"
                 onClick={() => setStep((s) => (s === 3 ? 2 : 1))}
-                className="rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                style={{ borderColor: 'var(--ws-border)', color: 'var(--ws-text)' }}
+                className="rounded-full border px-5 py-2.5 text-sm transition hover:opacity-80 cursor-pointer"
               >
                 Back
               </button>
             ) : (
-              <span className="text-xs text-slate-400">
-                100% customizable anytime in Settings
+              <span className="text-xs" style={{ color: 'var(--ws-text-muted)' }}>
+                Editable anytime in Settings
               </span>
             )}
 
@@ -589,7 +804,11 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
               <button
                 type="button"
                 onClick={() => setStep((s) => (s === 1 ? 2 : 3))}
-                className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-6 py-3 text-sm font-bold text-white shadow-xs hover:bg-teal-700 transition cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--ws-primary)',
+                  color: 'var(--ws-primary-fg)',
+                }}
+                className="inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-sm transition hover:opacity-90 cursor-pointer"
               >
                 Continue
                 <ArrowRight className="h-4 w-4" />
@@ -599,15 +818,19 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                 type="button"
                 disabled={busy}
                 onClick={handleFinish}
-                className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-6 py-3 text-sm font-bold text-white shadow-xs hover:bg-teal-700 transition cursor-pointer disabled:opacity-50"
+                style={{
+                  backgroundColor: 'var(--ws-primary)',
+                  color: 'var(--ws-primary-fg)',
+                }}
+                className="inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-sm transition hover:opacity-90 cursor-pointer disabled:opacity-50"
               >
                 <Check className="h-4 w-4" />
-                {busy ? 'Setting up...' : 'Launch Allocat'}
+                {busy ? 'Setting up...' : 'Open my workspace'}
               </button>
             )}
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

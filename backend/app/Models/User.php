@@ -23,6 +23,7 @@ use Laravel\Sanctum\HasApiTokens;
     'is_demo',
     'currency_code',
     'tracker_preset',
+    'color_theme',
     'savings_target_percent',
     'enabled_modules',
     'allowance_cycle',

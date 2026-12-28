@@ -27,6 +27,7 @@ class UserResource extends JsonResource
             'is_demo' => (bool) $this->is_demo,
             'currency_code' => $this->currency_code,
             'tracker_preset' => $this->tracker_preset ?? 'GENERAL',
+            'color_theme' => $this->color_theme ?? 'charcoal-emerald',
             'savings_target_percent' => (int) ($this->savings_target_percent ?? 20),
             'enabled_modules' => $this->enabled_modules,
             'allowance_cycle' => $this->allowance_cycle,

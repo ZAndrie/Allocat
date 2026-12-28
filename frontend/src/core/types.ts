@@ -62,6 +62,63 @@ export interface SyncTimestamps {
 
 export type CurrencyCode = 'PHP' | 'USD' | 'EUR' | 'GBP' | 'JPY' | 'SGD' | 'AUD';
 
+export type ColorThemeId =
+  | 'charcoal-emerald'
+  | 'navy-sage'
+  | 'forest-ivory'
+  | 'midnight-dark';
+
+export interface ColorThemeOption {
+  id: ColorThemeId;
+  name: string;
+  description: string;
+  primary: string;
+  accent: string;
+  canvas: string;
+  surface: string;
+  isDark?: boolean;
+}
+
+export const COLOR_THEMES: ColorThemeOption[] = [
+  {
+    id: 'charcoal-emerald',
+    name: 'Charcoal & Emerald',
+    description: 'Crisp white ledger with charcoal ink and emerald accents',
+    primary: '#18181B',
+    accent: '#10B981',
+    canvas: '#F4F4F5',
+    surface: '#FFFFFF',
+  },
+  {
+    id: 'navy-sage',
+    name: 'Deep Navy & Sage',
+    description: 'Calm off-white paper with deep navy headers and sage green',
+    primary: '#1E3A5F',
+    accent: '#2E8B57',
+    canvas: '#F1F5F9',
+    surface: '#FFFFFF',
+  },
+  {
+    id: 'forest-ivory',
+    name: 'Forest & Ivory',
+    description: 'Warm ivory paper with banknote forest green and muted gold',
+    primary: '#14532D',
+    accent: '#B48A3B',
+    canvas: '#F7F5EE',
+    surface: '#FFFFFF',
+  },
+  {
+    id: 'midnight-dark',
+    name: 'Midnight Slate',
+    description: 'Low-glare dark charcoal workspace with soft emerald highlights',
+    primary: '#27272A',
+    accent: '#34D399',
+    canvas: '#09090B',
+    surface: '#18181B',
+    isDark: true,
+  },
+];
+
 export type TrackerPresetId =
   | 'GENERAL'
   | 'PROFESSIONAL'
@@ -76,6 +133,8 @@ export interface TrackerModulesConfig {
   showSharedPots: boolean;
   showDebtLedger: boolean;
   showSpendingRadar: boolean;
+  showAnalytics: boolean;
+  showPlan: boolean;
 }
 
 export const DEFAULT_TRACKER_MODULES: TrackerModulesConfig = {
@@ -85,6 +144,8 @@ export const DEFAULT_TRACKER_MODULES: TrackerModulesConfig = {
   showSharedPots: true,
   showDebtLedger: true,
   showSpendingRadar: true,
+  showAnalytics: true,
+  showPlan: true,
 };
 
 export interface UserProfile {
@@ -92,6 +153,7 @@ export interface UserProfile {
   display_name: string;
   currency_code: CurrencyCode;
   tracker_preset?: TrackerPresetId;
+  color_theme?: ColorThemeId;
   savings_target_percent?: number; // Default 20
   enabled_modules?: TrackerModulesConfig;
   allowance_cycle: AllowanceCycle;

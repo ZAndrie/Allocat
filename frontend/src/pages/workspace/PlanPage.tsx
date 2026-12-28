@@ -245,8 +245,8 @@ export function PlanPage({ state }: PlanPageProps) {
         </p>
       </header>
 
-      {/* Segmented Switcher (hides Debt tab if disabled in customizer) */}
-      {modules.showDebtLedger && (
+      {/* Segmented Switcher (only shown when both Auto-Split/Bills and Debt Ledger are enabled) */}
+      {modules.showPlan && modules.showDebtLedger && (
       <div className="inline-grid grid-cols-2 rounded-xl bg-slate-200/70 p-1 w-full sm:w-auto sm:min-w-[340px]">
         <button
           type="button"
@@ -273,7 +273,7 @@ export function PlanPage({ state }: PlanPageProps) {
       </div>
       )}
 
-      {!modules.showDebtLedger || sectionTab === 'SPLITS' ? (
+      {modules.showPlan && (!modules.showDebtLedger || sectionTab === 'SPLITS') ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Auto-Split Rules Section */}
           <section className="lg:col-span-7 space-y-3 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">

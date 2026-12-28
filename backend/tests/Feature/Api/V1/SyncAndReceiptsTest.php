@@ -22,20 +22,28 @@ class SyncAndReceiptsTest extends TestCase
         ]);
         $token = $user->createToken('test')->plainTextToken;
 
-        // Update profile + financial preferences
+        // Update profile + financial & theme preferences
         $this->withToken($token)
             ->patchJson('/api/v1/auth/profile', [
                 'first_name' => 'Elena',
                 'middle_initial' => 'r',
                 'last_name' => 'Cruz',
                 'currency_code' => 'USD',
+                'color_theme' => 'midnight-dark',
                 'savings_target_percent' => 30,
+                'enabled_modules' => [
+                    'showQuickLog' => true,
+                    'showAnalytics' => false,
+                    'showPlan' => true,
+                ],
                 'onboarding_completed' => true,
             ])
             ->assertOk()
             ->assertJsonPath('user.display_name', 'Elena R. Cruz')
             ->assertJsonPath('user.currency_code', 'USD')
+            ->assertJsonPath('user.color_theme', 'midnight-dark')
             ->assertJsonPath('user.savings_target_percent', 30)
+            ->assertJsonPath('user.enabled_modules.showAnalytics', false)
             ->assertJsonPath('user.onboarding_completed', true);
 
         // Wrong current password fails

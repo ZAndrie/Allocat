@@ -12,6 +12,7 @@ export interface ApiUser {
   is_demo: boolean;
   currency_code: string;
   tracker_preset: string;
+  color_theme: string;
   savings_target_percent: number;
   enabled_modules: TrackerModulesConfig | null;
   allowance_cycle: string;

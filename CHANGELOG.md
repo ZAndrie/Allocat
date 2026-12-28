@@ -33,6 +33,13 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v1.3.0-account-preferences-themes` — Per-Account Feature Customizer & Live Color Themes (2026-12-28)
+- **Summary**: Redesigned the post-login Onboarding flow into a calm, editorial 3-step Preference & Theme Customizer so every account chooses its own active system features and interface color theme—synced full-stack to Laravel 13 + Neon PostgreSQL.
+- **Highlights**:
+  - **All 8 Toggleable System Features**: Added `showAnalytics` and `showPlan` alongside `showQuickLog`, `showStreaks`, `showPocketSweep`, `showSharedPots`, `showDebtLedger`, and `showSpendingRadar`; `WorkspaceLayout` and `PlanPage` dynamically show/hide navigation tabs and modules per account
+  - **4 Per-Account Color Themes**: Added **Charcoal & Emerald**, **Deep Navy & Sage**, **Forest & Ivory**, and **Midnight Slate** (dark mode) via scoped `.allocat-workspace[data-theme="..."]` CSS custom properties with live preview in Onboarding and 1-click switching in Settings
+  - **Backend & Neon Sync**: Added non-destructive migration `2026_12_28_100000_add_color_theme_to_users_table.php` and wired `color_theme` through `User`, `UserResource`, `UpdateProfileRequest`, `SyncController`, and PHPUnit tests
+
 ## `v1.2.1-required-optional-fields` — Consistent Required & Optional Input Emphasis (2026-12-28)
 - **Summary**: Added a uniform visual system distinguishing required (`*`) and optional (`Optional` tag + softer input surface) fields across every form in Allocat.
 - **Highlights**:

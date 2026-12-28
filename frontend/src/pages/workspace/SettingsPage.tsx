@@ -9,6 +9,7 @@ import {
   FileSpreadsheet,
   KeyRound,
   LogOut,
+  Palette,
   Plus,
   RefreshCw,
   RotateCcw,
@@ -20,12 +21,14 @@ import {
 } from 'lucide-react';
 import {
   CATEGORY_DOMAIN_LABELS,
+  COLOR_THEMES,
   CURRENCY_OPTIONS,
   centsToInputString,
   getCurrencySymbol,
   pesosToCents,
   type AllowanceCycle,
   type CategoryDomain,
+  type ColorThemeId,
   type CurrencyCode,
   type FinancialNature,
   type RolloverMode,
@@ -66,12 +69,14 @@ const MODULE_TOGGLES: Array<{
   label: string;
   desc: string;
 }> = [
-  { key: 'showQuickLog', label: '1-Click Quick-Log Presets', desc: 'Show quick expense buttons on Dashboard' },
-  { key: 'showStreaks', label: 'Streaks & Habit Counters', desc: 'Track under-budget & no-spend streaks' },
+  { key: 'showQuickLog', label: 'One-Tap Quick Shortcuts', desc: 'Show quick expense buttons on Dashboard' },
+  { key: 'showStreaks', label: 'Daily Spending Streaks', desc: 'Track under-budget & no-spend streaks' },
   { key: 'showPocketSweep', label: 'End-of-Day Pocket Sweep', desc: 'Prompt to sweep unused daily cash to savings' },
-  { key: 'showSharedPots', label: 'Isolated Shared Group Pots', desc: 'Manage shared trips, roommate or event funds' },
-  { key: 'showDebtLedger', label: 'Debt & Borrowing Ledger', desc: 'Track bi-directional loans & micro-repayments' },
-  { key: 'showSpendingRadar', label: 'Spending Leakage Radar', desc: 'Highlight weekly category spikes in Analytics' },
+  { key: 'showSharedPots', label: 'Shared Group Pots', desc: 'Manage shared trips, roommate or event funds' },
+  { key: 'showDebtLedger', label: 'Debt & Borrowing Tracker', desc: 'Track money you borrowed or lent' },
+  { key: 'showSpendingRadar', label: 'Weekly Spending Radar', desc: 'Highlight weekly category spikes' },
+  { key: 'showAnalytics', label: 'Analytics & Charts', desc: 'Show the Analytics trends & health page in navigation' },
+  { key: 'showPlan', label: 'Auto-Split Rules & Fixed Bills', desc: 'Show automated savings splits & upcoming bills' },
 ];
 
 function triggerDownload(content: string, filename: string, mime: string) {
@@ -248,6 +253,12 @@ export function SettingsPage({ state }: SettingsPageProps) {
       simple_wallet_mode: simpleWallet,
     });
     showToast({ message: 'Tracker preferences saved', tone: 'success' });
+  };
+
+  const handleSelectTheme = async (themeId: ColorThemeId) => {
+    await updateUserProfile({ color_theme: themeId });
+    const label = COLOR_THEMES.find((t) => t.id === themeId)?.name ?? themeId;
+    showToast({ message: `Theme switched to ${label}`, tone: 'success' });
   };
 
   const handleToggleModule = async (key: keyof TrackerModulesConfig) => {
@@ -524,6 +535,55 @@ export function SettingsPage({ state }: SettingsPageProps) {
               Save Tracker Preferences
             </button>
           </form>
+
+          {/* Per-Account Color Theme Preference */}
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-3">
+            <h2 className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
+              <Palette className="h-3.5 w-3.5 text-emerald-600" />
+              Account Color Theme
+            </h2>
+            <p className="text-xs text-slate-500">
+              Applies only to your account and syncs across your devices.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {COLOR_THEMES.map((theme) => {
+                const active = state.colorTheme === theme.id;
+                return (
+                  <button
+                    key={theme.id}
+                    type="button"
+                    onClick={() => handleSelectTheme(theme.id)}
+                    className={`rounded-xl border p-3 text-left transition cursor-pointer ${
+                      active
+                        ? 'border-emerald-600 ring-1 ring-emerald-500/30 bg-emerald-50/40'
+                        : 'border-slate-200 hover:border-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-slate-900">{theme.name}</span>
+                      <span className="inline-flex items-center gap-1">
+                        <span
+                          className="h-3.5 w-3.5 rounded-full border border-black/15"
+                          style={{ backgroundColor: theme.primary }}
+                        />
+                        <span
+                          className="h-3.5 w-3.5 rounded-full border border-black/15"
+                          style={{ backgroundColor: theme.accent }}
+                        />
+                        <span
+                          className="h-3.5 w-3.5 rounded-full border border-black/15"
+                          style={{ backgroundColor: theme.canvas }}
+                        />
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-slate-500 leading-snug">
+                      {theme.description}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
 
           {/* Active Tracker Modules Customizer */}
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-3">

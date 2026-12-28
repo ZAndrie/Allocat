@@ -158,3 +158,137 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* ============================================================================
+ * Per-Account Workspace Color Themes
+ * Applied exclusively inside `.allocat-workspace[data-theme="..."]` so each
+ * user account gets its own persisted interface theme without altering public pages.
+ * ============================================================================ */
+.allocat-workspace {
+  --ws-canvas: #f4f4f5;
+  --ws-surface: #ffffff;
+  --ws-surface-muted: #f4f4f5;
+  --ws-border: #e4e4e7;
+  --ws-primary: #18181b;
+  --ws-primary-hover: #27272a;
+  --ws-primary-fg: #ffffff;
+  --ws-accent: #10b981;
+  --ws-accent-soft: #ecfdf5;
+  --ws-accent-border: #a7f3d0;
+  --ws-accent-text: #047857;
+  --ws-text: #18181b;
+  --ws-text-muted: #52525b;
+  background-color: var(--ws-canvas);
+  color: var(--ws-text);
+  transition: background-color 220ms ease, color 220ms ease;
+}
+
+.allocat-workspace[data-theme='navy-sage'] {
+  --ws-canvas: #f1f5f9;
+  --ws-surface: #ffffff;
+  --ws-surface-muted: #f8fafc;
+  --ws-border: #cbd5e1;
+  --ws-primary: #1e3a5f;
+  --ws-primary-hover: #162d4b;
+  --ws-primary-fg: #ffffff;
+  --ws-accent: #2e8b57;
+  --ws-accent-soft: #edf7f1;
+  --ws-accent-border: #a7d7bc;
+  --ws-accent-text: #1e3a5f;
+  --ws-text: #0f172a;
+  --ws-text-muted: #475569;
+}
+
+.allocat-workspace[data-theme='forest-ivory'] {
+  --ws-canvas: #f7f5ee;
+  --ws-surface: #ffffff;
+  --ws-surface-muted: #faf8f2;
+  --ws-border: #e4dfd1;
+  --ws-primary: #14532d;
+  --ws-primary-hover: #114425;
+  --ws-primary-fg: #faf9f5;
+  --ws-accent: #b48a3b;
+  --ws-accent-soft: #f1f6f1;
+  --ws-accent-border: #bbf7d0;
+  --ws-accent-text: #14532d;
+  --ws-text: #1c1917;
+  --ws-text-muted: #57534e;
+}
+
+.allocat-workspace[data-theme='midnight-dark'] {
+  --ws-canvas: #09090b;
+  --ws-surface: #18181b;
+  --ws-surface-muted: #27272a;
+  --ws-border: #27272a;
+  --ws-primary: #27272a;
+  --ws-primary-hover: #3f3f46;
+  --ws-primary-fg: #fafafa;
+  --ws-accent: #34d399;
+  --ws-accent-soft: rgba(16, 185, 129, 0.14);
+  --ws-accent-border: rgba(52, 211, 153, 0.3);
+  --ws-accent-text: #34d399;
+  --ws-text: #f4f4f5;
+  --ws-text-muted: #a1a1aa;
+}
+
+/* Harmonize primary workspace accent actions across light custom themes */
+.allocat-workspace[data-theme='navy-sage'] .bg-teal-600,
+.allocat-workspace[data-theme='forest-ivory'] .bg-teal-600,
+.allocat-workspace[data-theme='charcoal-emerald'] .bg-teal-600 {
+  background-color: var(--ws-primary);
+}
+.allocat-workspace[data-theme='navy-sage'] .bg-teal-600:hover,
+.allocat-workspace[data-theme='forest-ivory'] .bg-teal-600:hover,
+.allocat-workspace[data-theme='charcoal-emerald'] .bg-teal-600:hover {
+  background-color: var(--ws-primary-hover);
+}
+.allocat-workspace[data-theme='navy-sage'] .text-teal-600,
+.allocat-workspace[data-theme='navy-sage'] .text-teal-700,
+.allocat-workspace[data-theme='forest-ivory'] .text-teal-600,
+.allocat-workspace[data-theme='forest-ivory'] .text-teal-700 {
+  color: var(--ws-accent);
+}
+
+/* Clean, legible Midnight Slate dark-mode adaptation across workspace cards & controls */
+.allocat-workspace[data-theme='midnight-dark'] .bg-white,
+.allocat-workspace[data-theme='midnight-dark'] .bg-white\/95 {
+  background-color: #18181b !important;
+}
+.allocat-workspace[data-theme='midnight-dark'] .bg-slate-50,
+.allocat-workspace[data-theme='midnight-dark'] .bg-slate-50\/70,
+.allocat-workspace[data-theme='midnight-dark'] .bg-slate-50\/80,
+.allocat-workspace[data-theme='midnight-dark'] .bg-slate-50\/60,
+.allocat-workspace[data-theme='midnight-dark'] .bg-slate-100 {
+  background-color: #27272a !important;
+}
+.allocat-workspace[data-theme='midnight-dark'] .border-slate-200,
+.allocat-workspace[data-theme='midnight-dark'] .border-slate-200\/90,
+.allocat-workspace[data-theme='midnight-dark'] .border-slate-300,
+.allocat-workspace[data-theme='midnight-dark'] .border-slate-100 {
+  border-color: #3f3f46 !important;
+}
+.allocat-workspace[data-theme='midnight-dark'] .text-slate-900,
+.allocat-workspace[data-theme='midnight-dark'] .text-slate-800 {
+  color: #f4f4f5 !important;
+}
+.allocat-workspace[data-theme='midnight-dark'] .text-slate-700,
+.allocat-workspace[data-theme='midnight-dark'] .text-slate-600 {
+  color: #d4d4d8 !important;
+}
+.allocat-workspace[data-theme='midnight-dark'] .text-slate-500,
+.allocat-workspace[data-theme='midnight-dark'] .text-slate-400 {
+  color: #a1a1aa !important;
+}
+.allocat-workspace[data-theme='midnight-dark'] input,
+.allocat-workspace[data-theme='midnight-dark'] select {
+  background-color: #09090b !important;
+  color: #f4f4f5 !important;
+  border-color: #3f3f46 !important;
+}
+.allocat-workspace[data-theme='midnight-dark'] .bg-teal-600 {
+  background-color: #10b981 !important;
+  color: #09090b !important;
+}
+.allocat-workspace[data-theme='midnight-dark'] .bg-teal-600:hover {
+  background-color: #34d399 !important;
+}

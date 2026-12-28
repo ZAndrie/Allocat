@@ -14,6 +14,7 @@ import {
   type BucketType,
   type Category,
   type CategoryDomain,
+  type ColorThemeId,
   type ContributorStatus,
   type CurrencyCode,
   type Debt,
@@ -121,6 +122,7 @@ export interface OnboardingParams {
   displayName: string;
   currencyCode?: CurrencyCode;
   trackerPreset?: TrackerPresetId;
+  colorTheme?: ColorThemeId;
   savingsTargetPercent?: number;
   enabledModules?: TrackerModulesConfig;
   allowanceCycle: AllowanceCycle;
@@ -309,6 +311,7 @@ export async function completeOnboarding(params: OnboardingParams): Promise<User
     display_name: params.displayName.trim() || 'User',
     currency_code: params.currencyCode ?? 'PHP',
     tracker_preset: params.trackerPreset ?? 'GENERAL',
+    color_theme: params.colorTheme ?? 'charcoal-emerald',
     savings_target_percent: params.savingsTargetPercent ?? 20,
     enabled_modules: params.enabledModules ?? DEFAULT_TRACKER_MODULES,
     allowance_cycle: params.allowanceCycle,
@@ -1398,6 +1401,7 @@ export async function updateUserProfile(
       | 'display_name'
       | 'currency_code'
       | 'tracker_preset'
+      | 'color_theme'
       | 'savings_target_percent'
       | 'enabled_modules'
       | 'allowance_cycle'
