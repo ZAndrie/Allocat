@@ -687,14 +687,16 @@ export function LandingPage({ state }: LandingPageProps) {
 
       {/* Compact Modern Editorial Footer with Architectural Allocat Backdrop */}
       <footer className="relative overflow-hidden bg-white text-stone-900 border-t border-stone-200 py-14 lg:py-16">
-        {/* True Background Allocat Watermark — Visible Immediately Without Extra Scroll */}
+        {/* True Background Allocat Watermark — Anchored on the Left */}
         <div
           aria-hidden="true"
-          className="pointer-events-none select-none absolute inset-0 flex items-center justify-center overflow-hidden"
+          className="pointer-events-none select-none absolute inset-0 overflow-hidden"
         >
-          <span className="text-[clamp(7rem,22vw,17rem)] font-normal tracking-[-0.04em] leading-none text-teal-800/[0.055] whitespace-nowrap">
-            Allocat
-          </span>
+          <div className="mx-auto flex h-full max-w-7xl items-center justify-start px-5 sm:px-8 lg:px-12">
+            <span className="text-[clamp(6.5rem,20vw,16rem)] font-normal tracking-[-0.04em] leading-none text-teal-800/[0.055] whitespace-nowrap -ml-2">
+              Allocat
+            </span>
+          </div>
         </div>
 
         <div className="relative z-10 mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
