@@ -4,6 +4,38 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## Backend Integration & Continuation Tracker (Active Plan)
+
+> **Rule going forward**: Every frontend feature or change that persists user data, authentication state, receipts, or shared group pots must have a matching Laravel 13 `/api/v1/*` contract, PostgreSQL-safe migration, automated PHPUnit test, and frontend sync/API wiring—tracked and checked off below on every push.
+
+### Current Frontend ↔ Backend Connection Status (Audited 2026-12-28)
+| Frontend Area | Primary Files | Backend Status | Current Behavior & Required Backend Continuation |
+| :--- | :--- | :--- | :--- |
+| **Sign Up** | `pages/auth/RegisterPage.tsx`, `db/auth.ts`, `api/authApi.ts` | **Connected** | Calls `POST /api/v1/auth/register` (Sanctum token + UUID user); falls back to local Dexie if offline/unconfigured. |
+| **Sign In & Demo** | `pages/auth/LoginPage.tsx`, `db/auth.ts`, `api/authApi.ts` | **Connected** | Calls `POST /api/v1/auth/login` and `POST /api/v1/auth/demo`; falls back locally if offline. |
+| **Sign Out** | `app/layouts/WorkspaceLayout.tsx`, `pages/workspace/SettingsPage.tsx`, `db/auth.ts` | **Connected** | Calls `POST /api/v1/auth/logout` to revoke active Sanctum Bearer token, then clears Dexie session. |
+| **Session Verification** | `db/hooks.ts`, `api/authApi.ts` | **Partial** | `GET /api/v1/auth/me` exists on Laravel & `authApi.ts`, but is **not yet called on app boot** to validate/refresh tokens and pull remote profile updates. |
+| **Onboarding Setup** | `pages/onboarding/OnboardingPage.tsx`, `db/repository.ts` | **Local Only** | Saves locally to Dexie and only queues `user_profile` (misses starter `accounts`, `buckets`, `categories`, `quick_log_presets`, `split_rules`). Needs backend financial tables + sync push. |
+| **Dashboard & Logging** | `pages/workspace/DashboardPage.tsx`, `components/sheets/ExpenseSheet.tsx`, `IncomeSheet.tsx` | **Local Only** | Queues `transactions` / some balances into Dexie `syncOutbox`, but no backend endpoints drain the outbox yet. |
+| **Wallets, Goals & Shared Pots** | `pages/workspace/WalletsPage.tsx`, `components/sheets/SharedPotDetailSheet.tsx` | **Local Only** | Local Dexie only; needs backend `accounts`, `buckets`, `shared_pot_contributors` tables + sync + public share link endpoint. |
+| **Plan, Bills & Debts** | `pages/workspace/PlanPage.tsx`, `db/repository.ts` | **Local Only** | Local Dexie only; needs backend `split_rules`, `fixed_obligations`, `debts` tables + sync. |
+| **Ledger & Analytics** | `pages/workspace/LedgerPage.tsx`, `AnalyticsPage.tsx` | **Local Only** | Reads local Dexie (computed via `src/core/`); will automatically reflect cross-device data once `/api/v1/sync/pull` hydrates Dexie. |
+| **Receipts & Attachments** | `db/receipts.ts`, `components/sheets/SharedPotDetailSheet.tsx` | **Local Only** | Compressed JPEGs stay in `db.receiptBlobs` (`receipt_local_id`); needs `POST /api/v1/receipts` (R2/S3 storage → `receipt_remote_url`). |
+| **Settings & Account Security** | `pages/workspace/SettingsPage.tsx`, `db/repository.ts` | **Local Only** | Profile/module updates stay in Dexie; needs `PATCH /api/v1/auth/profile`, password change, and account deletion endpoints + sync. |
+| **Production API Wiring** | `frontend/.env.example`, Vercel env | **Not Deployed** | `allocat-ph.vercel.app` has no `VITE_API_URL` yet; needs hosted Laravel 13 + Neon PostgreSQL deployment and `VITE_API_URL` set in Vercel. |
+
+### Required Backend Continuation Backlog (Ordered Next Steps)
+- [ ] **Step B1 — Session Bootstrap & Profile Sync**: Call `GET /api/v1/auth/me` on app boot (handling `401` expiry gracefully) and add `PATCH /api/v1/auth/profile` + `PUT /api/v1/auth/password` so account edits persist in Laravel.
+- [ ] **Step B2 — Core Financial Migrations & Eloquent Models**: Create PostgreSQL-safe UUID migrations (`bigInteger` centavos, string enums, soft deletes) for `accounts`, `buckets`, `categories`, `transactions`, `split_rules`, `quick_log_presets`, `fixed_obligations`, `debts`, `streaks`, `daily_snapshots`, and `shared_pot_contributors`.
+- [ ] **Step B3 — Complete `syncOutbox` Queueing + Delta Sync API**: Fix missing `queueSync()` calls in `frontend/src/db/repository.ts` (starting with `completeOnboarding` starter entities and every mutated balance/profile row), build `POST /api/v1/sync/push` and `GET /api/v1/sync/pull?since=`, and wire an automatic background sync worker (`frontend/src/api/syncClient.ts`) triggered on login, reconnect, and mutation batches.
+- [ ] **Step B4 — Cloud Receipt Uploads & Shareable Group Pot Links**: Implement `POST /api/v1/receipts` (compressed image upload to S3/R2 returning `receipt_remote_url`) and unauthenticated `GET /api/v1/public/shared-pots/{share_token}` for read-only group transparency links.
+- [ ] **Step B5 — Production Deployment (Laravel + Neon PostgreSQL + Vercel `VITE_API_URL`)**: Run migrations against Neon's direct URL, configure runtime pooled `DB_URL`, lock down `FRONTEND_URLS` CORS, and set `VITE_API_URL` in Vercel so live auth and cross-device sync run end-to-end.
+
+---
+
+## `docs(audit)` — Frontend-to-Backend Connection Analysis & Continuation Plan (2026-12-28)
+- **Summary**: Completed a full codebase audit mapping every frontend page, sheet, and Dexie repository mutation against the Laravel 13 API, identifying exact outbox gaps (`completeOnboarding`, balance snapshots, session verification, receipts, and profile updates) and logging the ordered **Backend Integration & Continuation Tracker** above.
+
 ## `v0.10.0-laravel-auth-api` — Laravel 13 Headless Auth API & Frontend Integration (2026-12-28)
 - **Summary**: Scaffolded the **Laravel 13 (`v13.49.0`) + Sanctum (`v4.5.0`)** headless REST API in `backend/` and wired the frontend's registration, email login, demo login, and logout flows to authenticate against `/api/v1/auth/*` while preserving offline-first local fallback.
 - **Highlights**:
