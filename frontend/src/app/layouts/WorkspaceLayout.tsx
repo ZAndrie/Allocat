@@ -1,13 +1,5 @@
-import {
-  BrowserRouter,
-  Link,
-  NavLink,
-  Navigate,
-  Route,
-  Routes,
-  useLocation,
-  useNavigate,
-} from 'react-router-dom';
+import type { ReactNode } from 'react';
+import { Link, NavLink, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3,
   Home,
@@ -19,21 +11,12 @@ import {
   Wallet,
   WifiOff,
 } from 'lucide-react';
-import { logoutAccount, useAllocatState, type AllocatState } from './db';
-import { ToastProvider, useToast } from './components/ToastContext';
-import { AllocatLogo } from './components/AllocatLogo';
-import { LandingPage } from './pages/LandingPage';
-import { LoginPage } from './pages/LoginPage';
-import { RegisterPage } from './pages/RegisterPage';
-import { OnboardingPage } from './pages/OnboardingPage';
-import { HomePage } from './pages/HomePage';
-import { WalletsPage } from './pages/WalletsPage';
-import { PlanPage } from './pages/PlanPage';
-import { AnalyticsPage } from './pages/InsightsPage';
-import { LedgerPage } from './pages/LedgerPage';
-import { SettingsPage } from './pages/SettingsPage';
+import { logoutAccount, type AllocatState } from '../../db';
+import { useToast } from '../../context/ToastContext';
+import { AllocatLogo } from '../../components';
+import { OnboardingPage } from '../../pages';
 
-const SYSTEM_NAV_ITEMS = [
+const WORKSPACE_NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/analytics', label: 'Analytics', icon: BarChart3 },
   { to: '/wallets', label: 'Wallets & Pots', icon: Wallet },
@@ -41,12 +24,23 @@ const SYSTEM_NAV_ITEMS = [
   { to: '/ledger', label: 'Ledger', icon: ReceiptText },
 ];
 
-function WorkspaceShell({
+const sidebarLinkClass = ({ isActive }: { isActive: boolean }) =>
+  `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
+    isActive
+      ? 'bg-teal-50 text-teal-800 shadow-2xs ring-1 ring-teal-200/70'
+      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+  }`;
+
+/**
+ * Signed-in app frame: guards auth + onboarding, then renders the
+ * desktop sidebar, mobile header, and mobile bottom navigation.
+ */
+export function WorkspaceLayout({
   state,
   children,
 }: {
   state: AllocatState;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -79,31 +73,14 @@ function WorkspaceShell({
         >
           <AllocatLogo size="lg" />
           <div className="min-w-0">
-            <div className="text-lg font-normal tracking-tight text-slate-900">
-              Allocat
-            </div>
-            <div className="text-xs text-slate-500 truncate">
-              Personal Finance
-            </div>
+            <div className="text-lg font-normal tracking-tight text-slate-900">Allocat</div>
+            <div className="text-xs text-slate-500 truncate">Personal Finance</div>
           </div>
         </Link>
 
         {/* Navigation Links */}
-        <nav
-          aria-label="Primary navigation"
-          className="flex-1 px-3 py-4 space-y-1 overflow-y-auto"
-        >
-          <NavLink
-            to="/"
-            end
-            className={({ isActive }) =>
-              `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
-                isActive
-                  ? 'bg-teal-50 text-teal-800 shadow-2xs ring-1 ring-teal-200/70'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-              }`
-            }
-          >
+        <nav aria-label="Primary navigation" className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+          <NavLink to="/" end className={sidebarLinkClass}>
             <Home className="h-4.5 w-4.5 shrink-0" />
             <span>Homepage</span>
           </NavLink>
@@ -112,36 +89,17 @@ function WorkspaceShell({
             Workspace
           </div>
 
-          {SYSTEM_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              className={({ isActive }) =>
-                `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
-                  isActive
-                    ? 'bg-teal-50 text-teal-800 shadow-2xs ring-1 ring-teal-200/70'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                }`
-              }
-            >
+          {WORKSPACE_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+            <NavLink key={to} to={to} className={sidebarLinkClass}>
               <Icon className="h-4.5 w-4.5 shrink-0" />
               <span>{label}</span>
             </NavLink>
           ))}
 
           <div className="pt-4 mt-4 border-t border-slate-100">
-            <NavLink
-              to="/settings"
-              className={({ isActive }) =>
-                `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
-                  isActive
-                    ? 'bg-teal-50 text-teal-800 shadow-2xs ring-1 ring-teal-200/70'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                }`
-              }
-            >
+            <NavLink to="/settings" className={sidebarLinkClass}>
               <Settings className="h-4.5 w-4.5 shrink-0" />
-              <span>Settings & Backup</span>
+              <span>Settings &amp; Backup</span>
             </NavLink>
           </div>
         </nav>
@@ -161,9 +119,7 @@ function WorkspaceShell({
               </div>
               <div className="mt-1 text-[11px] text-slate-400 tabular-nums">
                 Liquid:{' '}
-                {state.fmt(state.safeToSpend.liquidCashCents, {
-                  omitDecimalsIfZero: true,
-                })}
+                {state.fmt(state.safeToSpend.liquidCashCents, { omitDecimalsIfZero: true })}
               </div>
             </div>
           )}
@@ -180,9 +136,7 @@ function WorkspaceShell({
                   </span>
                 )}
               </div>
-              <div className="truncate text-[11px] text-slate-400">
-                {state.authAccount?.email}
-              </div>
+              <div className="truncate text-[11px] text-slate-400">{state.authAccount?.email}</div>
             </div>
 
             <button
@@ -238,18 +192,16 @@ function WorkspaceShell({
 
       {/* Main Content Canvas */}
       <main className="flex-1 min-w-0 pb-24 md:pb-10">
-        <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8 py-5 md:py-7">
-          {children}
-        </div>
+        <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8 py-5 md:py-7">{children}</div>
       </main>
 
-      {/* Mobile Fallback Bottom Nav (< md only) */}
+      {/* Mobile Bottom Nav (< md only) */}
       <nav
         aria-label="Mobile navigation"
         className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur px-2 py-2"
       >
         <div className="grid grid-cols-5 gap-1">
-          {SYSTEM_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+          {WORKSPACE_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
@@ -266,101 +218,5 @@ function WorkspaceShell({
         </div>
       </nav>
     </div>
-  );
-}
-
-function AppRoutes() {
-  const state = useAllocatState();
-
-  if (state.isLoading) {
-    return (
-      <div className="flex min-h-dvh items-center justify-center bg-white">
-        <div className="flex flex-col items-center gap-3">
-          <AllocatLogo size="xl" className="animate-pulse" />
-          <p className="text-sm text-stone-500">Loading Allocat...</p>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <Routes>
-      {/* Public Homepage & Auth */}
-      <Route path="/" element={<LandingPage state={state} />} />
-      <Route
-        path="/login"
-        element={
-          state.isAuthenticated ? <Navigate to="/dashboard" replace /> : <LoginPage />
-        }
-      />
-      <Route
-        path="/register"
-        element={
-          state.isAuthenticated ? <Navigate to="/dashboard" replace /> : <RegisterPage />
-        }
-      />
-
-      {/* Protected Workspace System Routes */}
-      <Route
-        path="/dashboard"
-        element={
-          <WorkspaceShell state={state}>
-            <HomePage state={state} />
-          </WorkspaceShell>
-        }
-      />
-      <Route
-        path="/analytics"
-        element={
-          <WorkspaceShell state={state}>
-            <AnalyticsPage state={state} />
-          </WorkspaceShell>
-        }
-      />
-      <Route path="/insights" element={<Navigate to="/analytics" replace />} />
-      <Route
-        path="/wallets"
-        element={
-          <WorkspaceShell state={state}>
-            <WalletsPage state={state} />
-          </WorkspaceShell>
-        }
-      />
-      <Route
-        path="/plan"
-        element={
-          <WorkspaceShell state={state}>
-            <PlanPage state={state} />
-          </WorkspaceShell>
-        }
-      />
-      <Route
-        path="/ledger"
-        element={
-          <WorkspaceShell state={state}>
-            <LedgerPage state={state} />
-          </WorkspaceShell>
-        }
-      />
-      <Route
-        path="/settings"
-        element={
-          <WorkspaceShell state={state}>
-            <SettingsPage state={state} />
-          </WorkspaceShell>
-        }
-      />
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
-  );
-}
-
-export default function App() {
-  return (
-    <BrowserRouter>
-      <ToastProvider>
-        <AppRoutes />
-      </ToastProvider>
-    </BrowserRouter>
   );
 }

@@ -11,9 +11,9 @@ import {
   type InflowType,
   type SplitRule,
   type UserProfile,
-} from '../core';
-import { logIncomeWithSplit } from '../db';
-import { useToast } from './ToastContext';
+} from '../../core';
+import { logIncomeWithSplit } from '../../db';
+import { useToast } from '../../context/ToastContext';
 
 interface IncomeSheetProps {
   isOpen: boolean;

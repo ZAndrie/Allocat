@@ -27,9 +27,9 @@ import {
   type RolloverMode,
   type TrackerModulesConfig,
   type TrackerPresetId,
-} from '../core';
-import { completeOnboarding, seedFullDemoData } from '../db';
-import { AllocatLogo } from '../components/AllocatLogo';
+} from '../../core';
+import { completeOnboarding, seedFullDemoData } from '../../db';
+import { AllocatLogo } from '../../components';
 
 const CYCLES: Array<{ value: AllowanceCycle; label: string; sub: string }> = [
   { value: 'DAILY', label: 'Daily', sub: 'Daily cashflow' },

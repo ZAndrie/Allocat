@@ -4,6 +4,14 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v0.9.2-codebase-reorg` — Feature-Oriented Frontend Codebase Organization (2026-12-28)
+- **Summary**: Reorganized `frontend/src/` into clear, navigable domain folders with barrel exports, extracted `WorkspaceLayout` out of `App.tsx`, and aligned page filenames with their actual routes.
+- **Highlights**:
+  - Grouped `pages/` into `public/`, `auth/`, `onboarding/`, and `workspace/` with a unified barrel (`pages/index.ts`) and renamed `HomePage` → `DashboardPage` and `InsightsPage` → `AnalyticsPage`
+  - Grouped `components/` into `brand/`, `charts/`, `sheets/`, and `ui/` with a unified barrel (`components/index.ts`), removed redundant `BrandMark` wrapper, and moved `ToastContext` into `context/`
+  - Extracted `WorkspaceLayout` into `app/layouts/WorkspaceLayout.tsx`, moved `App.tsx` into `app/`, global styles into `styles/index.css`, and unit tests into `core/__tests__/core.test.ts`
+  - Documented the complete folder layout in `README.md`
+
 ## `v0.9.1-charcoal-emerald-palette` — Charcoal Black, Emerald Green, Pure White, Cool Gray & Warm Amber Palette (2026-12-28)
 - **Summary**: Applied the sharp modern monochrome-and-emerald financial color scheme across the brand logo, homepage, Login, and Sign Up pages while preserving the restrained ledger-rule animations.
 - **Highlights**:

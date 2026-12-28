@@ -8,10 +8,29 @@ Root directory: `D:\Projects\Allocat` (intentionally stored outside OneDrive for
 
 ```text
 Allocat/
-├── docs/                  # Reference architecture, financial rules, schema & Neon prod guide
-├── frontend/              # React + Vite + TypeScript + Tailwind + Dexie (IndexedDB) + PWA
-│   └── src/core/          # Pure TypeScript financial engine (portable to future Android apps)
-└── backend/               # Laravel REST API + Sanctum (added after offline-first MVP)
+├── docs/                          # Reference architecture, financial rules, schema & Neon prod guide
+├── frontend/                      # React + Vite + TypeScript + Tailwind + Dexie (IndexedDB) + PWA
+│   └── src/
+│       ├── app/                   # App root, router, and shared layouts
+│       │   ├── App.tsx
+│       │   └── layouts/           # WorkspaceLayout (auth guard, sidebar, mobile nav)
+│       ├── components/            # Reusable UI building blocks (barrel: components/index.ts)
+│       │   ├── brand/             # AllocatLogo
+│       │   ├── charts/            # SafeToSpendGauge, BurnRateChart
+│       │   ├── sheets/            # ExpenseSheet, IncomeSheet, SharedPotDetailSheet
+│       │   └── ui/                # AppIcon & icon helpers
+│       ├── context/               # React providers (ToastContext)
+│       ├── core/                  # Pure TypeScript financial engine (zero React/DOM imports)
+│       │   └── __tests__/         # Vitest unit tests (core.test.ts)
+│       ├── db/                    # Dexie (IndexedDB) schema, auth, repositories, hooks & demo seed
+│       ├── pages/                 # Route screens grouped by area (barrel: pages/index.ts)
+│       │   ├── public/            # LandingPage
+│       │   ├── auth/              # LoginPage, RegisterPage
+│       │   ├── onboarding/        # OnboardingPage
+│       │   └── workspace/         # DashboardPage, AnalyticsPage, WalletsPage, PlanPage, LedgerPage, SettingsPage
+│       ├── styles/                # Global Tailwind theme & editorial motion (index.css)
+│       └── main.tsx               # React entry point
+└── backend/                       # Laravel REST API + Sanctum (added after offline-first MVP)
 ```
 
 ## Reference Documentation
@@ -45,11 +64,8 @@ Read these before making architectural, schema, or production changes:
    - **Output Directory**: `dist`
 3. Deploy — `frontend/vercel.json` handles SPA route rewrites and PWA service-worker cache headers automatically.
 
-## Built-In Demo Testing Account
+## Built-In Demo Account
 
-For testing all system features without creating a new account, sign in on `/login` (using **1-Click Demo →** or **Auto-Fill Form**) with:
+For exploring all workspace features without creating an account, click **Continue with demo account** on `/login` (or sign in manually with `demo@allocat.ph` / `demo1234`).
 
-- **Email**: `demo@allocat.ph`
-- **Password**: `demo1234`
-
-You can also register any number of fresh personal accounts via `/register`—each account can customize its own currency (`PHP`, `USD`, `EUR`, `GBP`, `SGD`, `AUD`, `JPY`), tracker preset, categories, quick-log chips, savings benchmark %, and active modules, with strict per-user isolation in IndexedDB.
+You can also register any number of personal accounts via `/register`—each account supports its own currency (`PHP`, `USD`, `EUR`, `GBP`, `SGD`, `AUD`, `JPY`), starter setup, categories, quick-log presets, savings target %, and active modules, with strict per-user isolation in IndexedDB.

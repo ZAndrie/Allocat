@@ -13,7 +13,7 @@ import {
   getTrackerPreset,
   pesosToCents,
   simulateBoostEtaDaysSaved,
-} from './index';
+} from '../index';
 import type {
   Account,
   Bucket,
@@ -21,7 +21,7 @@ import type {
   FixedObligation,
   SplitRule,
   Transaction,
-} from './types';
+} from '../types';
 
 const TS = '2026-12-27T08:00:00.000Z';
 

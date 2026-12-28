@@ -5,7 +5,7 @@ import {
   formatShortDate,
   type CurrencyCode,
   type WeeklyBurnRateResult,
-} from '../core';
+} from '../../core';
 
 interface BurnRateChartProps {
   data: WeeklyBurnRateResult;

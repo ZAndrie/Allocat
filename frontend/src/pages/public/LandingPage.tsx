@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, ArrowUp, ChevronDown, Download, Menu, X } from 'lucide-react';
-import type { AllocatState } from '../db';
-import { BrandMark } from '../components/landing/BrandMark';
+import type { AllocatState } from '../../db';
+import { AllocatLogo } from '../../components';
 
 interface LandingPageProps {
   state: AllocatState;
@@ -318,7 +318,7 @@ export function LandingPage({ state }: LandingPageProps) {
             onClick={() => scrollTo('top')}
             className="flex items-center gap-2.5 text-left cursor-pointer shrink-0"
           >
-            <BrandMark size="sm" />
+            <AllocatLogo size="sm" />
             <span className="text-xl font-normal tracking-tight text-[#18181B] whitespace-nowrap">
               Allocat
             </span>
@@ -1041,7 +1041,7 @@ export function LandingPage({ state }: LandingPageProps) {
             </button>
 
             <div className="flex flex-col items-center">
-              <BrandMark size="lg" />
+              <AllocatLogo size="lg" />
 
               <p className="mt-5 text-sm italic text-[#059669]">App installation</p>
 

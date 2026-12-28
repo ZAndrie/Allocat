@@ -19,7 +19,7 @@ import {
   type Category,
   type SharedPotContributor,
   type Transaction,
-} from '../core';
+} from '../../core';
 import {
   addSharedPotContributor,
   buildSharedPotCsv,
@@ -30,8 +30,8 @@ import {
   openPrintableSharedPotReport,
   recordContributorPayment,
   saveCompressedReceipt,
-} from '../db';
-import { useToast } from './ToastContext';
+} from '../../db';
+import { useToast } from '../../context/ToastContext';
 
 interface SharedPotDetailSheetProps {
   pot: Bucket;

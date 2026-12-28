@@ -19,7 +19,7 @@ import {
   type AccountType,
   type Bucket,
   type BucketType,
-} from '../core';
+} from '../../core';
 import {
   createAccount,
   createBucket,
@@ -27,10 +27,9 @@ import {
   transferBetweenAccounts,
   transferBetweenBuckets,
   type AllocatState,
-} from '../db';
-import { AppIcon } from '../components/Icon';
-import { SharedPotDetailSheet } from '../components/SharedPotDetailSheet';
-import { useToast } from '../components/ToastContext';
+} from '../../db';
+import { useToast } from '../../context/ToastContext';
+import { AppIcon, SharedPotDetailSheet } from '../../components';
 
 interface WalletsPageProps {
   state: AllocatState;

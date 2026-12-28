@@ -14,10 +14,9 @@ import {
 import {
   computeNetSavingsRate,
   computeSpendingBreakdown,
-} from '../core';
-import type { AllocatState } from '../db';
-import { AppIcon } from '../components/Icon';
-import { BurnRateChart } from '../components/BurnRateChart';
+} from '../../core';
+import type { AllocatState } from '../../db';
+import { AppIcon, BurnRateChart } from '../../components';
 
 interface AnalyticsPageProps {
   state: AllocatState;
@@ -513,4 +512,3 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
   );
 }
 
-export const InsightsPage = AnalyticsPage;

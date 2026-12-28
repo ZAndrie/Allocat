@@ -9,10 +9,10 @@ import {
   type Bucket,
   type Category,
   type CategoryDomain,
-} from '../core';
-import { logExpense, logMultiEntryExpenses } from '../db';
-import { AppIcon } from './Icon';
-import { useToast } from './ToastContext';
+} from '../../core';
+import { logExpense, logMultiEntryExpenses } from '../../db';
+import { AppIcon } from '../ui/Icon';
+import { useToast } from '../../context/ToastContext';
 
 interface ExpenseSheetProps {
   isOpen: boolean;

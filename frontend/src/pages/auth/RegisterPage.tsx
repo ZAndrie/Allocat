@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, ArrowLeft, Eye, EyeOff } from 'lucide-react';
-import { registerAccount } from '../db';
-import { useToast } from '../components/ToastContext';
-import { AllocatLogo } from '../components/AllocatLogo';
+import { registerAccount } from '../../db';
+import { useToast } from '../../context/ToastContext';
+import { AllocatLogo } from '../../components';
 
 export function RegisterPage() {
   const navigate = useNavigate();

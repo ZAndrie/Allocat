@@ -20,7 +20,7 @@ import {
   type DebtDirection,
   type ObligationRecurrence,
   type SplitType,
-} from '../core';
+} from '../../core';
 import {
   createDebt,
   createFixedObligation,
@@ -32,8 +32,8 @@ import {
   recordDebtRepayment,
   toggleSplitRule,
   type AllocatState,
-} from '../db';
-import { useToast } from '../components/ToastContext';
+} from '../../db';
+import { useToast } from '../../context/ToastContext';
 
 interface PlanPageProps {
   state: AllocatState;

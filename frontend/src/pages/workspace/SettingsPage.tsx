@@ -25,7 +25,7 @@ import {
   type FinancialNature,
   type RolloverMode,
   type TrackerModulesConfig,
-} from '../core';
+} from '../../core';
 import {
   createCategory,
   createQuickLogPreset,
@@ -39,9 +39,9 @@ import {
   seedFullDemoData,
   updateUserProfile,
   type AllocatState,
-} from '../db';
-import { AppIcon, PICKABLE_ICONS } from '../components/Icon';
-import { useToast } from '../components/ToastContext';
+} from '../../db';
+import { useToast } from '../../context/ToastContext';
+import { AppIcon, PICKABLE_ICONS } from '../../components';
 
 interface SettingsPageProps {
   state: AllocatState;

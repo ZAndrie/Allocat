@@ -11,24 +11,21 @@ import {
   Trash2,
   Zap,
 } from 'lucide-react';
-import { toLocalDateKey, type QuickLogPreset } from '../core';
+import { toLocalDateKey, type QuickLogPreset } from '../../core';
 import {
   deleteTransaction,
   logExpense,
   transferBetweenBuckets,
   type AllocatState,
-} from '../db';
-import { AppIcon } from '../components/Icon';
-import { SafeToSpendGauge } from '../components/SafeToSpendGauge';
-import { ExpenseSheet } from '../components/ExpenseSheet';
-import { IncomeSheet } from '../components/IncomeSheet';
-import { useToast } from '../components/ToastContext';
+} from '../../db';
+import { useToast } from '../../context/ToastContext';
+import { AppIcon, ExpenseSheet, IncomeSheet, SafeToSpendGauge } from '../../components';
 
-interface HomePageProps {
+interface DashboardPageProps {
   state: AllocatState;
 }
 
-export function HomePage({ state }: HomePageProps) {
+export function DashboardPage({ state }: DashboardPageProps) {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const [expenseOpen, setExpenseOpen] = useState(false);

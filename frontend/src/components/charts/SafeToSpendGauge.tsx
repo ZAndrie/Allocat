@@ -5,7 +5,7 @@ import {
   type CurrencyCode,
   type RolloverMode,
   type SafeToSpendResult,
-} from '../core';
+} from '../../core';
 
 interface SafeToSpendGaugeProps {
   result: SafeToSpendResult;
