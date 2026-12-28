@@ -4,6 +4,12 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v0.5.7-editorial-walkthrough` — Tactile Ledger Walkthrough for How It Works (2026-12-28)
+- **Summary**: Replaced the plain 3-box square grid in **How it works** with an interactive two-column editorial walkthrough pairing a chapter list with a tactile stacked-paper ledger folio.
+- **Highlights**:
+  - Interactive 3-step chapter list (`01` / `02` / `03`) with active vertical hairline marker
+  - Stacked white archival ledger card resting on the deep Allocat Green band, illustrating each step (*Payday allocation slip*, *Daily spending dial*, and *Separate group pot checklist*) with step pagination
+
 ## `v0.5.6-white-green-bands` — Alternating White & Brand Green Section Scheme (2026-12-28)
 - **Summary**: Divided the landing page into crisp alternating **White** and **Allocat Green (`teal-800`)** sections with high-contrast Times New Roman typography and hairline dividers.
 - **Highlights**:

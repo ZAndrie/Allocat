@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowRight, ChevronDown, Menu, X } from 'lucide-react';
 import type { AllocatState } from '../db';
 import { BrandMark } from '../components/landing/BrandMark';
+import { HowItWorksSection } from '../components/landing/HowItWorksSection';
 
 interface LandingPageProps {
   state: AllocatState;
@@ -15,24 +16,6 @@ const NAV_LINKS = [
 ] as const;
 
 type SectionId = 'top' | (typeof NAV_LINKS)[number]['id'];
-
-const STEPS = [
-  {
-    number: '01',
-    title: 'Set aside what matters first',
-    body: 'When payday or your allowance arrives, tuck away money for savings goals, upcoming bills, and debts before everyday spending begins.',
-  },
-  {
-    number: '02',
-    title: 'See one honest daily limit',
-    body: 'What remains is divided across the days until your next income. Spend less today and carry the extra into tomorrow, or sweep it into savings at night.',
-  },
-  {
-    number: '03',
-    title: 'Keep group money out of your budget',
-    body: 'Holding rent for roommates or collecting for a trip? Track who paid and save receipt photos in a separate pot that never inflates your personal budget.',
-  },
-];
 
 const FEATURES = [
   {
@@ -461,39 +444,13 @@ export function LandingPage({ state }: LandingPageProps) {
           </div>
         </section>
 
-        {/* Section 2 — Allocat Green: How It Works */}
+        {/* Section 2 — Allocat Green: Interactive Editorial How It Works */}
         <section
           id="how-it-works"
           className="scroll-mt-20 bg-teal-800 text-white py-20 lg:py-24"
         >
-          <EditorialReveal className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8 space-y-12">
-            <div className="max-w-2xl space-y-3.5">
-              <h2 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-normal tracking-[-0.02em] text-white leading-[1.12]">
-                Your bank balance doesn’t tell the whole story.
-              </h2>
-              <p className="text-lg text-teal-50/85 leading-relaxed">
-                Looking at one big number makes it easy to accidentally spend money that was
-                already meant for rent, savings, or a friend’s share. Allocat keeps it clear
-                in three steps.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-white/20 border border-white/20">
-              {STEPS.map((step) => (
-                <div
-                  key={step.number}
-                  className="p-7 sm:p-9 space-y-3.5 transition-colors duration-300 hover:bg-white/[0.04]"
-                >
-                  <div className="text-3xl font-normal text-teal-200 tabular-nums">
-                    {step.number}
-                  </div>
-                  <h3 className="text-2xl font-normal text-white leading-snug">
-                    {step.title}
-                  </h3>
-                  <p className="text-base text-teal-50/85 leading-relaxed">{step.body}</p>
-                </div>
-              ))}
-            </div>
+          <EditorialReveal>
+            <HowItWorksSection />
           </EditorialReveal>
         </section>
 
