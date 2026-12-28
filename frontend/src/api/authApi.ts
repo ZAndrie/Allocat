@@ -73,15 +73,6 @@ export async function apiLogin(input: {
   });
 }
 
-export async function apiDemoLogin(): Promise<ApiAuthResponse> {
-  return apiRequest<ApiAuthResponse>('/auth/demo', {
-    method: 'POST',
-    body: {
-      device_name: 'allocat-demo',
-    },
-  });
-}
-
 export async function apiMe(token: string): Promise<{ user: ApiUser }> {
   return apiRequest<{ user: ApiUser }>('/auth/me', {
     method: 'GET',

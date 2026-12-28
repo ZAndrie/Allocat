@@ -32,7 +32,7 @@ import {
   type TrackerModulesConfig,
   type TrackerPresetId,
 } from '../../core';
-import { completeOnboarding, seedFullDemoData } from '../../db';
+import { completeOnboarding } from '../../db';
 import {
   AllocatLogo,
   CustomDatePicker,
@@ -121,14 +121,14 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
   const [rolloverMode, setRolloverMode] = useState<RolloverMode>('SPREAD_REMAINING');
 
   const [simpleWalletMode, setSimpleWalletMode] = useState(false);
-  const [cashInput, setCashInput] = useState('1500');
-  const [ewalletInput, setEwalletInput] = useState('3500');
-  const [bankInput, setBankInput] = useState('0');
-  const [emergencyInput, setEmergencyInput] = useState('1000');
+  const [cashInput, setCashInput] = useState('');
+  const [ewalletInput, setEwalletInput] = useState('');
+  const [bankInput, setBankInput] = useState('');
+  const [emergencyInput, setEmergencyInput] = useState('');
 
   const [savingsTargetPct, setSavingsTargetPct] = useState('20');
-  const [enableSplit, setEnableSplit] = useState(true);
-  const [splitInput, setSplitInput] = useState('300');
+  const [enableSplit, setEnableSplit] = useState(false);
+  const [splitInput, setSplitInput] = useState('');
   const [showMoreOptions, setShowMoreOptions] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -199,16 +199,6 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
         enableStarterSplitRule: enableSplit && modules.showPlan,
         starterSplitAmountCents: Math.max(0, pesosToCents(splitInput)),
       });
-      navigate('/dashboard');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleLoadDemo = async () => {
-    setBusy(true);
-    try {
-      await seedFullDemoData();
       navigate('/dashboard');
     } finally {
       setBusy(false);
@@ -312,14 +302,6 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
         </div>
 
         <div className="relative z-10 pt-3 border-t border-white/12 flex items-center justify-between gap-3 text-xs">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={handleLoadDemo}
-            className="text-white/75 underline underline-offset-4 hover:text-white transition cursor-pointer disabled:opacity-50"
-          >
-            {busy ? 'Loading...' : 'Load sample data'}
-          </button>
           <span className="text-white/45">© {new Date().getFullYear()} Allocat</span>
         </div>
       </aside>
@@ -744,11 +726,14 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                   <div className={simpleWalletMode ? 'sm:col-span-3' : ''}>
                     <label className="block text-xs mb-1" style={{ color: 'var(--ws-text)' }}>
                       {simpleWalletMode ? `Total money (${sym})` : `Cash on hand (${sym})`}
-                      <RequiredMark />
+                      <OptionalTag />
                     </label>
                     <input
                       type="number"
                       inputMode="decimal"
+                      min="0"
+                      step="0.01"
+                      placeholder="0.00"
                       value={cashInput}
                       onChange={(e) => setCashInput(e.target.value)}
                       style={{
@@ -769,6 +754,9 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                         <input
                           type="number"
                           inputMode="decimal"
+                          min="0"
+                          step="0.01"
+                          placeholder="0.00"
                           value={ewalletInput}
                           onChange={(e) => setEwalletInput(e.target.value)}
                           style={{
@@ -787,6 +775,9 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                         <input
                           type="number"
                           inputMode="decimal"
+                          min="0"
+                          step="0.01"
+                          placeholder="0.00"
                           value={bankInput}
                           onChange={(e) => setBankInput(e.target.value)}
                           style={{
@@ -874,6 +865,9 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                         <input
                           type="number"
                           inputMode="decimal"
+                          min="0"
+                          step="0.01"
+                          placeholder="0.00"
                           value={emergencyInput}
                           onChange={(e) => setEmergencyInput(e.target.value)}
                           style={{
@@ -923,6 +917,9 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                             <input
                               type="number"
                               inputMode="decimal"
+                              min="0"
+                              step="0.01"
+                              placeholder="0.00"
                               value={splitInput}
                               onChange={(e) => setSplitInput(e.target.value)}
                               style={{

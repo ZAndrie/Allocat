@@ -33,6 +33,13 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v1.3.3-clean-slate-no-mock-data` — Clean-Slate Onboarding, Mock Data Removal & Console Fix (2026-12-29)
+- **Summary**: Removed all prefilled starting balances and built-in demo/sample data flows across Allocat, and eliminated the Chrome `beforeinstallprompt` DevTools console message.
+- **Highlights**:
+  - **Clean-Slate Starting Balances**: Cleared prefilled amounts (`1500`, `3500`, `1000`, `300`) in `OnboardingPage.tsx` so new accounts start completely empty (`₱0.00` until real amounts are entered) and removed hardcoded `₱3,000` target & brand-specific default wallet names in `repository.ts`
+  - **Zero Mock / Sample Data**: Deleted `frontend/src/db/demoSeed.ts` and removed all Demo Account / Load Sample Data buttons and seeding hooks from `LandingPage.tsx`, `LoginPage.tsx`, `OnboardingPage.tsx`, `SettingsPage.tsx`, `db/auth.ts`, `db/hooks.ts`, and `api/authApi.ts`
+  - **Clean Browser Console**: Removed `beforeinstallprompt` `event.preventDefault()` interception in `InstallAppModal.tsx`, fixing Chrome's `"Banner not shown: beforeinstallpromptevent.preventDefault() called"` console warning
+
 ## `v1.3.2-custom-controls-simple-budget` — Custom Theme-Aware UI Controls & Simplified Budget Setup (2026-12-29)
 - **Summary**: Replaced every default browser/JavaScript UI control across Allocat with custom theme-aware editorial components and streamlined Onboarding Step 3 so setting up a budget feels effortless for everyday users.
 - **Highlights**:

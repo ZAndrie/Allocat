@@ -189,7 +189,7 @@ export async function completeOnboarding(params: OnboardingParams): Promise<User
         {
           id: newId(),
           user_id: userId,
-          name: 'GCash',
+          name: 'E-Wallet',
           account_type: 'EWALLET',
           current_balance_cents: Math.max(0, params.startingGcashCents),
           is_default: false,
@@ -201,8 +201,8 @@ export async function completeOnboarding(params: OnboardingParams): Promise<User
         {
           id: newId(),
           user_id: userId,
-          name: 'Maya',
-          account_type: 'EWALLET',
+          name: 'Bank',
+          account_type: 'BANK',
           current_balance_cents: Math.max(0, params.startingMayaCents),
           is_default: false,
           sort_order: 3,
@@ -237,7 +237,7 @@ export async function completeOnboarding(params: OnboardingParams): Promise<User
       name: 'Emergency Fund',
       bucket_type: 'SAVINGS_GOAL',
       current_balance_cents: lockedEmergencyCents,
-      target_amount_cents: 300000, // ₱3,000
+      target_amount_cents: null,
       target_date: null,
       is_locked: true,
       icon: 'ShieldCheck',

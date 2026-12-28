@@ -3,7 +3,6 @@ import {
   ApiNetworkError,
   apiChangePassword,
   apiDeleteAccount,
-  apiDemoLogin,
   apiLogin,
   apiLogout,
   apiMe,
@@ -13,20 +12,8 @@ import {
   type ApiUser,
 } from '../api';
 import { db, type AuthAccountRecord, type AuthSessionRecord } from './database';
-import { seedFullDemoData } from './demoSeed';
 import { newId } from './repository';
 import { syncNow } from './sync';
-
-export const DEMO_ACCOUNT = {
-  id: '11111111-1111-4111-8111-111111111111',
-  email: 'demo@allocat.ph',
-  password: 'demo1234',
-  firstName: 'Alex',
-  middleInitial: '',
-  lastName: 'Reyes',
-  contactNumber: '0917 123 4567',
-  displayName: 'Alex Reyes',
-} as const;
 
 async function hashPassword(password: string, salt: string): Promise<string> {
   const input = `${salt}::allocat-v1::${password}`;
@@ -87,46 +74,6 @@ async function persistRemoteAuthSession(
     });
   });
 
-  if (record.is_demo) {
-    const demoProfile = await db.userProfile.get(record.id);
-    if (!demoProfile || !demoProfile.onboarding_completed) {
-      await seedFullDemoData(record.id);
-    }
-  }
-
-  return record;
-}
-
-/**
- * Ensures the single pre-configured Demo Testing Account exists in IndexedDB
- * (idempotent — safe to call on every auth action).
- */
-export async function ensureDemoAccountExists(): Promise<AuthAccountRecord> {
-  const existing = await db.authAccounts.get(DEMO_ACCOUNT.id);
-  if (existing) return existing;
-
-  const byEmail = await db.authAccounts
-    .where('email')
-    .equals(DEMO_ACCOUNT.email)
-    .first();
-  if (byEmail) return byEmail;
-
-  const ts = new Date().toISOString();
-  const passwordHash = await hashPassword(DEMO_ACCOUNT.password, DEMO_ACCOUNT.email);
-  const record: AuthAccountRecord = {
-    id: DEMO_ACCOUNT.id,
-    email: DEMO_ACCOUNT.email,
-    first_name: DEMO_ACCOUNT.firstName,
-    middle_initial: DEMO_ACCOUNT.middleInitial,
-    last_name: DEMO_ACCOUNT.lastName,
-    contact_number: DEMO_ACCOUNT.contactNumber,
-    display_name: DEMO_ACCOUNT.displayName,
-    password_hash: passwordHash,
-    is_demo: true,
-    created_at: ts,
-    updated_at: ts,
-  };
-  await db.authAccounts.put(record);
   return record;
 }
 
@@ -149,8 +96,6 @@ export async function registerAccount(input: {
   password: string;
   passwordConfirmation?: string;
 }): Promise<AuthAccountRecord> {
-  await ensureDemoAccountExists();
-
   const lastName = input.lastName.trim();
   const firstName = input.firstName.trim();
   const middleInitial = (input.middleInitial ?? '')
@@ -254,8 +199,6 @@ export async function loginAccount(input: {
   email: string;
   password: string;
 }): Promise<AuthAccountRecord> {
-  await ensureDemoAccountExists();
-
   const normalizedEmail = input.email.trim().toLowerCase();
 
   // Primary path: verify credentials against Laravel 13 Sanctum API when reachable
@@ -282,7 +225,7 @@ export async function loginAccount(input: {
     .first();
 
   if (!account) {
-    throw new Error('No account found for that email. Register or use the Demo account.');
+    throw new Error('No account found for that email. Please create an account first.');
   }
 
   const attemptedHash = await hashPassword(input.password, normalizedEmail);
@@ -299,37 +242,7 @@ export async function loginAccount(input: {
     signed_in_at: ts,
   });
 
-  // If signing into the Demo account and it doesn't have its profile seeded yet, seed it now!
-  if (account.is_demo) {
-    const demoProfile = await db.userProfile.get(account.id);
-    if (!demoProfile || !demoProfile.onboarding_completed) {
-      await seedFullDemoData(account.id);
-    }
-  }
-
   return account;
-}
-
-export async function loginAsDemoAccount(): Promise<AuthAccountRecord> {
-  if (isApiConfigured()) {
-    try {
-      const response = await apiDemoLogin();
-      return await persistRemoteAuthSession(
-        response.user,
-        response.token,
-        DEMO_ACCOUNT.password
-      );
-    } catch (err) {
-      if (!(err instanceof ApiNetworkError)) {
-        throw err;
-      }
-    }
-  }
-
-  return loginAccount({
-    email: DEMO_ACCOUNT.email,
-    password: DEMO_ACCOUNT.password,
-  });
 }
 
 export async function verifyRemoteSession(): Promise<boolean> {

@@ -14,7 +14,6 @@ import {
   RefreshCw,
   RotateCcw,
   Sliders,
-  Sparkles,
   Trash2,
   Upload,
   UserRound,
@@ -46,7 +45,6 @@ import {
   importBackupJson,
   logoutAccount,
   resetAllLocalData,
-  seedFullDemoData,
   syncNow,
   updateAccountDetails,
   updateUserProfile,
@@ -139,7 +137,7 @@ export function SettingsPage({ state }: SettingsPageProps) {
   const [deletePassword, setDeletePassword] = useState('');
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [confirmAction, setConfirmAction] = useState<
-    null | 'DELETE_ACCOUNT' | 'LOAD_DEMO' | 'RESET_DATA'
+    null | 'DELETE_ACCOUNT' | 'RESET_DATA'
   >(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
 
@@ -217,11 +215,6 @@ export function SettingsPage({ state }: SettingsPageProps) {
         } finally {
           setDeleteBusy(false);
         }
-      } else if (confirmAction === 'LOAD_DEMO') {
-        await resetAllLocalData();
-        await seedFullDemoData(state.authAccount?.id);
-        showToast({ message: 'Sample dataset loaded!', tone: 'success' });
-        navigate('/dashboard');
       } else if (confirmAction === 'RESET_DATA') {
         await resetAllLocalData();
         navigate('/dashboard');
@@ -723,15 +716,6 @@ export function SettingsPage({ state }: SettingsPageProps) {
 
             <button
               type="button"
-              onClick={() => setConfirmAction('LOAD_DEMO')}
-              className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 py-2.5 text-xs font-bold text-indigo-800 hover:bg-indigo-100 cursor-pointer"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              Load 2-Week Sample Finance Data
-            </button>
-
-            <button
-              type="button"
               onClick={handleReset}
               className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/70 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100 cursor-pointer"
             >
@@ -1113,27 +1097,19 @@ export function SettingsPage({ state }: SettingsPageProps) {
       <ConfirmDialog
         open={confirmAction !== null}
         busy={confirmBusy}
-        tone={confirmAction === 'LOAD_DEMO' ? 'default' : 'danger'}
+        tone="danger"
         title={
           confirmAction === 'DELETE_ACCOUNT'
             ? 'Delete your account permanently?'
-            : confirmAction === 'LOAD_DEMO'
-            ? 'Load 2-week sample data?'
             : 'Reset your budget data?'
         }
         description={
           confirmAction === 'DELETE_ACCOUNT'
             ? 'This permanently removes your Allocat account along with all synced budgets, wallets, and transactions. This cannot be undone.'
-            : confirmAction === 'LOAD_DEMO'
-            ? 'This replaces your current budget entries with sample data so you can explore every screen right away.'
             : 'This clears your budget data for this account and returns you to setup. Your login and other accounts stay untouched.'
         }
         confirmLabel={
-          confirmAction === 'DELETE_ACCOUNT'
-            ? 'Delete account'
-            : confirmAction === 'LOAD_DEMO'
-            ? 'Load sample data'
-            : 'Reset budget data'
+          confirmAction === 'DELETE_ACCOUNT' ? 'Delete account' : 'Reset budget data'
         }
         onCancel={() => setConfirmAction(null)}
         onConfirm={executeConfirmAction}

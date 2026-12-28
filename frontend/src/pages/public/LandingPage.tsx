@@ -74,9 +74,9 @@ const FAQS = [
       'No. You never have to share bank logins or connect external accounts. Everything stays private on your device and continues working even without internet.',
   },
   {
-    question: 'Can I try Allocat before creating my own account?',
+    question: 'How fast can I set up my budget?',
     answer:
-      'Yes. Visit the Log in page and open the built-in Demo Account to explore sample wallets, savings goals, debts, and a shared group pot right away.',
+      'Under a minute. Create your free account, pick only the features and color theme you want, enter your current balances, and your daily budget is ready.',
   },
   {
     question: 'What if my income isn’t on a fixed schedule?',
@@ -529,7 +529,7 @@ export function LandingPage({ state }: LandingPageProps) {
                         onClick={() => navigate('/login')}
                         className="inline-flex items-center rounded-full border border-[#D4D4D8] bg-white px-7 py-3 text-base text-[#18181B] hover:border-[#18181B]/45 hover:bg-[#F4F4F5] transition cursor-pointer"
                       >
-                        Try the demo
+                        Sign in
                       </button>
                     </>
                   )}
@@ -717,18 +717,18 @@ export function LandingPage({ state }: LandingPageProps) {
                   <LedgerRule tone="dark" delayMs={120} />
                   <div className="pt-2 space-y-3">
                     <div className="text-xl font-normal text-white">
-                      Prefer to look around first?
+                      Ready to start with a clean slate?
                     </div>
                     <p className="text-base text-[#A1A1AA] leading-relaxed">
-                      Open the built-in Demo Account on the login page to explore sample
-                      wallets, savings goals, and shared pots—no sign-up needed.
+                      Create your free personal account in seconds—pick only the tools you
+                      need, choose your theme, and track your real numbers.
                     </p>
                     <button
                       type="button"
-                      onClick={() => navigate(isAuthenticated ? '/dashboard' : '/login')}
+                      onClick={() => navigate(isAuthenticated ? '/dashboard' : '/register')}
                       className="group inline-flex items-center gap-1.5 pt-1 text-base text-[#34D399] hover:text-white transition-colors cursor-pointer"
                     >
-                      {isAuthenticated ? 'Open your workspace' : 'Try the demo account'}
+                      {isAuthenticated ? 'Open your workspace' : 'Create a free account'}
                       <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                     </button>
                   </div>
@@ -846,7 +846,7 @@ export function LandingPage({ state }: LandingPageProps) {
                       onClick={() => navigate('/login')}
                       className="inline-flex items-center rounded-full border border-[#D4D4D8] bg-white/90 px-6 py-2.5 text-[15px] text-[#18181B] hover:border-[#18181B]/45 hover:bg-[#F4F4F5] transition cursor-pointer"
                     >
-                      Try the demo
+                      Sign in
                     </button>
                   </>
                 )}
@@ -943,15 +943,6 @@ export function LandingPage({ state }: LandingPageProps) {
                           className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-[#18181B] cursor-pointer"
                         >
                           Sign in
-                        </button>
-                      </li>
-                      <li>
-                        <button
-                          type="button"
-                          onClick={() => navigate('/login')}
-                          className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-[#18181B] cursor-pointer"
-                        >
-                          Try the demo
                         </button>
                       </li>
                       <li>

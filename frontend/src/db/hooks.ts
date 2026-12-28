@@ -32,7 +32,7 @@ import {
   type UserProfile,
   type WeeklyBurnRateResult,
 } from '../core';
-import { ensureDemoAccountExists, verifyRemoteSession } from './auth';
+import { verifyRemoteSession } from './auth';
 import { db, type AuthAccountRecord } from './database';
 import { syncNow } from './sync';
 
@@ -74,7 +74,6 @@ export function useAllocatState(): AllocatState {
   const todayDateKey = toLocalDateKey();
 
   useEffect(() => {
-    void ensureDemoAccountExists();
     void verifyRemoteSession().then((valid) => {
       if (valid) void syncNow();
     });

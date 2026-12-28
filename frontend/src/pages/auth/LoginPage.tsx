@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, ArrowLeft, Eye, EyeOff } from 'lucide-react';
-import { loginAccount, loginAsDemoAccount } from '../../db';
+import { loginAccount } from '../../db';
 import { useToast } from '../../context/ToastContext';
 import { AllocatLogo, RequiredMark } from '../../components';
 
@@ -31,23 +31,6 @@ export function LoginPage() {
       navigate(nextPath, { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign in failed.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleDemoLogin = async () => {
-    setError(null);
-    setBusy(true);
-    try {
-      await loginAsDemoAccount();
-      showToast({
-        message: 'Signed in to the Demo Account.',
-        tone: 'success',
-      });
-      navigate(nextPath, { replace: true });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not open the Demo account.');
     } finally {
       setBusy(false);
     }
@@ -207,27 +190,6 @@ export function LoginPage() {
               style={{ animationDelay: '180ms' }}
               className="anim-editorial-rise"
             >
-              <div className="my-5 flex items-center gap-3 text-sm text-[#71717A]">
-                <span
-                  style={{ animationDelay: '220ms' }}
-                  className="anim-rule-draw h-px flex-1 bg-[#E4E4E7]"
-                />
-                <span>or</span>
-                <span
-                  style={{ animationDelay: '220ms' }}
-                  className="anim-rule-draw h-px flex-1 bg-[#E4E4E7]"
-                />
-              </div>
-
-              <button
-                type="button"
-                disabled={busy}
-                onClick={handleDemoLogin}
-                className="w-full rounded-full border border-[#D4D4D8] bg-white px-6 py-3 text-base text-[#18181B] hover:border-[#10B981]/65 hover:bg-[#F4F4F5] transition cursor-pointer disabled:opacity-50"
-              >
-                Continue with demo account
-              </button>
-
               <p className="mt-7 text-center text-[15px] text-[#52525B]">
                 Don’t have an account?{' '}
                 <Link

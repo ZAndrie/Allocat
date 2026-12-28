@@ -2,13 +2,9 @@ import { useEffect, useState } from 'react';
 import { Check, Download, X } from 'lucide-react';
 import { AllocatLogo } from '../brand/AllocatLogo';
 
-interface BeforeInstallPromptEvent extends Event {
-  prompt(): Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
-}
-
-// Module-level capture so we never miss the browser's `beforeinstallprompt` event
-let capturedPrompt: BeforeInstallPromptEvent | null = null;
+// Track whether the PWA was installed during this session without blocking
+// Chrome's native install indicator (calling preventDefault on `beforeinstallprompt`
+// triggers Chrome's "Banner not shown" console warning on every page load).
 let installedInSession = false;
 const listeners = new Set<() => void>();
 
@@ -17,14 +13,7 @@ function notifyListeners() {
 }
 
 if (typeof window !== 'undefined') {
-  window.addEventListener('beforeinstallprompt', (event) => {
-    event.preventDefault();
-    capturedPrompt = event as BeforeInstallPromptEvent;
-    notifyListeners();
-  });
-
   window.addEventListener('appinstalled', () => {
-    capturedPrompt = null;
     installedInSession = true;
     notifyListeners();
   });
@@ -57,17 +46,12 @@ type ModalStep = 'notice' | 'instructions' | 'installed';
 
 export function InstallAppModal({ open, onClose }: InstallAppModalProps) {
   const [step, setStep] = useState<ModalStep>('notice');
-  const [promptEvent, setPromptEvent] = useState<BeforeInstallPromptEvent | null>(
-    () => capturedPrompt
-  );
   const [alreadyInstalled, setAlreadyInstalled] = useState<boolean>(() =>
     isRunningStandalone()
   );
-  const [installing, setInstalling] = useState(false);
 
   useEffect(() => {
     const sync = () => {
-      setPromptEvent(capturedPrompt);
       setAlreadyInstalled(isRunningStandalone());
       if (installedInSession) {
         setStep('installed');
@@ -83,7 +67,6 @@ export function InstallAppModal({ open, onClose }: InstallAppModalProps) {
   useEffect(() => {
     if (!open) return;
     setStep(isRunningStandalone() ? 'installed' : 'notice');
-    setInstalling(false);
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -103,33 +86,11 @@ export function InstallAppModal({ open, onClose }: InstallAppModalProps) {
 
   const platform = detectPlatform();
 
-  const handleProceedInstall = async () => {
+  const handleProceedInstall = () => {
     if (alreadyInstalled) {
       setStep('installed');
       return;
     }
-
-    if (promptEvent) {
-      setInstalling(true);
-      try {
-        await promptEvent.prompt();
-        const choice = await promptEvent.userChoice;
-        capturedPrompt = null;
-        setPromptEvent(null);
-        if (choice.outcome === 'accepted') {
-          installedInSession = true;
-          setAlreadyInstalled(true);
-          setStep('installed');
-        }
-      } catch {
-        setStep('instructions');
-      } finally {
-        setInstalling(false);
-      }
-      return;
-    }
-
-    // Browser did not expose a one-click install prompt (e.g., iOS Safari or desktop fallback)
     setStep('instructions');
   };
 
@@ -190,20 +151,18 @@ export function InstallAppModal({ open, onClose }: InstallAppModalProps) {
               soon.
             </p>
 
-            <div className="mt-5 w-full border-l-2 border-[#F59E0B] bg-[#FFFBEB] px-4 py-3 text-left text-sm text-[#92400E] leading-relaxed">
-              Your budget records stay saved privately on this device for now until cloud
-              sync arrives.
+            <div className="mt-5 w-full border-l-2 border-[#10B981] bg-[#ECFDF5] px-4 py-3 text-left text-sm text-[#065F46] leading-relaxed">
+              Works offline and syncs automatically to your account whenever you are online.
             </div>
 
             <div className="mt-6 flex w-full flex-col sm:flex-row items-center justify-center gap-2.5">
               <button
                 type="button"
-                disabled={installing}
                 onClick={handleProceedInstall}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[#18181B] px-6 py-2.5 text-[15px] text-white hover:bg-[#27272A] transition cursor-pointer disabled:opacity-50"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[#18181B] px-6 py-2.5 text-[15px] text-white hover:bg-[#27272A] transition cursor-pointer"
               >
                 <Download className="h-4 w-4 text-[#34D399]" />
-                {installing ? 'Opening installer...' : 'Continue to install'}
+                Continue to install
               </button>
 
               <button
