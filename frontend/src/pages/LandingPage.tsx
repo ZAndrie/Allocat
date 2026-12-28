@@ -108,7 +108,7 @@ function RegistrationMark({ className }: { className: string }) {
     <svg
       viewBox="0 0 13 13"
       fill="none"
-      className={`pointer-events-none hidden md:block absolute h-3 w-3 text-stone-300 anim-editorial-fade ${className}`}
+      className={`pointer-events-none hidden md:block absolute h-3 w-3 text-teal-700/35 anim-editorial-fade ${className}`}
       aria-hidden="true"
     >
       <path d="M6.5 0V13M0 6.5H13" stroke="currentColor" strokeWidth="1" />
@@ -227,13 +227,13 @@ export function LandingPage({ state }: LandingPageProps) {
   };
 
   return (
-    <div id="top" className="min-h-dvh bg-[#FAF9F6] text-stone-900 flex flex-col">
-      {/* Clean Universal Header */}
+    <div id="top" className="min-h-dvh bg-white text-stone-900 flex flex-col">
+      {/* Clean Universal Header — White */}
       <header
         className={`sticky top-0 z-40 border-b transition-colors duration-200 ${
           hasScrolled
-            ? 'border-stone-200/90 bg-[#FAF9F6]/95 backdrop-blur-md'
-            : 'border-stone-200/60 bg-[#FAF9F6]/90 backdrop-blur-sm'
+            ? 'border-stone-200/90 bg-white/95 backdrop-blur-md'
+            : 'border-stone-200/70 bg-white/90 backdrop-blur-sm'
         }`}
       >
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-5 sm:px-6 lg:px-8 h-[72px]">
@@ -263,8 +263,8 @@ export function LandingPage({ state }: LandingPageProps) {
                   onClick={() => scrollTo(item.id)}
                   className={`whitespace-nowrap transition-colors cursor-pointer ${
                     isActive
-                      ? 'text-stone-950 underline underline-offset-8 decoration-stone-400'
-                      : 'hover:text-stone-950'
+                      ? 'text-teal-800 underline underline-offset-8 decoration-teal-700/60'
+                      : 'hover:text-teal-800'
                   }`}
                 >
                   {item.label}
@@ -279,7 +279,7 @@ export function LandingPage({ state }: LandingPageProps) {
               <button
                 type="button"
                 onClick={() => navigate('/dashboard')}
-                className="group inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-stone-900 px-5 py-2.5 text-[15px] text-white hover:bg-stone-800 transition cursor-pointer"
+                className="group inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-teal-800 px-5 py-2.5 text-[15px] text-white hover:bg-teal-900 transition cursor-pointer"
               >
                 Open workspace
                 <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -289,14 +289,14 @@ export function LandingPage({ state }: LandingPageProps) {
                 <button
                   type="button"
                   onClick={() => navigate('/login')}
-                  className="hidden sm:inline-flex whitespace-nowrap px-3 py-2 text-[15px] text-stone-700 hover:text-stone-950 transition cursor-pointer"
+                  className="hidden sm:inline-flex whitespace-nowrap px-3 py-2 text-[15px] text-stone-700 hover:text-teal-800 transition cursor-pointer"
                 >
                   Log in
                 </button>
                 <button
                   type="button"
                   onClick={() => navigate('/register')}
-                  className="inline-flex items-center whitespace-nowrap rounded-full bg-stone-900 px-5 py-2.5 text-[15px] text-white hover:bg-stone-800 transition cursor-pointer"
+                  className="inline-flex items-center whitespace-nowrap rounded-full bg-teal-800 px-5 py-2.5 text-[15px] text-white hover:bg-teal-900 transition cursor-pointer"
                 >
                   Get started
                 </button>
@@ -324,7 +324,7 @@ export function LandingPage({ state }: LandingPageProps) {
                   key={item.id}
                   type="button"
                   onClick={() => scrollTo(item.id)}
-                  className="rounded-lg px-3 py-2.5 text-left text-base text-stone-700 hover:bg-stone-50 hover:text-stone-950 transition cursor-pointer"
+                  className="rounded-lg px-3 py-2.5 text-left text-base text-stone-700 hover:bg-teal-50/70 hover:text-teal-900 transition cursor-pointer"
                 >
                   {item.label}
                 </button>
@@ -339,7 +339,7 @@ export function LandingPage({ state }: LandingPageProps) {
                     setMobileMenuOpen(false);
                     navigate('/dashboard');
                   }}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-stone-900 px-4 py-2.5 text-[15px] text-white hover:bg-stone-800 transition cursor-pointer"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-teal-800 px-4 py-2.5 text-[15px] text-white hover:bg-teal-900 transition cursor-pointer"
                 >
                   Open workspace
                   <ArrowRight className="h-4 w-4" />
@@ -362,7 +362,7 @@ export function LandingPage({ state }: LandingPageProps) {
                       setMobileMenuOpen(false);
                       navigate('/register');
                     }}
-                    className="flex-1 whitespace-nowrap rounded-full bg-stone-900 px-4 py-2.5 text-[15px] text-white hover:bg-stone-800 transition cursor-pointer"
+                    className="flex-1 whitespace-nowrap rounded-full bg-teal-800 px-4 py-2.5 text-[15px] text-white hover:bg-teal-900 transition cursor-pointer"
                   >
                     Get started
                   </button>
@@ -374,8 +374,8 @@ export function LandingPage({ state }: LandingPageProps) {
       </header>
 
       <main className="flex-1">
-        {/* Full-Viewport Centered Editorial Hero with Architectural Ledger Grid & Motion */}
-        <section className="relative bg-[#FAF9F6] overflow-hidden min-h-[calc(100svh-72px)] flex items-center">
+        {/* Section 1 — White: Full-Viewport Centered Editorial Hero */}
+        <section className="relative bg-white overflow-hidden min-h-[calc(100svh-72px)] flex items-center">
           {/* Subtle Archival Ledger Paper Grid */}
           <div
             className="pointer-events-none absolute inset-0 bg-editorial-grid"
@@ -384,7 +384,7 @@ export function LandingPage({ state }: LandingPageProps) {
 
           {/* Framed Ledger Sheet Container */}
           <div className="relative mx-auto w-full max-w-6xl px-5 sm:px-6 lg:px-8">
-            <div className="relative w-full border-x border-stone-200/75 py-20 sm:py-28 lg:py-32 px-5 sm:px-10 text-center">
+            <div className="relative w-full border-x border-teal-700/15 py-20 sm:py-28 lg:py-32 px-5 sm:px-10 text-center">
               {/* Quiet Architectural Registration Marks */}
               <RegistrationMark className="top-5 left-5" />
               <RegistrationMark className="top-5 right-5" />
@@ -434,7 +434,7 @@ export function LandingPage({ state }: LandingPageProps) {
                       <button
                         type="button"
                         onClick={() => navigate('/dashboard')}
-                        className="group inline-flex items-center gap-2 rounded-full bg-teal-700 px-7 py-3 text-base text-white hover:bg-teal-800 transition cursor-pointer"
+                        className="group inline-flex items-center gap-2 rounded-full bg-teal-800 px-7 py-3 text-base text-white hover:bg-teal-900 transition cursor-pointer"
                       >
                         Open your workspace
                         <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -442,7 +442,7 @@ export function LandingPage({ state }: LandingPageProps) {
                       <button
                         type="button"
                         onClick={() => scrollTo('how-it-works')}
-                        className="inline-flex items-center rounded-full border border-stone-300 bg-white px-7 py-3 text-base text-stone-800 hover:border-stone-400 hover:bg-stone-50 transition cursor-pointer"
+                        className="inline-flex items-center rounded-full border border-teal-800/25 bg-white px-7 py-3 text-base text-teal-900 hover:border-teal-800/50 hover:bg-teal-50/50 transition cursor-pointer"
                       >
                         How it works
                       </button>
@@ -452,7 +452,7 @@ export function LandingPage({ state }: LandingPageProps) {
                       <button
                         type="button"
                         onClick={() => navigate('/register')}
-                        className="group inline-flex items-center gap-2 rounded-full bg-teal-700 px-7 py-3 text-base text-white hover:bg-teal-800 transition cursor-pointer"
+                        className="group inline-flex items-center gap-2 rounded-full bg-teal-800 px-7 py-3 text-base text-white hover:bg-teal-900 transition cursor-pointer"
                       >
                         Get started free
                         <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -460,7 +460,7 @@ export function LandingPage({ state }: LandingPageProps) {
                       <button
                         type="button"
                         onClick={() => navigate('/login')}
-                        className="inline-flex items-center rounded-full border border-stone-300 bg-white px-7 py-3 text-base text-stone-800 hover:border-stone-400 hover:bg-stone-50 transition cursor-pointer"
+                        className="inline-flex items-center rounded-full border border-teal-800/25 bg-white px-7 py-3 text-base text-teal-900 hover:border-teal-800/50 hover:bg-teal-50/50 transition cursor-pointer"
                       >
                         Try the demo
                       </button>
@@ -479,22 +479,22 @@ export function LandingPage({ state }: LandingPageProps) {
           </div>
         </section>
 
-        {/* Dedicated 3-Pillar Overview Section */}
+        {/* Section 2 — Allocat Green: Dedicated 3-Pillar Overview */}
         <section
           id="pillars"
-          className="scroll-mt-20 border-t border-stone-200/90 bg-white py-16 lg:py-20"
+          className="scroll-mt-20 bg-teal-800 text-white py-20 lg:py-24"
         >
           <EditorialReveal className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-stone-200 border border-stone-200">
+            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-white/20 border border-white/20">
               {HERO_GRID_ITEMS.map((item) => (
                 <div
                   key={item.heading}
-                  className="p-7 sm:p-9 space-y-2.5 transition-colors duration-300 hover:bg-[#FAF9F6]/70"
+                  className="p-7 sm:p-9 space-y-2.5 transition-colors duration-300 hover:bg-white/[0.04]"
                 >
-                  <h2 className="text-2xl sm:text-[1.75rem] font-normal tracking-[-0.015em] text-stone-900 leading-snug">
+                  <h2 className="text-2xl sm:text-[1.75rem] font-normal tracking-[-0.015em] text-white leading-snug">
                     {item.heading}
                   </h2>
-                  <p className="text-base text-stone-600 leading-relaxed">
+                  <p className="text-base text-teal-50/85 leading-relaxed">
                     {item.detail}
                   </p>
                 </div>
@@ -503,10 +503,10 @@ export function LandingPage({ state }: LandingPageProps) {
           </EditorialReveal>
         </section>
 
-        {/* How It Works — Architectural 3-Column Hairline Grid */}
+        {/* Section 3 — White: How It Works */}
         <section
           id="how-it-works"
-          className="scroll-mt-20 border-t border-stone-200/90 bg-[#FAF9F6] py-20 lg:py-24"
+          className="scroll-mt-20 bg-white text-stone-900 py-20 lg:py-24"
         >
           <EditorialReveal className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8 space-y-12">
             <div className="max-w-2xl space-y-3.5">
@@ -520,13 +520,13 @@ export function LandingPage({ state }: LandingPageProps) {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-stone-200 border border-stone-200 bg-white">
+            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-stone-200 border border-stone-200">
               {STEPS.map((step) => (
                 <div
                   key={step.number}
-                  className="p-7 sm:p-9 space-y-3.5 transition-colors duration-300 hover:bg-[#FAF9F6]/60"
+                  className="p-7 sm:p-9 space-y-3.5 transition-colors duration-300 hover:bg-teal-50/35"
                 >
-                  <div className="text-3xl font-normal text-teal-800/80 tabular-nums">
+                  <div className="text-3xl font-normal text-teal-800 tabular-nums">
                     {step.number}
                   </div>
                   <h3 className="text-2xl font-normal text-stone-900 leading-snug">
@@ -539,42 +539,42 @@ export function LandingPage({ state }: LandingPageProps) {
           </EditorialReveal>
         </section>
 
-        {/* Everyday Features — Asymmetric Editorial Grid */}
+        {/* Section 4 — Allocat Green: Everyday Features */}
         <section
           id="features"
-          className="scroll-mt-20 border-t border-stone-200/90 bg-white py-20 lg:py-24"
+          className="scroll-mt-20 bg-teal-800 text-white py-20 lg:py-24"
         >
           <EditorialReveal className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
               {/* Left Narrative + Plain Fit Summary */}
               <div className="lg:col-span-5 space-y-8">
                 <div className="space-y-3.5">
-                  <h2 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-normal tracking-[-0.02em] text-stone-900 leading-[1.12]">
+                  <h2 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-normal tracking-[-0.02em] text-white leading-[1.12]">
                     Made for how people actually spend.
                   </h2>
-                  <p className="text-lg text-stone-600 leading-relaxed">
+                  <p className="text-lg text-teal-50/85 leading-relaxed">
                     Whether you receive a monthly salary, freelance payouts, shared household
                     bills, or a weekly allowance, Allocat adjusts to your routine without
                     getting in the way.
                   </p>
                 </div>
 
-                <dl className="divide-y divide-stone-200 border-y border-stone-200 text-[15px]">
+                <dl className="divide-y divide-white/20 border-y border-white/20 text-[15px]">
                   <div className="py-3.5 flex items-baseline justify-between gap-4">
-                    <dt className="text-stone-500">Currencies</dt>
-                    <dd className="text-right text-stone-900">
+                    <dt className="text-teal-200/90">Currencies</dt>
+                    <dd className="text-right text-white">
                       PHP, USD, EUR, GBP, SGD, AUD, JPY
                     </dd>
                   </div>
                   <div className="py-3.5 flex items-baseline justify-between gap-4">
-                    <dt className="text-stone-500">Payday cycles</dt>
-                    <dd className="text-right text-stone-900">
+                    <dt className="text-teal-200/90">Payday cycles</dt>
+                    <dd className="text-right text-white">
                       Daily, weekly, bi-weekly, monthly, irregular
                     </dd>
                   </div>
                   <div className="py-3.5 flex items-baseline justify-between gap-4">
-                    <dt className="text-stone-500">Starter setups</dt>
-                    <dd className="text-right text-stone-900">
+                    <dt className="text-teal-200/90">Starter setups</dt>
+                    <dd className="text-right text-white">
                       Everyday, Salaried, Freelance, Student, Minimal
                     </dd>
                   </div>
@@ -582,13 +582,13 @@ export function LandingPage({ state }: LandingPageProps) {
               </div>
 
               {/* Right Hairline Feature List */}
-              <div className="lg:col-span-7 divide-y divide-stone-200 border-y border-stone-200">
+              <div className="lg:col-span-7 divide-y divide-white/20 border-y border-white/20">
                 {FEATURES.map((feature) => (
                   <div key={feature.title} className="py-6 space-y-2">
-                    <h3 className="text-2xl font-normal text-stone-900 leading-snug">
+                    <h3 className="text-2xl font-normal text-white leading-snug">
                       {feature.title}
                     </h3>
-                    <p className="text-base text-stone-600 leading-relaxed">
+                    <p className="text-base text-teal-50/85 leading-relaxed">
                       {feature.body}
                     </p>
                   </div>
@@ -598,10 +598,10 @@ export function LandingPage({ state }: LandingPageProps) {
           </EditorialReveal>
         </section>
 
-        {/* Questions — Plain-English Accordion */}
+        {/* Section 5 — White: Common Questions */}
         <section
           id="questions"
-          className="scroll-mt-20 border-t border-stone-200/90 bg-[#FAF9F6] py-20 lg:py-24"
+          className="scroll-mt-20 bg-white text-stone-900 py-20 lg:py-24"
         >
           <EditorialReveal className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
@@ -652,13 +652,13 @@ export function LandingPage({ state }: LandingPageProps) {
           </EditorialReveal>
         </section>
 
-        {/* Calm Editorial Closing CTA */}
-        <section className="border-t border-stone-200/90 bg-white py-20 lg:py-24">
+        {/* Section 6 — Allocat Green: Calm Editorial Closing CTA */}
+        <section className="bg-teal-800 text-white py-20 lg:py-24">
           <EditorialReveal className="mx-auto max-w-2xl px-5 sm:px-6 text-center space-y-5">
-            <h2 className="text-4xl sm:text-5xl font-normal tracking-[-0.025em] text-stone-900">
+            <h2 className="text-4xl sm:text-5xl font-normal tracking-[-0.025em] text-white">
               Spend with a clearer head.
             </h2>
-            <p className="text-lg text-stone-600 leading-relaxed">
+            <p className="text-lg text-teal-50/85 leading-relaxed">
               Create your free personal account in under a minute, or look around inside the
               built-in demo first.
             </p>
@@ -667,7 +667,7 @@ export function LandingPage({ state }: LandingPageProps) {
                 <button
                   type="button"
                   onClick={() => navigate('/dashboard')}
-                  className="group inline-flex items-center gap-2 rounded-full bg-teal-700 px-7 py-3 text-base text-white hover:bg-teal-800 transition cursor-pointer"
+                  className="group inline-flex items-center gap-2 rounded-full bg-white px-7 py-3 text-base text-teal-900 hover:bg-teal-50 transition cursor-pointer"
                 >
                   Open your workspace
                   <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -677,7 +677,7 @@ export function LandingPage({ state }: LandingPageProps) {
                   <button
                     type="button"
                     onClick={() => navigate('/register')}
-                    className="group inline-flex items-center gap-2 rounded-full bg-teal-700 px-7 py-3 text-base text-white hover:bg-teal-800 transition cursor-pointer"
+                    className="group inline-flex items-center gap-2 rounded-full bg-white px-7 py-3 text-base text-teal-900 hover:bg-teal-50 transition cursor-pointer"
                   >
                     Create free account
                     <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -685,7 +685,7 @@ export function LandingPage({ state }: LandingPageProps) {
                   <button
                     type="button"
                     onClick={() => navigate('/login')}
-                    className="inline-flex items-center rounded-full border border-stone-300 bg-white px-7 py-3 text-base text-stone-800 hover:border-stone-400 hover:bg-stone-50 transition cursor-pointer"
+                    className="inline-flex items-center rounded-full border border-white/40 bg-transparent px-7 py-3 text-base text-white hover:border-white/75 hover:bg-white/10 transition cursor-pointer"
                   >
                     Log in or try demo
                   </button>
@@ -696,8 +696,8 @@ export function LandingPage({ state }: LandingPageProps) {
         </section>
       </main>
 
-      {/* Quiet Human Footer */}
-      <footer className="border-t border-stone-200/90 bg-[#FAF9F6] py-9">
+      {/* Footer — White */}
+      <footer className="border-t border-stone-200 bg-white py-9">
         <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 text-stone-500">
             <BrandMark size="sm" />
