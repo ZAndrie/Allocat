@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { registerAccount } from '../../db';
 import { useToast } from '../../context/ToastContext';
-import { AllocatLogo, FieldHint, OptionalTag, RequiredMark } from '../../components';
+import { AllocatLogo, OptionalTag, RequiredMark } from '../../components';
 
 export function RegisterPage() {
   const navigate = useNavigate();
@@ -212,18 +212,15 @@ export function RegisterPage() {
                 </div>
               </div>
 
-              {/* Email (Used to sign in) */}
+              {/* Email */}
               <div>
-                <div className="flex items-baseline justify-between gap-2 mb-1.5">
-                  <label
-                    htmlFor="reg-email"
-                    className="block text-[15px] font-medium text-[#18181B]"
-                  >
-                    Email
-                    <RequiredMark />
-                  </label>
-                  <FieldHint>Used to sign in</FieldHint>
-                </div>
+                <label
+                  htmlFor="reg-email"
+                  className="block text-[15px] font-medium text-[#18181B] mb-1.5"
+                >
+                  Email
+                  <RequiredMark />
+                </label>
                 <input
                   id="reg-email"
                   type="email"
@@ -238,16 +235,13 @@ export function RegisterPage() {
 
               {/* Contact Number */}
               <div>
-                <div className="flex items-baseline justify-between gap-2 mb-1.5">
-                  <label
-                    htmlFor="reg-contact"
-                    className="block text-[15px] font-medium text-[#18181B]"
-                  >
-                    Contact number
-                    <RequiredMark />
-                  </label>
-                  <FieldHint>Active mobile or landline</FieldHint>
-                </div>
+                <label
+                  htmlFor="reg-contact"
+                  className="block text-[15px] font-medium text-[#18181B] mb-1.5"
+                >
+                  Contact number
+                  <RequiredMark />
+                </label>
                 <input
                   id="reg-contact"
                   type="tel"
@@ -264,16 +258,13 @@ export function RegisterPage() {
               {/* Password & Confirm Password */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <div className="flex items-baseline justify-between gap-2 mb-1.5">
-                    <label
-                      htmlFor="reg-password"
-                      className="block text-[15px] font-medium text-[#18181B]"
-                    >
-                      Password
-                      <RequiredMark />
-                    </label>
-                    <FieldHint>Min. 6 characters</FieldHint>
-                  </div>
+                  <label
+                    htmlFor="reg-password"
+                    className="block text-[15px] font-medium text-[#18181B] mb-1.5"
+                  >
+                    Password
+                    <RequiredMark />
+                  </label>
                   <div className="relative">
                     <input
                       id="reg-password"
@@ -302,16 +293,13 @@ export function RegisterPage() {
                 </div>
 
                 <div>
-                  <div className="flex items-baseline justify-between gap-2 mb-1.5">
-                    <label
-                      htmlFor="reg-confirm"
-                      className="block text-[15px] font-medium text-[#18181B]"
-                    >
-                      Confirm password
-                      <RequiredMark />
-                    </label>
-                    <FieldHint>Must match</FieldHint>
-                  </div>
+                  <label
+                    htmlFor="reg-confirm"
+                    className="block text-[15px] font-medium text-[#18181B] mb-1.5"
+                  >
+                    Confirm password
+                    <RequiredMark />
+                  </label>
                   <input
                     id="reg-confirm"
                     type={showPw ? 'text' : 'password'}

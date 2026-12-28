@@ -20,7 +20,7 @@ import {
   type AllocatState,
 } from '../../db';
 import { useToast } from '../../context/ToastContext';
-import { AppIcon, FieldHint, OptionalTag, RequiredMark } from '../../components';
+import { AppIcon, OptionalTag, RequiredMark } from '../../components';
 
 interface LedgerPageProps {
   state: AllocatState;
@@ -391,13 +391,10 @@ export function LedgerPage({ state }: LedgerPageProps) {
             </div>
 
             <div>
-              <div className="flex items-baseline justify-between gap-2 mb-1">
-                <label className="block text-[11px] font-bold text-slate-700">
-                  Occurred Date
-                  <RequiredMark />
-                </label>
-                <FieldHint>Backdating keeps today’s limit safe</FieldHint>
-              </div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                Occurred Date (backdating preserves today’s ceiling)
+                <RequiredMark />
+              </label>
               <input
                 type="date"
                 required

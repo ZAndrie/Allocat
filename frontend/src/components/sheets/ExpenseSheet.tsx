@@ -11,7 +11,7 @@ import {
   type CategoryDomain,
 } from '../../core';
 import { logExpense, logMultiEntryExpenses } from '../../db';
-import { FieldHint, OptionalTag, RequiredMark } from '../ui/FieldLabel';
+import { OptionalTag, RequiredMark } from '../ui/FieldLabel';
 import { AppIcon } from '../ui/Icon';
 import { useToast } from '../../context/ToastContext';
 
@@ -269,15 +269,10 @@ export function ExpenseSheet({
                 className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3 space-y-2.5"
               >
                 <div>
-                  <div className="flex items-baseline justify-between gap-2 mb-1">
-                    <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-700">
-                      Amount
-                      <RequiredMark />
-                    </label>
-                    <FieldHint>
-                      {isShared ? 'Drawn from shared pot' : 'Deducted from today’s limit'}
-                    </FieldHint>
-                  </div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-700 mb-1">
+                    Amount
+                    <RequiredMark />
+                  </label>
                   <div className="flex items-center gap-2">
                     <div className="relative flex-1">
                       <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-base font-bold text-slate-400">
@@ -358,13 +353,10 @@ export function ExpenseSheet({
                 )}
 
                 <div>
-                  <div className="flex items-baseline justify-between gap-2 mb-1">
-                    <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                      Note
-                      <OptionalTag />
-                    </label>
-                    <FieldHint>Helps you search later</FieldHint>
-                  </div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
+                    Note
+                    <OptionalTag />
+                  </label>
                   <input
                     type="text"
                     placeholder="e.g., Groceries, coffee, commute"

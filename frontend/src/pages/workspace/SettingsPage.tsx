@@ -52,7 +52,6 @@ import {
 import { useToast } from '../../context/ToastContext';
 import {
   AppIcon,
-  FieldHint,
   OptionalTag,
   PICKABLE_ICONS,
   RequiredMark,
@@ -724,13 +723,10 @@ export function SettingsPage({ state }: SettingsPageProps) {
                     </div>
                   </div>
                   <div>
-                    <div className="flex items-baseline justify-between gap-2 mb-1">
-                      <label className="block text-[11px] font-bold text-slate-700">
-                        Contact number
-                        <RequiredMark />
-                      </label>
-                      <FieldHint>Active mobile or landline</FieldHint>
-                    </div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      Contact number
+                      <RequiredMark />
+                    </label>
                     <input
                       type="tel"
                       required
@@ -776,13 +772,10 @@ export function SettingsPage({ state }: SettingsPageProps) {
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div>
-                      <div className="flex items-baseline justify-between gap-2 mb-1">
-                        <label className="block text-[11px] font-bold text-slate-700">
-                          New password
-                          <RequiredMark />
-                        </label>
-                        <FieldHint>Min. 6 characters</FieldHint>
-                      </div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                        New password
+                        <RequiredMark />
+                      </label>
                       <input
                         type="password"
                         required
@@ -833,13 +826,10 @@ export function SettingsPage({ state }: SettingsPageProps) {
                 </p>
                 <form onSubmit={handleDeleteAccount} className="space-y-2.5">
                   <div>
-                    <div className="flex items-baseline justify-between gap-2 mb-1">
-                      <label className="block text-[11px] font-bold text-rose-700">
-                        Confirm password
-                        <RequiredMark />
-                      </label>
-                      <FieldHint>Verifies your identity</FieldHint>
-                    </div>
+                    <label className="block text-[11px] font-bold text-rose-700 mb-1">
+                      Confirm password
+                      <RequiredMark />
+                    </label>
                     <input
                       type="password"
                       required

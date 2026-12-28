@@ -13,7 +13,7 @@ import {
   type UserProfile,
 } from '../../core';
 import { logIncomeWithSplit } from '../../db';
-import { FieldHint, OptionalTag, RequiredMark } from '../ui/FieldLabel';
+import { OptionalTag, RequiredMark } from '../ui/FieldLabel';
 import { useToast } from '../../context/ToastContext';
 
 interface IncomeSheetProps {
@@ -182,17 +182,10 @@ export function IncomeSheet({
 
           {/* Amount input */}
           <div>
-            <div className="flex items-baseline justify-between gap-2 mb-1">
-              <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-700">
-                Amount
-                <RequiredMark />
-              </label>
-              <FieldHint>
-                {inflowType === 'SHARED_COLLECTION'
-                  ? 'Routed strictly to group pot'
-                  : 'Added to wallet & split preview'}
-              </FieldHint>
-            </div>
+            <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-700 mb-1">
+              Amount
+              <RequiredMark />
+            </label>
             <div className="relative">
               <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl font-bold text-slate-400">
                 ₱
@@ -351,13 +344,10 @@ export function IncomeSheet({
           )}
 
           <div>
-            <div className="flex items-baseline justify-between gap-2 mb-1">
-              <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                Note
-                <OptionalTag />
-              </label>
-              <FieldHint>Source or short reminder</FieldHint>
-            </div>
+            <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
+              Note
+              <OptionalTag />
+            </label>
             <input
               type="text"
               placeholder="e.g., Payday deposit, Weekend trip share - Alex"

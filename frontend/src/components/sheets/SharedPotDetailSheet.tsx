@@ -38,7 +38,7 @@ import {
   uploadReceiptIfOnline,
 } from '../../db';
 import { useToast } from '../../context/ToastContext';
-import { FieldHint, OptionalTag, RequiredMark } from '../ui/FieldLabel';
+import { OptionalTag, RequiredMark } from '../ui/FieldLabel';
 
 interface SharedPotDetailSheetProps {
   pot: Bucket;
@@ -508,13 +508,10 @@ export function SharedPotDetailSheet({
                 </div>
               </div>
               <div>
-                <div className="flex items-baseline justify-between gap-2 mb-1">
-                  <label className="block text-[10px] font-bold uppercase tracking-wide text-slate-700">
-                    Description
-                    <RequiredMark />
-                  </label>
-                  <FieldHint>Shown on shared group report</FieldHint>
-                </div>
+                <label className="block text-[10px] font-bold uppercase tracking-wide text-slate-700 mb-1">
+                  Description
+                  <RequiredMark />
+                </label>
                 <input
                   type="text"
                   required
