@@ -74,10 +74,11 @@ return [
 
         'azure' => [
             'driver' => 'azure-storage-blob',
-            'connection_string' => env('AZURE_STORAGE_CONNECTION_STRING'),
+            'connection_string' => env('AZURE_STORAGE_CONNECTION_STRING') ?: null,
             'container' => env('AZURE_STORAGE_CONTAINER', 'receipts'),
-            'prefix' => env('AZURE_STORAGE_PREFIX'),
-            'url' => env('AZURE_STORAGE_URL'),
+            'prefix' => env('AZURE_STORAGE_PREFIX') ?: null,
+            'url' => env('AZURE_STORAGE_URL') ?: null,
+            'is_public_container' => filter_var(env('AZURE_STORAGE_IS_PUBLIC', true), FILTER_VALIDATE_BOOL),
             'throw' => false,
             'report' => false,
         ],
