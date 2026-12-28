@@ -4,11 +4,11 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
-## `v0.5.7-editorial-walkthrough` — Tactile Ledger Walkthrough for How It Works (2026-12-28)
-- **Summary**: Replaced the plain 3-box square grid in **How it works** with an interactive two-column editorial walkthrough pairing a chapter list with a tactile stacked-paper ledger folio.
+## `v0.5.7-editorial-how-it-works` — Pure Typographic How It Works Layout (2026-12-28)
+- **Summary**: Replaced the square step boxes and removed all sample-data mockup cards in **How it works**, using pure editorial typography—an asymmetric two-column header and sweeping horizontal rows anchored by oversized Times New Roman numerals.
 - **Highlights**:
-  - Interactive 3-step chapter list (`01` / `02` / `03`) with active vertical hairline marker
-  - Stacked white archival ledger card resting on the deep Allocat Green band, illustrating each step (*Payday allocation slip*, *Daily spending dial*, and *Separate group pot checklist*) with step pagination
+  - Asymmetric broadsheet header pairing a large display headline with right-aligned intro prose
+  - Full-width horizontal step rows (`01` / `02` / `03`) with oversized sculptural numerals, italic-accented display titles, and hairline dividers—zero boxed cards or fake UI widgets
 
 ## `v0.5.6-white-green-bands` — Alternating White & Brand Green Section Scheme (2026-12-28)
 - **Summary**: Divided the landing page into crisp alternating **White** and **Allocat Green (`teal-800`)** sections with high-contrast Times New Roman typography and hairline dividers.

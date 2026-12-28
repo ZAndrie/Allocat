@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowRight, ChevronDown, Menu, X } from 'lucide-react';
 import type { AllocatState } from '../db';
 import { BrandMark } from '../components/landing/BrandMark';
-import { HowItWorksSection } from '../components/landing/HowItWorksSection';
 
 interface LandingPageProps {
   state: AllocatState;
@@ -16,6 +15,30 @@ const NAV_LINKS = [
 ] as const;
 
 type SectionId = 'top' | (typeof NAV_LINKS)[number]['id'];
+
+const STEPS = [
+  {
+    number: '01',
+    titleStart: 'Set aside what ',
+    titleEmphasis: 'matters',
+    titleEnd: ' first',
+    body: 'When payday or your allowance arrives, tuck away money for savings goals, upcoming bills, and debts before everyday spending begins.',
+  },
+  {
+    number: '02',
+    titleStart: 'See one ',
+    titleEmphasis: 'honest',
+    titleEnd: ' daily limit',
+    body: 'What remains is divided across the days until your next income. Spend less today and carry the extra into tomorrow, or sweep it into savings at night.',
+  },
+  {
+    number: '03',
+    titleStart: 'Keep group money ',
+    titleEmphasis: 'separate',
+    titleEnd: '',
+    body: 'Holding rent for roommates or collecting for a trip? Track who paid and save receipt photos in a separate pot that never inflates your personal budget.',
+  },
+];
 
 const FEATURES = [
   {
@@ -444,13 +467,45 @@ export function LandingPage({ state }: LandingPageProps) {
           </div>
         </section>
 
-        {/* Section 2 — Allocat Green: Interactive Editorial How It Works */}
+        {/* Section 2 — Allocat Green: Editorial Typographic How It Works */}
         <section
           id="how-it-works"
-          className="scroll-mt-20 bg-teal-800 text-white py-20 lg:py-24"
+          className="scroll-mt-20 bg-teal-800 text-white py-20 lg:py-28"
         >
-          <EditorialReveal>
-            <HowItWorksSection />
+          <EditorialReveal className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8 space-y-14 lg:space-y-16">
+            {/* Asymmetric Magazine Header */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-end">
+              <h2 className="lg:col-span-7 text-4xl sm:text-5xl lg:text-[3.25rem] font-normal tracking-[-0.025em] text-white leading-[1.08]">
+                Your bank balance doesn’t tell the whole story.
+              </h2>
+              <p className="lg:col-span-5 text-lg text-teal-50/85 leading-relaxed lg:pb-1">
+                Looking at one big number makes it easy to accidentally spend money already
+                meant for rent, savings, or a friend’s share. Allocat keeps it clear in
+                three quiet steps.
+              </p>
+            </div>
+
+            {/* Sweeping Horizontal Editorial Rows — Oversized Numerals & Size-Driven Hierarchy */}
+            <ol className="divide-y divide-white/20 border-y border-white/20">
+              {STEPS.map((step) => (
+                <li
+                  key={step.number}
+                  className="group grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-8 items-baseline py-9 sm:py-11 transition-colors duration-300"
+                >
+                  <div className="md:col-span-2 text-5xl sm:text-6xl lg:text-[4.5rem] font-normal italic leading-none text-white/25 group-hover:text-white/50 transition-colors duration-300 tabular-nums select-none">
+                    {step.number}
+                  </div>
+                  <h3 className="md:col-span-5 text-2xl sm:text-3xl lg:text-[2.1rem] font-normal tracking-[-0.015em] text-white leading-[1.15]">
+                    {step.titleStart}
+                    <em className="italic text-teal-200">{step.titleEmphasis}</em>
+                    {step.titleEnd}
+                  </h3>
+                  <p className="md:col-span-5 text-base sm:text-[17px] text-teal-50/85 leading-relaxed">
+                    {step.body}
+                  </p>
+                </li>
+              ))}
+            </ol>
           </EditorialReveal>
         </section>
 
