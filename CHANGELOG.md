@@ -8,6 +8,7 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 - **Summary**: Switched the entire system to **Times New Roman** with size-driven editorial emphasis and added a subtle archival ledger grid plus a framed 3-column architectural grid to the hero section.
 - **Highlights**:
   - Global **Times New Roman** typography across all public and workspace views (using scale contrast rather than heavy bolding for hierarchy)
+  - New brand tagline (**“Give your money a clear place.”**) with matching calm, timeless hero copy and page title
   - Subtle hairline ledger paper grid and framed 3-column editorial strip in the centered hero
   - Matching hairline 3-column grid for **How it works** and refined serif readability across all sections
 

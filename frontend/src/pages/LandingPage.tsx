@@ -329,14 +329,13 @@ export function LandingPage({ state }: LandingPageProps) {
             <div className="border-x border-stone-200/90">
               {/* Centered Display Masthead */}
               <div className="px-6 sm:px-12 pt-12 pb-12 sm:pt-16 sm:pb-14 lg:pt-16 lg:pb-14 text-center space-y-5">
-                <h1 className="mx-auto max-w-4xl text-5xl sm:text-6xl lg:text-[4.5rem] font-normal tracking-[-0.025em] text-stone-900 leading-[1.05]">
-                  Know what’s <em className="italic text-teal-800">safe</em> to spend today.
+                <h1 className="mx-auto max-w-4xl text-5xl sm:text-6xl lg:text-[4.5rem] font-normal tracking-[-0.025em] text-stone-900 leading-[1.06]">
+                  Give your money a <em className="italic text-teal-800">clear</em> place.
                 </h1>
 
                 <p className="mx-auto max-w-xl text-lg sm:text-xl font-normal text-stone-600 leading-relaxed">
-                  Set aside your savings, upcoming bills, and shared group money first.
-                  Allocat gives you one honest daily number—so you never have to do mental
-                  math before buying lunch.
+                  Separate your savings, bills, everyday spending, and shared group funds in
+                  one calm workspace—so you always know where things stand.
                 </p>
 
                 <div className="flex flex-wrap items-center justify-center gap-3.5 pt-1">
