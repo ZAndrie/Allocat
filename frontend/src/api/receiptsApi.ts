@@ -1,12 +1,10 @@
-import { ApiHttpError, ApiNetworkError, isApiConfigured } from './client';
+import { ApiHttpError, ApiNetworkError, buildApiUrl, isApiConfigured } from './client';
 
 export interface UploadedReceiptResponse {
   id: string;
   path: string;
   receipt_remote_url: string;
 }
-
-const configuredBase = (import.meta.env.VITE_API_URL ?? '').trim().replace(/\/+$/, '');
 
 export async function apiUploadReceipt(
   token: string,
@@ -20,7 +18,7 @@ export async function apiUploadReceipt(
   const form = new FormData();
   form.append('receipt', blob, filename);
 
-  const url = configuredBase ? `${configuredBase}/api/v1/receipts` : '/api/v1/receipts';
+  const url = buildApiUrl('/receipts');
 
   let response: Response;
   try {

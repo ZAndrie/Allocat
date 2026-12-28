@@ -33,6 +33,12 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v1.1.1-deploy-ready` — Pre-Deployment Hardening (Docker Same-Origin API & S3/R2 Driver) (2026-12-28)
+- **Summary**: Fixed two pre-deployment blockers caught during launch audit so both Docker Compose and cloud (Neon + Render/Railway + Cloudflare R2 + Vercel) deployments work cleanly on the first deploy.
+- **Highlights**:
+  - Added `same-origin` mode (`VITE_API_URL=same-origin`) in `frontend/src/api/client.ts` and shared `buildApiUrl()` in `receiptsApi.ts`, defaulted in `frontend/Dockerfile` and `docker-compose.yml` so production Nginx proxy builds connect automatically while Vercel stays offline-safe until `VITE_API_URL` is configured
+  - Installed `league/flysystem-aws-s3-v3` (`^3.35`) in `backend/composer.json` so switching `RECEIPT_DISK=s3` for Cloudflare R2 / AWS S3 works immediately in production without missing driver errors
+
 ## `v1.1.0-scale-pagination-fixes` — Phase 4 Gap Fixes, Pagination, Load Optimization & Load Balancing (2026-12-28)
 - **Summary**: Closed the remaining Phase 4 UX/sync gaps and added full-stack pagination, frontend/backend load optimization, and stateless multi-replica Nginx load balancing.
 - **Highlights**:

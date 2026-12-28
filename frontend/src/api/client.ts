@@ -29,13 +29,15 @@ export class ApiNetworkError extends Error {
   }
 }
 
-const configuredBase = (import.meta.env.VITE_API_URL ?? '').trim().replace(/\/+$/, '');
+const rawBase = (import.meta.env.VITE_API_URL ?? '').trim();
+const isSameOriginMode = rawBase === '/' || rawBase.toLowerCase() === 'same-origin';
+const configuredBase = isSameOriginMode ? '' : rawBase.replace(/\/+$/, '');
 
 export function isApiConfigured(): boolean {
-  return configuredBase.length > 0 || import.meta.env.DEV;
+  return isSameOriginMode || configuredBase.length > 0 || import.meta.env.DEV;
 }
 
-function buildUrl(path: string): string {
+export function buildApiUrl(path: string): string {
   const normalized = path.startsWith('/') ? path : `/${path}`;
   return configuredBase ? `${configuredBase}/api/v1${normalized}` : `/api/v1${normalized}`;
 }
@@ -86,7 +88,7 @@ export async function apiRequest<T>(
 
   let response: Response;
   try {
-    response = await fetch(buildUrl(path), {
+    response = await fetch(buildApiUrl(path), {
       method: options.method ?? 'GET',
       headers,
       body: options.body ? JSON.stringify(options.body) : undefined,

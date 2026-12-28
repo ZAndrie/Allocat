@@ -8,9 +8,9 @@ RUN npm ci
 
 COPY . .
 
-# Leave empty when serving behind Nginx reverse proxy (Docker Compose);
-# set to https://<your-api-domain> when deploying frontend separately.
-ARG VITE_API_URL=""
+# Defaults to "same-origin" so Nginx reverse proxy (/api/v1/*) works out of the box in Docker Compose.
+# Override with https://<your-api-domain> when deploying the frontend separately.
+ARG VITE_API_URL="same-origin"
 ENV VITE_API_URL=${VITE_API_URL}
 
 RUN npm run build
