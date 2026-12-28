@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, ChevronDown, Menu, X } from 'lucide-react';
 import type { AllocatState } from '../db';
 import { BrandMark } from '../components/landing/BrandMark';
+import { AllocationRibbon } from '../components/landing/AllocationRibbon';
 
 interface LandingPageProps {
   state: AllocatState;
@@ -14,7 +15,7 @@ const NAV_LINKS = [
   { id: 'questions', label: 'Questions' },
 ] as const;
 
-type SectionId = 'top' | (typeof NAV_LINKS)[number]['id'];
+type SectionId = 'top' | 'pillars' | (typeof NAV_LINKS)[number]['id'];
 
 const HERO_GRID_ITEMS = [
   {
@@ -102,6 +103,63 @@ const FAQS = [
       'Yes. Anytime in Settings, you can save a backup copy, export your history to a spreadsheet, or print a clean PDF summary for yourself or your group.',
   },
 ];
+
+function RegistrationMark({ className }: { className: string }) {
+  return (
+    <svg
+      viewBox="0 0 13 13"
+      fill="none"
+      className={`pointer-events-none hidden md:block absolute h-3 w-3 text-stone-300 anim-editorial-fade ${className}`}
+      aria-hidden="true"
+    >
+      <path d="M6.5 0V13M0 6.5H13" stroke="currentColor" strokeWidth="1" />
+    </svg>
+  );
+}
+
+function EditorialReveal({
+  children,
+  className = '',
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState(false);
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setShown(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setShown(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.1, rootMargin: '0px 0px -40px 0px' }
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      className={`transition-all duration-700 ease-out ${
+        shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
+      } ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
 
 export function LandingPage({ state }: LandingPageProps) {
   const navigate = useNavigate();
@@ -222,10 +280,10 @@ export function LandingPage({ state }: LandingPageProps) {
               <button
                 type="button"
                 onClick={() => navigate('/dashboard')}
-                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-stone-900 px-5 py-2.5 text-[15px] text-white hover:bg-stone-800 transition cursor-pointer"
+                className="group inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-stone-900 px-5 py-2.5 text-[15px] text-white hover:bg-stone-800 transition cursor-pointer"
               >
                 Open workspace
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
               </button>
             ) : (
               <>
@@ -317,76 +375,143 @@ export function LandingPage({ state }: LandingPageProps) {
       </header>
 
       <main className="flex-1">
-        {/* Full-Viewport Centered Editorial Hero with Architectural Ledger Grid */}
-        <section className="relative bg-[#FAF9F6] overflow-hidden min-h-[calc(100svh-72px)] flex items-center">
+        {/* Full-Viewport Centered Editorial Hero with Architectural Ledger Grid & Motion */}
+        <section className="relative bg-[#FAF9F6] overflow-hidden min-h-[calc(100svh-72px)] flex flex-col justify-between">
           {/* Subtle Archival Ledger Paper Grid */}
           <div
             className="pointer-events-none absolute inset-0 bg-editorial-grid"
             aria-hidden="true"
           />
 
-          <div className="relative mx-auto w-full max-w-4xl px-6 sm:px-8 py-20 text-center space-y-6">
-            <h1 className="mx-auto max-w-4xl text-5xl sm:text-6xl lg:text-[4.5rem] font-normal tracking-[-0.025em] text-stone-900 leading-[1.06]">
-              Give your money a <em className="italic text-teal-800">clear</em> place.
-            </h1>
+          {/* Framed Ledger Sheet Container */}
+          <div className="relative mx-auto flex-1 flex items-center w-full max-w-6xl px-5 sm:px-6 lg:px-8">
+            <div className="relative w-full border-x border-stone-200/75 py-16 sm:py-20 lg:py-24 px-5 sm:px-10 text-center">
+              {/* Quiet Architectural Registration Marks */}
+              <RegistrationMark className="top-5 left-5" />
+              <RegistrationMark className="top-5 right-5" />
+              <RegistrationMark className="bottom-5 left-5" />
+              <RegistrationMark className="bottom-5 right-5" />
 
-            <p className="mx-auto max-w-xl text-lg sm:text-xl font-normal text-stone-600 leading-relaxed">
-              Separate your savings, bills, everyday spending, and shared group funds in
-              one calm workspace—so you always know where things stand.
-            </p>
+              <div className="mx-auto max-w-4xl space-y-5 sm:space-y-6">
+                <h1
+                  style={{ animationDelay: '60ms' }}
+                  className="anim-editorial-rise mx-auto max-w-4xl text-5xl sm:text-6xl lg:text-[4.5rem] font-normal tracking-[-0.025em] text-stone-900 leading-[1.06]"
+                >
+                  Give your money a{' '}
+                  <span className="relative inline-block">
+                    <em className="italic text-teal-800">clear</em>
+                    <svg
+                      viewBox="0 0 120 12"
+                      fill="none"
+                      className="pointer-events-none absolute -bottom-1 left-0 w-full h-3 overflow-visible"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M 2 9 Q 58 2 118 7"
+                        stroke="#0F766E"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                        className="anim-ink-draw"
+                      />
+                    </svg>
+                  </span>{' '}
+                  place.
+                </h1>
 
-            <div className="flex flex-wrap items-center justify-center gap-3.5 pt-2">
-              {isAuthenticated ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => navigate('/dashboard')}
-                    className="inline-flex items-center gap-2 rounded-full bg-teal-700 px-7 py-3 text-base text-white hover:bg-teal-800 transition cursor-pointer"
-                  >
-                    Open your workspace
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => scrollTo('how-it-works')}
-                    className="inline-flex items-center rounded-full border border-stone-300 bg-white px-7 py-3 text-base text-stone-800 hover:border-stone-400 hover:bg-stone-50 transition cursor-pointer"
-                  >
-                    How it works
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => navigate('/register')}
-                    className="inline-flex items-center gap-2 rounded-full bg-teal-700 px-7 py-3 text-base text-white hover:bg-teal-800 transition cursor-pointer"
-                  >
-                    Get started free
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => navigate('/login')}
-                    className="inline-flex items-center rounded-full border border-stone-300 bg-white px-7 py-3 text-base text-stone-800 hover:border-stone-400 hover:bg-stone-50 transition cursor-pointer"
-                  >
-                    Try the demo
-                  </button>
-                </>
-              )}
+                <p
+                  style={{ animationDelay: '160ms' }}
+                  className="anim-editorial-rise mx-auto max-w-xl text-lg sm:text-xl font-normal text-stone-600 leading-relaxed"
+                >
+                  Separate your savings, bills, everyday spending, and shared group funds in
+                  one calm workspace—so you always know where things stand.
+                </p>
+
+                <div
+                  style={{ animationDelay: '260ms' }}
+                  className="anim-editorial-rise flex flex-wrap items-center justify-center gap-3.5 pt-1"
+                >
+                  {isAuthenticated ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/dashboard')}
+                        className="group inline-flex items-center gap-2 rounded-full bg-teal-700 px-7 py-3 text-base text-white hover:bg-teal-800 transition cursor-pointer"
+                      >
+                        Open your workspace
+                        <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => scrollTo('how-it-works')}
+                        className="inline-flex items-center rounded-full border border-stone-300 bg-white px-7 py-3 text-base text-stone-800 hover:border-stone-400 hover:bg-stone-50 transition cursor-pointer"
+                      >
+                        How it works
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/register')}
+                        className="group inline-flex items-center gap-2 rounded-full bg-teal-700 px-7 py-3 text-base text-white hover:bg-teal-800 transition cursor-pointer"
+                      >
+                        Get started free
+                        <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/login')}
+                        className="inline-flex items-center rounded-full border border-stone-300 bg-white px-7 py-3 text-base text-stone-800 hover:border-stone-400 hover:bg-stone-50 transition cursor-pointer"
+                      >
+                        Try the demo
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                <p
+                  style={{ animationDelay: '340ms' }}
+                  className="anim-editorial-rise text-sm text-stone-500"
+                >
+                  Free personal accounts · Private on your device · No bank connection needed
+                </p>
+
+                {/* Concept-Driven Animated Hairline Allocation Rule */}
+                <div
+                  style={{ animationDelay: '400ms' }}
+                  className="anim-editorial-rise"
+                >
+                  <AllocationRibbon />
+                </div>
+              </div>
             </div>
+          </div>
 
-            <p className="text-sm text-stone-500 pt-1">
-              Free personal accounts · Private on your device · No bank connection needed
-            </p>
+          {/* Quiet Minimalist Scroll Hairline Cue */}
+          <div className="relative hidden sm:flex justify-center pb-5">
+            <button
+              type="button"
+              onClick={() => scrollTo('pillars')}
+              aria-label="Scroll to overview"
+              className="group flex flex-col items-center gap-1.5 text-stone-400 hover:text-stone-700 transition-colors cursor-pointer"
+            >
+              <span className="h-6 w-px bg-stone-400 anim-scroll-line" />
+            </button>
           </div>
         </section>
 
         {/* Dedicated 3-Pillar Overview Section */}
-        <section className="border-t border-stone-200/90 bg-white py-16 lg:py-20">
-          <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8">
+        <section
+          id="pillars"
+          className="scroll-mt-20 border-t border-stone-200/90 bg-white py-16 lg:py-20"
+        >
+          <EditorialReveal className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-stone-200 border border-stone-200">
               {HERO_GRID_ITEMS.map((item) => (
-                <div key={item.heading} className="p-7 sm:p-9 space-y-2.5">
+                <div
+                  key={item.heading}
+                  className="p-7 sm:p-9 space-y-2.5 transition-colors duration-300 hover:bg-[#FAF9F6]/70"
+                >
                   <h2 className="text-2xl sm:text-[1.75rem] font-normal tracking-[-0.015em] text-stone-900 leading-snug">
                     {item.heading}
                   </h2>
@@ -396,7 +521,7 @@ export function LandingPage({ state }: LandingPageProps) {
                 </div>
               ))}
             </div>
-          </div>
+          </EditorialReveal>
         </section>
 
         {/* How It Works — Architectural 3-Column Hairline Grid */}
@@ -404,7 +529,7 @@ export function LandingPage({ state }: LandingPageProps) {
           id="how-it-works"
           className="scroll-mt-20 border-t border-stone-200/90 bg-[#FAF9F6] py-20 lg:py-24"
         >
-          <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8 space-y-12">
+          <EditorialReveal className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8 space-y-12">
             <div className="max-w-2xl space-y-3.5">
               <h2 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-normal tracking-[-0.02em] text-stone-900 leading-[1.12]">
                 Your bank balance doesn’t tell the whole story.
@@ -418,7 +543,10 @@ export function LandingPage({ state }: LandingPageProps) {
 
             <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-stone-200 border border-stone-200 bg-white">
               {STEPS.map((step) => (
-                <div key={step.number} className="p-7 sm:p-9 space-y-3.5">
+                <div
+                  key={step.number}
+                  className="p-7 sm:p-9 space-y-3.5 transition-colors duration-300 hover:bg-[#FAF9F6]/60"
+                >
                   <div className="text-3xl font-normal text-teal-800/80 tabular-nums">
                     {step.number}
                   </div>
@@ -429,7 +557,7 @@ export function LandingPage({ state }: LandingPageProps) {
                 </div>
               ))}
             </div>
-          </div>
+          </EditorialReveal>
         </section>
 
         {/* Everyday Features — Asymmetric Editorial Grid */}
@@ -437,7 +565,7 @@ export function LandingPage({ state }: LandingPageProps) {
           id="features"
           className="scroll-mt-20 border-t border-stone-200/90 bg-white py-20 lg:py-24"
         >
-          <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8">
+          <EditorialReveal className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
               {/* Left Narrative + Plain Fit Summary */}
               <div className="lg:col-span-5 space-y-8">
@@ -488,7 +616,7 @@ export function LandingPage({ state }: LandingPageProps) {
                 ))}
               </div>
             </div>
-          </div>
+          </EditorialReveal>
         </section>
 
         {/* Questions — Plain-English Accordion */}
@@ -496,7 +624,7 @@ export function LandingPage({ state }: LandingPageProps) {
           id="questions"
           className="scroll-mt-20 border-t border-stone-200/90 bg-[#FAF9F6] py-20 lg:py-24"
         >
-          <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8">
+          <EditorialReveal className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
               <div className="lg:col-span-4 space-y-3">
                 <h2 className="text-3xl sm:text-4xl font-normal tracking-[-0.02em] text-stone-900">
@@ -542,12 +670,12 @@ export function LandingPage({ state }: LandingPageProps) {
                 })}
               </div>
             </div>
-          </div>
+          </EditorialReveal>
         </section>
 
         {/* Calm Editorial Closing CTA */}
         <section className="border-t border-stone-200/90 bg-white py-20 lg:py-24">
-          <div className="mx-auto max-w-2xl px-5 sm:px-6 text-center space-y-5">
+          <EditorialReveal className="mx-auto max-w-2xl px-5 sm:px-6 text-center space-y-5">
             <h2 className="text-4xl sm:text-5xl font-normal tracking-[-0.025em] text-stone-900">
               Spend with a clearer head.
             </h2>
@@ -560,20 +688,20 @@ export function LandingPage({ state }: LandingPageProps) {
                 <button
                   type="button"
                   onClick={() => navigate('/dashboard')}
-                  className="inline-flex items-center gap-2 rounded-full bg-teal-700 px-7 py-3 text-base text-white hover:bg-teal-800 transition cursor-pointer"
+                  className="group inline-flex items-center gap-2 rounded-full bg-teal-700 px-7 py-3 text-base text-white hover:bg-teal-800 transition cursor-pointer"
                 >
                   Open your workspace
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </button>
               ) : (
                 <>
                   <button
                     type="button"
                     onClick={() => navigate('/register')}
-                    className="inline-flex items-center gap-2 rounded-full bg-teal-700 px-7 py-3 text-base text-white hover:bg-teal-800 transition cursor-pointer"
+                    className="group inline-flex items-center gap-2 rounded-full bg-teal-700 px-7 py-3 text-base text-white hover:bg-teal-800 transition cursor-pointer"
                   >
                     Create free account
-                    <ArrowRight className="h-4 w-4" />
+                    <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                   </button>
                   <button
                     type="button"
@@ -585,7 +713,7 @@ export function LandingPage({ state }: LandingPageProps) {
                 </>
               )}
             </div>
-          </div>
+          </EditorialReveal>
         </section>
       </main>
 
