@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, ArrowUp, ArrowUpRight, ChevronDown, Menu, X } from 'lucide-react';
+import { ArrowRight, ArrowUp, ChevronDown, Menu, X } from 'lucide-react';
 import type { AllocatState } from '../db';
 import { BrandMark } from '../components/landing/BrandMark';
 
@@ -92,6 +92,25 @@ const FAQS = [
     question: 'Can I back up or export my records?',
     answer:
       'Yes. Anytime in Settings, you can save a backup copy, export your history to a spreadsheet, or print a clean PDF summary for yourself or your group.',
+  },
+];
+
+const FOOTER_HIGHLIGHTS = [
+  {
+    title: 'Fits any routine',
+    detail: 'Works for salaries, freelance payouts, or weekly allowances.',
+  },
+  {
+    title: 'Private by default',
+    detail: 'Everything stays with you—no bank logins ever asked.',
+  },
+  {
+    title: 'Easy with groups',
+    detail: 'Keep shared trips, rent, and group funds neatly apart.',
+  },
+  {
+    title: 'Calm & flexible',
+    detail: 'Use only the tools you want and save a copy anytime.',
   },
 ];
 
@@ -678,69 +697,59 @@ export function LandingPage({ state }: LandingPageProps) {
 
       </main>
 
-      {/* Complete System Footer — White (alternating cleanly beneath Green FAQ) */}
-      <footer className="bg-white text-stone-900 border-t border-stone-200 pt-16 pb-10 lg:pt-20 lg:pb-12">
+      {/* Modern Editorial Footer — White (alternating cleanly beneath Green FAQ) */}
+      <footer className="relative overflow-hidden bg-white text-stone-900 border-t border-stone-200 pt-14 lg:pt-16">
         <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-12 pb-12 border-b border-stone-200">
-            {/* Column 1: Brand & Quick Start */}
-            <div className="sm:col-span-2 lg:col-span-4 space-y-5">
-              <button
-                type="button"
-                onClick={() => scrollTo('top')}
-                className="flex items-center gap-2.5 text-left cursor-pointer"
-              >
-                <BrandMark size="md" />
-                <span className="text-2xl font-normal tracking-tight text-stone-900">
-                  Allocat
-                </span>
-              </button>
+          {/* Top Modern Editorial Row: Statement + Direct Actions */}
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 pb-10 lg:pb-12 border-b border-stone-200">
+            <h2 className="max-w-2xl text-3xl sm:text-4xl lg:text-[2.75rem] font-normal tracking-[-0.025em] text-stone-900 leading-[1.1]">
+              Ready for a <em className="italic text-teal-800">calmer</em> way to manage
+              your money?
+            </h2>
 
-              <p className="max-w-sm text-base text-stone-600 leading-relaxed">
-                Give your money a clear place. Separate savings, upcoming bills, everyday
-                spending, and shared group pots—kept private right on your device.
-              </p>
-
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                {isAuthenticated ? (
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              {isAuthenticated ? (
+                <button
+                  type="button"
+                  onClick={() => navigate('/dashboard')}
+                  className="group inline-flex items-center gap-2 rounded-full bg-teal-800 px-6 py-3 text-[15px] text-white hover:bg-teal-900 transition cursor-pointer"
+                >
+                  Open your workspace
+                  <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                </button>
+              ) : (
+                <>
                   <button
                     type="button"
-                    onClick={() => navigate('/dashboard')}
-                    className="group inline-flex items-center gap-1.5 rounded-full bg-teal-800 px-5 py-2.5 text-sm text-white hover:bg-teal-900 transition cursor-pointer"
+                    onClick={() => navigate('/register')}
+                    className="group inline-flex items-center gap-2 rounded-full bg-teal-800 px-6 py-3 text-[15px] text-white hover:bg-teal-900 transition cursor-pointer"
                   >
-                    Open your workspace
-                    <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                    Get started free
+                    <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                   </button>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => navigate('/register')}
-                      className="group inline-flex items-center gap-1.5 rounded-full bg-teal-800 px-5 py-2.5 text-sm text-white hover:bg-teal-900 transition cursor-pointer"
-                    >
-                      Get started free
-                      <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => navigate('/login')}
-                      className="inline-flex items-center rounded-full border border-teal-800/25 bg-white px-5 py-2.5 text-sm text-teal-900 hover:border-teal-800/50 hover:bg-teal-50/50 transition cursor-pointer"
-                    >
-                      Try the demo
-                    </button>
-                  </>
-                )}
-              </div>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/login')}
+                    className="inline-flex items-center rounded-full border border-teal-800/25 bg-white px-6 py-3 text-[15px] text-teal-900 hover:border-teal-800/50 hover:bg-teal-50/50 transition cursor-pointer"
+                  >
+                    Try the demo
+                  </button>
+                </>
+              )}
             </div>
+          </div>
 
-            {/* Column 2: Explore Sections */}
-            <div className="lg:col-span-2 space-y-4">
+          {/* Middle Directory + Warm Plain-English Highlights */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-12 py-10 lg:py-12 border-b border-stone-200">
+            {/* Column 1: Explore */}
+            <div className="md:col-span-3 lg:col-span-2 space-y-4">
               <h3 className="text-sm italic text-teal-800">Explore</h3>
-              <ul className="space-y-2.5 text-[15px] text-stone-600">
+              <ul className="space-y-3 text-[15px] text-stone-600">
                 <li>
                   <button
                     type="button"
                     onClick={() => scrollTo('top')}
-                    className="hover:text-teal-800 transition-colors cursor-pointer"
+                    className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-teal-800 cursor-pointer"
                   >
                     Overview
                   </button>
@@ -750,7 +759,7 @@ export function LandingPage({ state }: LandingPageProps) {
                     <button
                       type="button"
                       onClick={() => scrollTo(item.id)}
-                      className="hover:text-teal-800 transition-colors cursor-pointer"
+                      className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-teal-800 cursor-pointer"
                     >
                       {item.label}
                     </button>
@@ -759,17 +768,17 @@ export function LandingPage({ state }: LandingPageProps) {
               </ul>
             </div>
 
-            {/* Column 3: Account & Access */}
-            <div className="lg:col-span-3 space-y-4">
+            {/* Column 2: Account */}
+            <div className="md:col-span-4 lg:col-span-3 space-y-4">
               <h3 className="text-sm italic text-teal-800">Account</h3>
-              <ul className="space-y-2.5 text-[15px] text-stone-600">
+              <ul className="space-y-3 text-[15px] text-stone-600">
                 {isAuthenticated ? (
                   <>
                     <li>
                       <button
                         type="button"
                         onClick={() => navigate('/dashboard')}
-                        className="hover:text-teal-800 transition-colors cursor-pointer"
+                        className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-teal-800 cursor-pointer"
                       >
                         Daily dashboard
                       </button>
@@ -778,16 +787,16 @@ export function LandingPage({ state }: LandingPageProps) {
                       <button
                         type="button"
                         onClick={() => navigate('/analytics')}
-                        className="hover:text-teal-800 transition-colors cursor-pointer"
+                        className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-teal-800 cursor-pointer"
                       >
-                        Spending pace &amp; insights
+                        Spending pace
                       </button>
                     </li>
                     <li>
                       <button
                         type="button"
                         onClick={() => navigate('/wallets')}
-                        className="hover:text-teal-800 transition-colors cursor-pointer"
+                        className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-teal-800 cursor-pointer"
                       >
                         Wallets &amp; shared pots
                       </button>
@@ -796,7 +805,7 @@ export function LandingPage({ state }: LandingPageProps) {
                       <button
                         type="button"
                         onClick={() => navigate('/plan')}
-                        className="hover:text-teal-800 transition-colors cursor-pointer"
+                        className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-teal-800 cursor-pointer"
                       >
                         Savings goals &amp; debts
                       </button>
@@ -805,9 +814,9 @@ export function LandingPage({ state }: LandingPageProps) {
                       <button
                         type="button"
                         onClick={() => navigate('/settings')}
-                        className="hover:text-teal-800 transition-colors cursor-pointer"
+                        className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-teal-800 cursor-pointer"
                       >
-                        Settings &amp; backups
+                        Settings
                       </button>
                     </li>
                   </>
@@ -817,7 +826,7 @@ export function LandingPage({ state }: LandingPageProps) {
                       <button
                         type="button"
                         onClick={() => navigate('/register')}
-                        className="hover:text-teal-800 transition-colors cursor-pointer"
+                        className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-teal-800 cursor-pointer"
                       >
                         Create free account
                       </button>
@@ -826,18 +835,18 @@ export function LandingPage({ state }: LandingPageProps) {
                       <button
                         type="button"
                         onClick={() => navigate('/login')}
-                        className="hover:text-teal-800 transition-colors cursor-pointer"
+                        className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-teal-800 cursor-pointer"
                       >
-                        Sign in to your account
+                        Sign in
                       </button>
                     </li>
                     <li>
                       <button
                         type="button"
                         onClick={() => navigate('/login')}
-                        className="hover:text-teal-800 transition-colors cursor-pointer"
+                        className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-teal-800 cursor-pointer"
                       >
-                        Explore built-in Demo Account
+                        Try the Demo Account
                       </button>
                     </li>
                     <li>
@@ -847,9 +856,9 @@ export function LandingPage({ state }: LandingPageProps) {
                           setOpenFaq(0);
                           scrollTo('questions');
                         }}
-                        className="hover:text-teal-800 transition-colors cursor-pointer"
+                        className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-teal-800 cursor-pointer"
                       >
-                        Privacy &amp; device-only data
+                        Your privacy
                       </button>
                     </li>
                   </>
@@ -857,57 +866,51 @@ export function LandingPage({ state }: LandingPageProps) {
               </ul>
             </div>
 
-            {/* Column 4: System Scope & Project Link */}
-            <div className="lg:col-span-3 space-y-4">
-              <h3 className="text-sm italic text-teal-800">What’s included</h3>
-              <dl className="space-y-2.5 text-sm text-stone-600">
-                <div>
-                  <dt className="text-stone-400">Currencies</dt>
-                  <dd className="text-stone-800">PHP, USD, EUR, GBP, SGD, AUD, JPY</dd>
-                </div>
-                <div>
-                  <dt className="text-stone-400">Payday cycles</dt>
-                  <dd className="text-stone-800">
-                    Daily, weekly, bi-weekly, monthly, or irregular
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-stone-400">Exports &amp; backups</dt>
-                  <dd className="text-stone-800">
-                    Personal backups, spreadsheets, printable PDFs
-                  </dd>
-                </div>
-                <div className="pt-1">
-                  <a
-                    href="https://github.com/ZAndrie/Allocat"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-teal-800 hover:text-teal-900 underline underline-offset-4 decoration-teal-800/35 hover:decoration-teal-800 transition-colors"
+            {/* Column 3: Modern 2x2 Plain-English Highlight Grid */}
+            <div className="md:col-span-5 lg:col-span-7 space-y-4">
+              <h3 className="text-sm italic text-teal-800">Made for everyday life</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {FOOTER_HIGHLIGHTS.map((item) => (
+                  <div
+                    key={item.title}
+                    className="rounded-xl border border-stone-200/90 bg-stone-50/40 p-4 sm:p-5 transition-all duration-300 hover:border-teal-700/25 hover:bg-teal-50/55"
                   >
-                    View project on GitHub
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </a>
-                </div>
-              </dl>
+                    <div className="text-base text-stone-900">{item.title}</div>
+                    <p className="mt-1 text-sm text-stone-600 leading-relaxed">
+                      {item.detail}
+                    </p>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
 
-          {/* Bottom Legal & Back-to-Top Row */}
-          <div className="pt-7 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-stone-500">
+          {/* Bottom Utility & Copyright Row */}
+          <div className="py-7 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-stone-500">
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1">
               <span>© {new Date().getFullYear()} Allocat.</span>
               <span className="hidden sm:inline text-stone-300">·</span>
-              <span>Private on your device · Works offline · No bank login required</span>
+              <span>Give your money a clear place.</span>
             </div>
 
             <button
               type="button"
               onClick={() => scrollTo('top')}
-              className="group inline-flex items-center gap-1.5 text-stone-600 hover:text-teal-800 transition-colors cursor-pointer shrink-0"
+              className="group inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-4 py-1.5 text-sm text-stone-700 hover:border-teal-700/40 hover:bg-teal-50/60 hover:text-teal-900 transition cursor-pointer shrink-0"
             >
               Back to top
               <ArrowUp className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-y-0.5" />
             </button>
+          </div>
+
+          {/* Architectural Oversized Editorial Brand Signature */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none select-none overflow-hidden pt-2 text-center"
+          >
+            <div className="text-[clamp(4.5rem,16vw,11.5rem)] font-normal tracking-[-0.045em] leading-[0.8] text-teal-800/[0.08] translate-y-[10%]">
+              Allocat
+            </div>
           </div>
         </div>
       </footer>
