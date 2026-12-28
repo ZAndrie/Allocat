@@ -328,7 +328,7 @@ export function LandingPage({ state }: LandingPageProps) {
           <div className="relative mx-auto max-w-6xl px-5 sm:px-6 lg:px-8">
             <div className="border-x border-stone-200/90">
               {/* Centered Display Masthead */}
-              <div className="px-6 sm:px-12 pt-12 pb-12 sm:pt-16 sm:pb-14 lg:pt-16 lg:pb-14 text-center space-y-5">
+              <div className="px-6 sm:px-12 pt-20 pb-16 sm:pt-28 sm:pb-20 lg:pt-32 lg:pb-24 text-center space-y-6">
                 <h1 className="mx-auto max-w-4xl text-5xl sm:text-6xl lg:text-[4.5rem] font-normal tracking-[-0.025em] text-stone-900 leading-[1.06]">
                   Give your money a <em className="italic text-teal-800">clear</em> place.
                 </h1>
