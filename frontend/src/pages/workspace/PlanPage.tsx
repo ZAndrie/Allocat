@@ -34,7 +34,13 @@ import {
   type AllocatState,
 } from '../../db';
 import { useToast } from '../../context/ToastContext';
-import { OptionalTag, RequiredMark } from '../../components';
+import {
+  CustomDatePicker,
+  CustomSelect,
+  CustomSwitch,
+  OptionalTag,
+  RequiredMark,
+} from '../../components';
 
 interface PlanPageProps {
   state: AllocatState;
@@ -331,12 +337,10 @@ export function PlanPage({ state }: PlanPageProps) {
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <input
-                          type="checkbox"
-                          aria-label={`Toggle ${rule.rule_name}`}
+                        <CustomSwitch
+                          ariaLabel={`Toggle ${rule.rule_name}`}
                           checked={rule.is_active}
-                          onChange={(e) => toggleSplitRule(rule.id, e.target.checked)}
-                          className="h-4 w-4 accent-teal-600 cursor-pointer"
+                          onChange={(checked) => toggleSplitRule(rule.id, checked)}
                         />
                         <button
                           type="button"
@@ -742,17 +746,15 @@ export function PlanPage({ state }: PlanPageProps) {
                 Destination Bucket (Goal or Debt Payoff)
                 <RequiredMark />
               </label>
-              <select
+              <CustomSelect
+                size="sm"
                 value={destBucketId}
-                onChange={(e) => setDestBucketId(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-semibold"
-              >
-                {targetBuckets.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setDestBucketId}
+                options={targetBuckets.map((b) => ({
+                  value: b.id,
+                  label: b.name,
+                }))}
+              />
             </div>
 
             <button
@@ -813,12 +815,15 @@ export function PlanPage({ state }: PlanPageProps) {
                   Due Date
                   <RequiredMark />
                 </label>
-                <input
-                  type="date"
-                  required
+                <CustomDatePicker
+                  size="sm"
                   value={obDueDate}
-                  onChange={(e) => setObDueDate(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
+                  onChange={setObDueDate}
+                  quickPresets={[
+                    { label: 'In 7 days', daysFromToday: 7 },
+                    { label: 'In 14 days', daysFromToday: 14 },
+                    { label: 'In 30 days', daysFromToday: 30 },
+                  ]}
                 />
               </div>
               <div>
@@ -826,17 +831,16 @@ export function PlanPage({ state }: PlanPageProps) {
                   Recurrence
                   <RequiredMark />
                 </label>
-                <select
+                <CustomSelect
+                  size="sm"
                   value={obRecurrence}
-                  onChange={(e) =>
-                    setObRecurrence(e.target.value as ObligationRecurrence)
-                  }
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold"
-                >
-                  <option value="ONCE">One-time</option>
-                  <option value="WEEKLY">Weekly</option>
-                  <option value="MONTHLY">Monthly</option>
-                </select>
+                  onChange={(v) => setObRecurrence(v as ObligationRecurrence)}
+                  options={[
+                    { value: 'ONCE', label: 'One-time' },
+                    { value: 'WEEKLY', label: 'Weekly' },
+                    { value: 'MONTHLY', label: 'Monthly' },
+                  ]}
+                />
               </div>
             </div>
 
@@ -923,11 +927,16 @@ export function PlanPage({ state }: PlanPageProps) {
                   Target Due Date
                   <OptionalTag />
                 </label>
-                <input
-                  type="date"
+                <CustomDatePicker
+                  size="sm"
                   value={debtDueDate}
-                  onChange={(e) => setDebtDueDate(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5 text-xs font-semibold focus:bg-white"
+                  onChange={setDebtDueDate}
+                  placeholder="Optional due date"
+                  quickPresets={[
+                    { label: 'In 7 days', daysFromToday: 7 },
+                    { label: 'In 14 days', daysFromToday: 14 },
+                    { label: 'In 30 days', daysFromToday: 30 },
+                  ]}
                 />
               </div>
             </div>
@@ -946,15 +955,14 @@ export function PlanPage({ state }: PlanPageProps) {
             </div>
 
             {debtDirection === 'OWED_BY_ME' && (
-              <label className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700 cursor-pointer">
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700">
                 <span>Create linked Debt Payoff jar (for auto-splits)</span>
-                <input
-                  type="checkbox"
+                <CustomSwitch
                   checked={linkPayoffBucket}
-                  onChange={(e) => setLinkPayoffBucket(e.target.checked)}
-                  className="h-4 w-4 accent-rose-600"
+                  onChange={setLinkPayoffBucket}
+                  ariaLabel="Create linked Debt Payoff jar"
                 />
-              </label>
+              </div>
             )}
 
             <button
@@ -1013,36 +1021,32 @@ export function PlanPage({ state }: PlanPageProps) {
                   Wallet
                   <RequiredMark />
                 </label>
-                <select
+                <CustomSelect
+                  size="sm"
                   value={repayAccountId}
-                  onChange={(e) => setRepayAccountId(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold"
-                >
-                  {state.accounts.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setRepayAccountId}
+                  options={state.accounts.map((a) => ({
+                    value: a.id,
+                    label: a.name,
+                  }))}
+                />
               </div>
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 mb-1">
                   Bucket
                   <RequiredMark />
                 </label>
-                <select
+                <CustomSelect
+                  size="sm"
                   value={repayBucketId}
-                  onChange={(e) => setRepayBucketId(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-semibold"
-                >
-                  {state.buckets
+                  onChange={setRepayBucketId}
+                  options={state.buckets
                     .filter((b) => b.bucket_type !== 'SHARED_POT')
-                    .map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
-                      </option>
-                    ))}
-                </select>
+                    .map((b) => ({
+                      value: b.id,
+                      label: b.name,
+                    }))}
+                />
               </div>
             </div>
 

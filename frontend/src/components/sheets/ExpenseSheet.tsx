@@ -11,6 +11,8 @@ import {
   type CategoryDomain,
 } from '../../core';
 import { logExpense, logMultiEntryExpenses } from '../../db';
+import { CustomDatePicker } from '../ui/CustomDatePicker';
+import { CustomSelect } from '../ui/CustomSelect';
 import { OptionalTag, RequiredMark } from '../ui/FieldLabel';
 import { AppIcon } from '../ui/Icon';
 import { useToast } from '../../context/ToastContext';
@@ -196,23 +198,21 @@ export function ExpenseSheet({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Bucket & Account selectors */}
-          <div className={`grid gap-2.5 ${simpleWalletMode ? 'grid-cols-2' : 'grid-cols-3'}`}>
+          <div className={`grid gap-2.5 ${simpleWalletMode ? 'grid-cols-2' : 'grid-cols-1 sm:grid-cols-3'}`}>
             <div>
               <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-700 mb-1">
                 From Bucket
                 <RequiredMark />
               </label>
-              <select
+              <CustomSelect
+                size="sm"
                 value={bucketId}
-                onChange={(e) => setBucketId(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold text-slate-800 focus:border-teal-500 focus:outline-none"
-              >
-                {buckets.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.bucket_type === 'SHARED_POT' ? `[Shared] ${b.name}` : b.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setBucketId}
+                options={buckets.map((b) => ({
+                  value: b.id,
+                  label: b.bucket_type === 'SHARED_POT' ? `[Shared] ${b.name}` : b.name,
+                }))}
+              />
             </div>
 
             {!simpleWalletMode && (
@@ -221,17 +221,15 @@ export function ExpenseSheet({
                   Wallet
                   <RequiredMark />
                 </label>
-                <select
+                <CustomSelect
+                  size="sm"
                   value={accountId}
-                  onChange={(e) => setAccountId(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold text-slate-800 focus:border-teal-500 focus:outline-none"
-                >
-                  {accounts.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setAccountId}
+                  options={accounts.map((a) => ({
+                    value: a.id,
+                    label: a.name,
+                  }))}
+                />
               </div>
             )}
 
@@ -240,13 +238,14 @@ export function ExpenseSheet({
                 Date
                 <RequiredMark />
               </label>
-              <input
-                type="date"
-                required
+              <CustomDatePicker
+                size="sm"
                 value={occurredDate}
-                max={toLocalDateKey()}
-                onChange={(e) => setOccurredDate(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold text-slate-800 focus:border-teal-500 focus:outline-none"
+                onChange={setOccurredDate}
+                quickPresets={[
+                  { label: 'Today', daysFromToday: 0 },
+                  { label: 'Yesterday', daysFromToday: -1 },
+                ]}
               />
             </div>
           </div>
@@ -335,21 +334,18 @@ export function ExpenseSheet({
                     ))}
                   </div>
                 ) : (
-                  <select
+                  <CustomSelect
+                    size="sm"
                     value={row.categoryId}
-                    onChange={(e) => updateRow(row.key, { categoryId: e.target.value })}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
-                  >
-                    {groupedCategories.map((g) => (
-                      <optgroup key={g.domain} label={g.label}>
-                        {g.items.map((cat) => (
-                          <option key={cat.id} value={cat.id}>
-                            {cat.name}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))}
-                  </select>
+                    onChange={(v) => updateRow(row.key, { categoryId: v })}
+                    options={groupedCategories.flatMap((g) =>
+                      g.items.map((cat) => ({
+                        value: cat.id,
+                        label: cat.name,
+                        hint: g.label,
+                      }))
+                    )}
+                  />
                 )}
 
                 <div>

@@ -20,7 +20,13 @@ import {
   type AllocatState,
 } from '../../db';
 import { useToast } from '../../context/ToastContext';
-import { AppIcon, OptionalTag, RequiredMark } from '../../components';
+import {
+  AppIcon,
+  CustomDatePicker,
+  CustomSelect,
+  OptionalTag,
+  RequiredMark,
+} from '../../components';
 
 interface LedgerPageProps {
   state: AllocatState;
@@ -310,23 +316,23 @@ export function LedgerPage({ state }: LedgerPageProps) {
                 </strong>{' '}
                 of <strong className="text-slate-800">{filtered.length}</strong> entries
               </span>
-              <label className="inline-flex items-center gap-1.5">
+              <div className="inline-flex items-center gap-1.5">
                 <span>Rows:</span>
-                <select
-                  value={pageSize}
-                  onChange={(e) => {
-                    setPageSize(Number(e.target.value));
-                    setPage(1);
-                  }}
-                  className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-700"
-                >
-                  {PAGE_SIZE_OPTIONS.map((size) => (
-                    <option key={size} value={size}>
-                      {size}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                <div className="w-20">
+                  <CustomSelect
+                    size="sm"
+                    value={String(pageSize)}
+                    onChange={(v) => {
+                      setPageSize(Number(v));
+                      setPage(1);
+                    }}
+                    options={PAGE_SIZE_OPTIONS.map((size) => ({
+                      value: String(size),
+                      label: String(size),
+                    }))}
+                  />
+                </div>
+              </div>
             </div>
 
             {totalPages > 1 && (
@@ -392,16 +398,17 @@ export function LedgerPage({ state }: LedgerPageProps) {
 
             <div>
               <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                Occurred Date (backdating preserves today’s ceiling)
+                Date
                 <RequiredMark />
               </label>
-              <input
-                type="date"
-                required
+              <CustomDatePicker
+                size="sm"
                 value={editDate}
-                max={toLocalDateKey()}
-                onChange={(e) => setEditDate(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
+                onChange={setEditDate}
+                quickPresets={[
+                  { label: 'Today', daysFromToday: 0 },
+                  { label: 'Yesterday', daysFromToday: -1 },
+                ]}
               />
             </div>
 
@@ -411,17 +418,15 @@ export function LedgerPage({ state }: LedgerPageProps) {
                   Category
                   <RequiredMark />
                 </label>
-                <select
+                <CustomSelect
+                  size="sm"
                   value={editCatId}
-                  onChange={(e) => setEditCatId(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
-                >
-                  {state.categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setEditCatId}
+                  options={state.categories.map((c) => ({
+                    value: c.id,
+                    label: c.name,
+                  }))}
+                />
               </div>
             )}
 

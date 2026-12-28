@@ -434,8 +434,11 @@
 .allocat-workspace[data-theme-mode='dark'] .text-slate-400 {
   color: var(--ws-text-muted) !important;
 }
+.allocat-workspace[data-theme-mode='dark'] {
+  color-scheme: dark;
+}
 .allocat-workspace[data-theme-mode='dark'] input,
-.allocat-workspace[data-theme-mode='dark'] select {
+.allocat-workspace[data-theme-mode='dark'] textarea {
   background-color: var(--ws-canvas) !important;
   color: var(--ws-text) !important;
   border-color: var(--ws-border) !important;
@@ -446,4 +449,37 @@
 }
 .allocat-workspace[data-theme-mode='dark'] .bg-teal-600:hover {
   opacity: 0.9;
+}
+
+/* Remove default browser number spinner arrows & harmonize custom focus/scrollbars */
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.allocat-workspace input:focus,
+.allocat-workspace textarea:focus {
+  border-color: var(--ws-accent) !important;
+  box-shadow: 0 0 0 2px var(--ws-accent-soft);
+  outline: none;
+}
+
+.allocat-workspace ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.allocat-workspace ::-webkit-scrollbar-track {
+  background: transparent;
+}
+.allocat-workspace ::-webkit-scrollbar-thumb {
+  background-color: var(--ws-border);
+  border-radius: 9999px;
+}
+.allocat-workspace ::-webkit-scrollbar-thumb:hover {
+  background-color: var(--ws-text-muted);
 }

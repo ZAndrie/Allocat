@@ -33,6 +33,14 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v1.3.2-custom-controls-simple-budget` — Custom Theme-Aware UI Controls & Simplified Budget Setup (2026-12-29)
+- **Summary**: Replaced every default browser/JavaScript UI control across Allocat with custom theme-aware editorial components and streamlined Onboarding Step 3 so setting up a budget feels effortless for everyday users.
+- **Highlights**:
+  - **Custom Theme-Aware Primitives**: Built `CustomSelect` (keyboard-accessible dropdown), `CustomDatePicker` (editorial calendar with readable dates & quick shortcuts), `CustomCheckbox`/`CustomSwitch`, and `ConfirmDialog` in `frontend/src/components/ui/`
+  - **Zero Native Browser Controls Remaining**: Replaced all 26 native `<select>` dropdowns, 6 native `<input type="date">` pickers, 7 native `<input type="checkbox">` toggles, and 3 `window.confirm()` browser popups across `OnboardingPage`, `ExpenseSheet`, `IncomeSheet`, `SharedPotDetailSheet`, `LedgerPage`, `WalletsPage`, `PlanPage`, and `SettingsPage`
+  - **Effortless Budget Setup**: Simplified Onboarding Step 3 to 3 plain-English steps (Currency & next payday, pay frequency, starting money) with optional power-user controls (savings goal, leftover rule, single-balance toggle, display name) cleanly tucked under **More options**
+  - **Input & Dark-Mode Polish**: Removed default number spinner arrows and added theme-matched focus rings, custom scrollbars, and `color-scheme: dark` adaptation in `frontend/src/styles/index.css`
+
 ## `v1.3.1-expanded-color-themes` — 14 Per-Account Editorial Color Themes (2026-12-29)
 - **Summary**: Expanded the per-account color theme library from 4 themes to **14 curated editorial color schemes** (10 light + 4 dark) with live preview, Light/Dark filtering, and full-stack Laravel 13 validation.
 - **Highlights**:

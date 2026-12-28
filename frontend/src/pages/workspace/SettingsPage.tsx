@@ -55,6 +55,10 @@ import {
 import { useToast } from '../../context/ToastContext';
 import {
   AppIcon,
+  ConfirmDialog,
+  CustomDatePicker,
+  CustomSelect,
+  CustomSwitch,
   OptionalTag,
   PICKABLE_ICONS,
   RequiredMark,
@@ -134,6 +138,10 @@ export function SettingsPage({ state }: SettingsPageProps) {
 
   const [deletePassword, setDeletePassword] = useState('');
   const [deleteBusy, setDeleteBusy] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<
+    null | 'DELETE_ACCOUNT' | 'LOAD_DEMO' | 'RESET_DATA'
+  >(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
 
   if (!profile || !state.personalBucket) return null;
 
@@ -186,27 +194,41 @@ export function SettingsPage({ state }: SettingsPageProps) {
     }
   };
 
-  const handleDeleteAccount = async (e: React.FormEvent) => {
+  const handleDeleteAccount = (e: React.FormEvent) => {
     e.preventDefault();
-    if (
-      !window.confirm(
-        'Permanently delete your Allocat account and all synced budgets, wallets, and transactions? This cannot be undone.'
-      )
-    ) {
-      return;
-    }
-    setDeleteBusy(true);
+    setConfirmAction('DELETE_ACCOUNT');
+  };
+
+  const executeConfirmAction = async () => {
+    if (!confirmAction) return;
+    setConfirmBusy(true);
     try {
-      await deleteCurrentAccount({ password: deletePassword });
-      showToast({ message: 'Your account has been permanently deleted.', tone: 'info' });
-      navigate('/', { replace: true });
-    } catch (err) {
-      showToast({
-        message: err instanceof Error ? err.message : 'Could not delete account.',
-        tone: 'error',
-      });
+      if (confirmAction === 'DELETE_ACCOUNT') {
+        setDeleteBusy(true);
+        try {
+          await deleteCurrentAccount({ password: deletePassword });
+          showToast({ message: 'Your account has been permanently deleted.', tone: 'info' });
+          navigate('/', { replace: true });
+        } catch (err) {
+          showToast({
+            message: err instanceof Error ? err.message : 'Could not delete account.',
+            tone: 'error',
+          });
+        } finally {
+          setDeleteBusy(false);
+        }
+      } else if (confirmAction === 'LOAD_DEMO') {
+        await resetAllLocalData();
+        await seedFullDemoData(state.authAccount?.id);
+        showToast({ message: 'Sample dataset loaded!', tone: 'success' });
+        navigate('/dashboard');
+      } else if (confirmAction === 'RESET_DATA') {
+        await resetAllLocalData();
+        navigate('/dashboard');
+      }
     } finally {
-      setDeleteBusy(false);
+      setConfirmBusy(false);
+      setConfirmAction(null);
     }
   };
 
@@ -331,15 +353,8 @@ export function SettingsPage({ state }: SettingsPageProps) {
     }
   };
 
-  const handleReset = async () => {
-    if (
-      window.confirm(
-        'Clear your budget data for this account and return to setup? Your login and other accounts stay untouched.'
-      )
-    ) {
-      await resetAllLocalData();
-      navigate('/dashboard');
-    }
+  const handleReset = () => {
+    setConfirmAction('RESET_DATA');
   };
 
   return (
@@ -425,17 +440,15 @@ export function SettingsPage({ state }: SettingsPageProps) {
                   Currency
                   <RequiredMark />
                 </label>
-                <select
+                <CustomSelect
+                  size="sm"
                   value={currencyCode}
-                  onChange={(e) => setCurrencyCode(e.target.value as CurrencyCode)}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
-                >
-                  {CURRENCY_OPTIONS.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.code} ({c.symbol})
-                    </option>
-                  ))}
-                </select>
+                  onChange={(v) => setCurrencyCode(v as CurrencyCode)}
+                  options={CURRENCY_OPTIONS.map((c) => ({
+                    value: c.code,
+                    label: `${c.code} (${c.symbol})`,
+                  }))}
+                />
               </div>
             </div>
 
@@ -445,29 +458,33 @@ export function SettingsPage({ state }: SettingsPageProps) {
                   Income / Budget Cycle
                   <RequiredMark />
                 </label>
-                <select
+                <CustomSelect
+                  size="sm"
                   value={cycle}
-                  onChange={(e) => setCycle(e.target.value as AllowanceCycle)}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
-                >
-                  <option value="DAILY">Daily</option>
-                  <option value="WEEKLY">Weekly</option>
-                  <option value="BIWEEKLY">Bi-Weekly</option>
-                  <option value="MONTHLY">Monthly</option>
-                  <option value="IRREGULAR">Irregular</option>
-                </select>
+                  onChange={(v) => setCycle(v as AllowanceCycle)}
+                  options={[
+                    { value: 'DAILY', label: 'Daily' },
+                    { value: 'WEEKLY', label: 'Weekly' },
+                    { value: 'BIWEEKLY', label: 'Every 2 weeks' },
+                    { value: 'MONTHLY', label: 'Monthly' },
+                    { value: 'IRREGULAR', label: 'Irregular' },
+                  ]}
+                />
               </div>
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 mb-1">
                   Next Income Date
                   <RequiredMark />
                 </label>
-                <input
-                  type="date"
-                  required
+                <CustomDatePicker
+                  size="sm"
                   value={nextDate}
-                  onChange={(e) => setNextDate(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
+                  onChange={setNextDate}
+                  quickPresets={[
+                    { label: 'In 7 days', daysFromToday: 7 },
+                    { label: 'In 14 days', daysFromToday: 14 },
+                    { label: 'In 30 days', daysFromToday: 30 },
+                  ]}
                 />
               </div>
             </div>
@@ -502,31 +519,33 @@ export function SettingsPage({ state }: SettingsPageProps) {
 
             <div>
               <label className="block text-[11px] font-bold text-slate-500 mb-1">
-                Surplus Rollover Mode
+                Leftover Daily Budget Rule
               </label>
-              <select
+              <CustomSelect
+                size="sm"
                 value={rolloverMode}
-                onChange={(e) => setRolloverMode(e.target.value as RolloverMode)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold"
-              >
-                <option value="SPREAD_REMAINING">
-                  Spread Remaining (re-average across remaining days)
-                </option>
-                <option value="CARRY_TOMORROW">
-                  Carry to Tomorrow (add unspent today to tomorrow’s cap)
-                </option>
-              </select>
+                onChange={(v) => setRolloverMode(v as RolloverMode)}
+                options={[
+                  {
+                    value: 'SPREAD_REMAINING',
+                    label: 'Spread evenly over remaining days',
+                  },
+                  {
+                    value: 'CARRY_TOMORROW',
+                    label: "Add to tomorrow's budget",
+                  },
+                ]}
+              />
             </div>
 
-            <label className="flex items-center justify-between text-xs font-semibold text-slate-700 pt-1 cursor-pointer">
+            <div className="flex items-center justify-between gap-3 text-xs font-semibold text-slate-700 pt-1">
               <span>Simple Single-Wallet UI (hide wallet selector)</span>
-              <input
-                type="checkbox"
+              <CustomSwitch
                 checked={simpleWallet}
-                onChange={(e) => setSimpleWallet(e.target.checked)}
-                className="h-4 w-4 accent-teal-600"
+                onChange={setSimpleWallet}
+                ariaLabel="Simple Single-Wallet UI"
               />
-            </label>
+            </div>
 
             <button
               type="submit"
@@ -603,21 +622,20 @@ export function SettingsPage({ state }: SettingsPageProps) {
             </p>
             <div className="space-y-2">
               {MODULE_TOGGLES.map((item) => (
-                <label
+                <div
                   key={item.key}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5 cursor-pointer hover:bg-slate-50"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5"
                 >
                   <div>
                     <div className="text-xs font-bold text-slate-800">{item.label}</div>
                     <div className="text-[11px] text-slate-500">{item.desc}</div>
                   </div>
-                  <input
-                    type="checkbox"
+                  <CustomSwitch
                     checked={state.modules[item.key]}
                     onChange={() => handleToggleModule(item.key)}
-                    className="h-4 w-4 accent-teal-600 shrink-0"
+                    ariaLabel={item.label}
                   />
-                </label>
+                </div>
               ))}
             </div>
           </section>
@@ -705,18 +723,7 @@ export function SettingsPage({ state }: SettingsPageProps) {
 
             <button
               type="button"
-              onClick={async () => {
-                if (
-                  window.confirm(
-                    'Replace this account’s data with the 2-week sample finance dataset?'
-                  )
-                ) {
-                  await resetAllLocalData();
-                  await seedFullDemoData(state.authAccount?.id);
-                  showToast({ message: 'Sample dataset loaded!', tone: 'success' });
-                  navigate('/dashboard');
-                }
-              }}
+              onClick={() => setConfirmAction('LOAD_DEMO')}
               className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 py-2.5 text-xs font-bold text-indigo-800 hover:bg-indigo-100 cursor-pointer"
             >
               <Sparkles className="h-3.5 w-3.5" />
@@ -984,28 +991,24 @@ export function SettingsPage({ state }: SettingsPageProps) {
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <select
+                <CustomSelect
+                  size="sm"
                   value={chipCatId}
-                  onChange={(e) => setChipCatId(e.target.value)}
-                  className="rounded-xl border border-slate-200 px-2.5 py-2 text-xs"
-                >
-                  {state.categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-                <select
+                  onChange={setChipCatId}
+                  options={state.categories.map((c) => ({
+                    value: c.id,
+                    label: c.name,
+                  }))}
+                />
+                <CustomSelect
+                  size="sm"
                   value={chipIcon}
-                  onChange={(e) => setChipIcon(e.target.value)}
-                  className="rounded-xl border border-slate-200 px-2.5 py-2 text-xs"
-                >
-                  {PICKABLE_ICONS.map((ic) => (
-                    <option key={ic} value={ic}>
-                      Icon: {ic}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setChipIcon}
+                  options={PICKABLE_ICONS.map((ic) => ({
+                    value: ic,
+                    label: `Icon: ${ic}`,
+                  }))}
+                />
               </div>
               <button
                 type="submit"
@@ -1073,26 +1076,28 @@ export function SettingsPage({ state }: SettingsPageProps) {
                 className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
               />
               <div className="grid grid-cols-2 gap-2">
-                <select
+                <CustomSelect
+                  size="sm"
                   value={catDomain}
-                  onChange={(e) => setCatDomain(e.target.value as CategoryDomain)}
-                  className="rounded-xl border border-slate-200 px-2.5 py-2 text-xs"
-                >
-                  <option value="CAMPUS_ESSENTIALS">Core Essentials</option>
-                  <option value="ACADEMIC_COSTS">Work, Study & Projects</option>
-                  <option value="PERSONAL_DISCRETIONARY">Lifestyle & Discretionary</option>
-                </select>
-                <select
+                  onChange={(v) => setCatDomain(v as CategoryDomain)}
+                  options={[
+                    { value: 'CAMPUS_ESSENTIALS', label: 'Core Essentials' },
+                    { value: 'ACADEMIC_COSTS', label: 'Work, Study & Projects' },
+                    { value: 'PERSONAL_DISCRETIONARY', label: 'Lifestyle & Discretionary' },
+                  ]}
+                />
+                <CustomSelect
+                  size="sm"
                   value={catNature}
-                  onChange={(e) => setCatNature(e.target.value as FinancialNature)}
-                  className="rounded-xl border border-slate-200 px-2.5 py-2 text-xs"
-                >
-                  <option value="ESSENTIAL">Essential</option>
-                  <option value="DISCRETIONARY">Discretionary</option>
-                  <option value="ACADEMIC">Work / Study</option>
-                  <option value="OBLIGATION">Fixed Bill</option>
-                  <option value="CONTINGENCY">Buffer / Misc</option>
-                </select>
+                  onChange={(v) => setCatNature(v as FinancialNature)}
+                  options={[
+                    { value: 'ESSENTIAL', label: 'Essential' },
+                    { value: 'DISCRETIONARY', label: 'Discretionary' },
+                    { value: 'ACADEMIC', label: 'Work / Study' },
+                    { value: 'OBLIGATION', label: 'Fixed Bill' },
+                    { value: 'CONTINGENCY', label: 'Buffer / Misc' },
+                  ]}
+                />
               </div>
               <button
                 type="submit"
@@ -1104,6 +1109,35 @@ export function SettingsPage({ state }: SettingsPageProps) {
           </section>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={confirmAction !== null}
+        busy={confirmBusy}
+        tone={confirmAction === 'LOAD_DEMO' ? 'default' : 'danger'}
+        title={
+          confirmAction === 'DELETE_ACCOUNT'
+            ? 'Delete your account permanently?'
+            : confirmAction === 'LOAD_DEMO'
+            ? 'Load 2-week sample data?'
+            : 'Reset your budget data?'
+        }
+        description={
+          confirmAction === 'DELETE_ACCOUNT'
+            ? 'This permanently removes your Allocat account along with all synced budgets, wallets, and transactions. This cannot be undone.'
+            : confirmAction === 'LOAD_DEMO'
+            ? 'This replaces your current budget entries with sample data so you can explore every screen right away.'
+            : 'This clears your budget data for this account and returns you to setup. Your login and other accounts stay untouched.'
+        }
+        confirmLabel={
+          confirmAction === 'DELETE_ACCOUNT'
+            ? 'Delete account'
+            : confirmAction === 'LOAD_DEMO'
+            ? 'Load sample data'
+            : 'Reset budget data'
+        }
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={executeConfirmAction}
+      />
     </div>
   );
 }

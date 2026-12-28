@@ -13,6 +13,9 @@ import {
   type UserProfile,
 } from '../../core';
 import { logIncomeWithSplit } from '../../db';
+import { CustomDatePicker } from '../ui/CustomDatePicker';
+import { CustomSelect } from '../ui/CustomSelect';
+import { CustomSwitch } from '../ui/CustomToggle';
 import { OptionalTag, RequiredMark } from '../ui/FieldLabel';
 import { useToast } from '../../context/ToastContext';
 
@@ -212,17 +215,15 @@ export function IncomeSheet({
                 Received Into Wallet
                 <RequiredMark />
               </label>
-              <select
+              <CustomSelect
+                size="sm"
                 value={accountId}
-                onChange={(e) => setAccountId(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-800"
-              >
-                {accounts.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name} ({formatPHP(a.current_balance_cents)})
-                  </option>
-                ))}
-              </select>
+                onChange={setAccountId}
+                options={accounts.map((a) => ({
+                  value: a.id,
+                  label: `${a.name} (${formatPHP(a.current_balance_cents)})`,
+                }))}
+              />
             </div>
           )}
 
@@ -240,17 +241,15 @@ export function IncomeSheet({
                 </p>
               ) : (
                 <>
-                  <select
+                  <CustomSelect
+                    size="sm"
                     value={sharedBucketId}
-                    onChange={(e) => setSharedBucketId(e.target.value)}
-                    className="w-full rounded-xl border border-violet-200 bg-white px-3 py-2 text-xs font-semibold text-violet-950"
-                  >
-                    {sharedPots.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name} (Current: {formatPHP(b.current_balance_cents)})
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setSharedBucketId}
+                    options={sharedPots.map((b) => ({
+                      value: b.id,
+                      label: `${b.name} (Current: ${formatPHP(b.current_balance_cents)})`,
+                    }))}
+                  />
                   <p className="text-[11px] text-violet-700">
                     100% routed directly into this isolated pot. Personal auto-split rules are
                     skipped and your Safe-to-Spend stays untouched.
@@ -265,15 +264,14 @@ export function IncomeSheet({
                   <Split className="h-4 w-4 text-teal-600" />
                   Pay-Yourself-First Auto-Split
                 </span>
-                <label className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 cursor-pointer">
-                  <input
-                    type="checkbox"
+                <div className="inline-flex items-center gap-2 text-xs font-medium text-slate-600">
+                  <span>Auto-split</span>
+                  <CustomSwitch
                     checked={applySplits}
-                    onChange={(e) => setApplySplits(e.target.checked)}
-                    className="h-4 w-4 rounded accent-teal-600"
+                    onChange={setApplySplits}
+                    ariaLabel="Apply auto-split rules"
                   />
-                  Apply rules
-                </label>
+                </div>
               </div>
 
               {amountCents > 0 && splitPreview.allocations.length > 0 ? (
@@ -319,25 +317,27 @@ export function IncomeSheet({
           {/* Next allowance cycle refresh */}
           {inflowType === 'ALLOWANCE' && (
             <div className="rounded-2xl border border-slate-200 bg-white p-3 space-y-2">
-              <label className="flex items-center justify-between text-xs font-semibold text-slate-700 cursor-pointer">
+              <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
                 <span className="inline-flex items-center gap-1.5">
                   <ShieldCheck className="h-4 w-4 text-teal-600" />
-                  Set next expected allowance date
+                  Set next payday date
                 </span>
-                <input
-                  type="checkbox"
+                <CustomSwitch
                   checked={advanceCycle}
-                  onChange={(e) => setAdvanceCycle(e.target.checked)}
-                  className="h-4 w-4 rounded accent-teal-600"
+                  onChange={setAdvanceCycle}
+                  ariaLabel="Set next payday date"
                 />
-              </label>
+              </div>
               {advanceCycle && (
-                <input
-                  type="date"
+                <CustomDatePicker
+                  size="sm"
                   value={nextDate}
-                  min={toLocalDateKey()}
-                  onChange={(e) => setNextDate(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800"
+                  onChange={setNextDate}
+                  quickPresets={[
+                    { label: 'In 7 days', daysFromToday: 7 },
+                    { label: 'In 14 days', daysFromToday: 14 },
+                    { label: 'In 30 days', daysFromToday: 30 },
+                  ]}
                 />
               )}
             </div>

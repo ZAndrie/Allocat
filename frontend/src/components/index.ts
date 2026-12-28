@@ -15,5 +15,9 @@ export { InstallAppModal } from './sheets/InstallAppModal';
 export { SharedPotDetailSheet } from './sheets/SharedPotDetailSheet';
 
 // Generic UI primitives
+export { ConfirmDialog } from './ui/ConfirmDialog';
+export { CustomDatePicker } from './ui/CustomDatePicker';
+export { CustomSelect, type SelectOption } from './ui/CustomSelect';
+export { CustomCheckbox, CustomSwitch } from './ui/CustomToggle';
 export { OptionalTag, RequiredMark } from './ui/FieldLabel';
 export { AppIcon, PICKABLE_ICONS } from './ui/Icon';
