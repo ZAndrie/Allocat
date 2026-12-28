@@ -1,11 +1,22 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BarChart3,
+  Check,
+  Flame,
+  HandCoins,
+  PiggyBank,
+  Radar,
+  Split,
+  Users,
+  Zap,
+} from 'lucide-react';
 import {
   COLOR_THEMES,
   CURRENCY_OPTIONS,
   DEFAULT_TRACKER_MODULES,
-  TRACKER_PRESETS,
   formatMoney,
   getCurrencySymbol,
   getTrackerPreset,
@@ -30,51 +41,28 @@ const CYCLES: Array<{ value: AllowanceCycle; label: string }> = [
   { value: 'IRREGULAR', label: 'Irregular' },
 ];
 
+const QUICK_SETUPS: Array<{ id: TrackerPresetId; label: string }> = [
+  { id: 'GENERAL', label: 'Everyday' },
+  { id: 'PROFESSIONAL', label: 'Salaried' },
+  { id: 'FREELANCER', label: 'Freelancer' },
+  { id: 'STUDENT', label: 'Student' },
+  { id: 'MINIMAL', label: 'Minimal' },
+];
+
 const FEATURE_CATALOG: Array<{
   key: keyof TrackerModulesConfig;
   title: string;
-  description: string;
+  hint: string;
+  icon: typeof Zap;
 }> = [
-  {
-    key: 'showQuickLog',
-    title: 'One-tap quick shortcuts',
-    description: 'Save usual meals, coffee, or commute as instant buttons on your Dashboard.',
-  },
-  {
-    key: 'showStreaks',
-    title: 'Daily spending streaks',
-    description: 'Quietly track consecutive under-budget and no-spend days.',
-  },
-  {
-    key: 'showPocketSweep',
-    title: 'End-of-day pocket sweep',
-    description: 'Move leftover daily cash into your savings jar at the end of the day.',
-  },
-  {
-    key: 'showSharedPots',
-    title: 'Shared group pots',
-    description: 'Keep trips, household bills, and group funds isolated with receipt proof.',
-  },
-  {
-    key: 'showDebtLedger',
-    title: 'Debt & borrowing tracker',
-    description: 'Track money you borrowed and money friends owe you, including partial repayments.',
-  },
-  {
-    key: 'showSpendingRadar',
-    title: 'Weekly spending radar',
-    description: 'Spot small everyday spending spikes before they quietly add up.',
-  },
-  {
-    key: 'showAnalytics',
-    title: 'Analytics & health charts',
-    description: 'Visual burn-rate graphs, net savings rate, and spending breakdowns.',
-  },
-  {
-    key: 'showPlan',
-    title: 'Auto-split rules & fixed bills',
-    description: 'Automatically reserve rent, utilities, and savings whenever income arrives.',
-  },
+  { key: 'showQuickLog', title: 'Quick shortcuts', hint: '1-tap usual expenses', icon: Zap },
+  { key: 'showStreaks', title: 'Daily streaks', hint: 'Under-budget day counter', icon: Flame },
+  { key: 'showPocketSweep', title: 'Pocket sweep', hint: 'Save daily leftover cash', icon: PiggyBank },
+  { key: 'showSharedPots', title: 'Shared pots', hint: 'Group funds & receipts', icon: Users },
+  { key: 'showDebtLedger', title: 'Debt tracker', hint: 'Money borrowed or lent', icon: HandCoins },
+  { key: 'showSpendingRadar', title: 'Spending radar', hint: 'Weekly spike heads-up', icon: Radar },
+  { key: 'showAnalytics', title: 'Analytics', hint: 'Charts & savings pace', icon: BarChart3 },
+  { key: 'showPlan', title: 'Bills & splits', hint: 'Fixed bills & auto-save', icon: Split },
 ];
 
 const PRESET_MODULES: Record<TrackerPresetId, TrackerModulesConfig> = {
@@ -213,40 +201,39 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
           backgroundColor: 'var(--ws-primary)',
           color: 'var(--ws-primary-fg)',
         }}
-        className="lg:col-span-4 relative overflow-hidden px-8 sm:px-10 xl:px-12 py-8 lg:py-10 flex flex-col justify-between gap-8 transition-colors duration-300"
+        className="lg:col-span-4 relative overflow-hidden px-8 xl:px-11 py-7 lg:py-8 flex flex-col justify-between gap-6 transition-colors duration-300"
       >
         <div
           aria-hidden="true"
           className="pointer-events-none select-none absolute -bottom-6 -left-3 overflow-hidden"
         >
-          <span className="text-[clamp(5.5rem,13vw,10rem)] font-normal tracking-[-0.04em] leading-none text-white/[0.045] whitespace-nowrap">
+          <span className="text-[clamp(5.5rem,12vw,9.5rem)] font-normal tracking-[-0.04em] leading-none text-white/[0.045] whitespace-nowrap">
             Allocat
           </span>
         </div>
 
-        <div className="relative z-10 space-y-8">
+        <div className="relative z-10 space-y-6">
           <Link to="/" className="inline-flex items-center gap-3 w-fit">
             <AllocatLogo size="md" variant="inverted" />
             <span className="text-xl font-normal tracking-tight text-white">Allocat</span>
           </Link>
 
-          <div className="space-y-4">
+          <div className="space-y-3">
             <div
               aria-hidden="true"
               style={{ backgroundColor: 'var(--ws-accent)' }}
-              className="h-px w-14 opacity-90"
+              className="h-px w-12 opacity-90"
             />
-            <h1 className="text-3xl xl:text-[2.45rem] font-normal tracking-[-0.025em] leading-[1.12] text-white">
-              Shape your workspace around <em className="italic" style={{ color: 'var(--ws-accent)' }}>your</em> routine.
+            <h1 className="text-3xl xl:text-[2.25rem] font-normal tracking-[-0.025em] leading-[1.12] text-white">
+              Make Allocat fit <em className="italic" style={{ color: 'var(--ws-accent)' }}>your</em> routine.
             </h1>
-            <p className="text-sm text-white/70 leading-relaxed max-w-sm">
-              Choose only the features you want and pick a color theme for your account.
-              Every account keeps its own preferences and you can change them anytime in Settings.
+            <p className="text-sm text-white/70 leading-relaxed max-w-xs">
+              Pick what you need and choose a theme. Saved per account.
             </p>
           </div>
 
           {/* Quiet Step Cadence */}
-          <ol className="space-y-2.5 pt-2 border-t border-white/12">
+          <ol className="space-y-1.5 pt-3 border-t border-white/12">
             {STEP_LABELS.map((item) => {
               const isCurrent = step === item.num;
               const isDone = step > item.num;
@@ -255,7 +242,7 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                   <button
                     type="button"
                     onClick={() => setStep(item.num)}
-                    className={`w-full flex items-center justify-between py-1.5 text-left text-sm transition cursor-pointer ${
+                    className={`w-full flex items-center justify-between py-1 text-left text-sm transition cursor-pointer ${
                       isCurrent ? 'text-white' : isDone ? 'text-white/80' : 'text-white/45'
                     }`}
                   >
@@ -277,20 +264,20 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
             })}
           </ol>
 
-          {/* Live Account Preference Summary */}
-          <dl className="space-y-2 border-t border-white/12 pt-4 text-xs">
+          {/* Compact Live Summary */}
+          <dl className="space-y-1.5 border-t border-white/12 pt-3 text-xs">
             <div className="flex items-center justify-between gap-2">
-              <dt className="text-white/55">Active features</dt>
+              <dt className="text-white/55">Features</dt>
               <dd className="text-white tabular-nums">
                 {activeFeatureCount} of {FEATURE_CATALOG.length}
               </dd>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <dt className="text-white/55">Color theme</dt>
+              <dt className="text-white/55">Theme</dt>
               <dd className="text-white">{activeThemeObj.name}</dd>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <dt className="text-white/55">Currency &amp; cycle</dt>
+              <dt className="text-white/55">Budget</dt>
               <dd className="text-white">
                 {currencyCode} · {CYCLES.find((c) => c.value === cycle)?.label}
               </dd>
@@ -298,14 +285,14 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
           </dl>
         </div>
 
-        <div className="relative z-10 pt-4 border-t border-white/12 flex items-center justify-between gap-3 text-xs">
+        <div className="relative z-10 pt-3 border-t border-white/12 flex items-center justify-between gap-3 text-xs">
           <button
             type="button"
             disabled={busy}
             onClick={handleLoadDemo}
             className="text-white/75 underline underline-offset-4 hover:text-white transition cursor-pointer disabled:opacity-50"
           >
-            {busy ? 'Loading sample...' : 'Load sample data instead'}
+            {busy ? 'Loading...' : 'Load sample data'}
           </button>
           <span className="text-white/45">© {new Date().getFullYear()} Allocat</span>
         </div>
@@ -319,7 +306,10 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
         }}
         className="lg:col-span-8 flex flex-col min-h-dvh transition-colors duration-300"
       >
-        <div className="flex items-center justify-between px-6 sm:px-10 lg:px-12 pt-6 pb-4 border-b" style={{ borderColor: 'var(--ws-border)' }}>
+        <div
+          className="flex items-center justify-between px-6 sm:px-10 lg:px-12 py-4 border-b"
+          style={{ borderColor: 'var(--ws-border)' }}
+        >
           <Link
             to="/"
             style={{ color: 'var(--ws-text-muted)' }}
@@ -333,82 +323,111 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
           </span>
         </div>
 
-        <div className="flex-1 flex flex-col justify-between px-6 sm:px-10 lg:px-12 py-7 max-w-3xl w-full mx-auto">
-          {/* STEP 1: ALL SYSTEM FEATURES + STARTER PRESETS */}
+        <div className="flex-1 flex flex-col justify-between px-6 sm:px-10 lg:px-12 py-6 max-w-3xl w-full mx-auto">
+          {/* STEP 1: COMPACT, 3-SECOND SCANNABLE FEATURE PICKER */}
           {step === 1 && (
-            <div className="space-y-6">
+            <div className="space-y-5">
               <div>
                 <h2 className="text-3xl font-normal tracking-[-0.02em] leading-tight">
-                  Choose the features you want
+                  What would you like to use?
                 </h2>
-                <p className="mt-1.5 text-sm" style={{ color: 'var(--ws-text-muted)' }}>
-                  Turn on only what fits your daily routine. Unchecked features stay hidden from your navigation and dashboard.
+                <p className="mt-1 text-sm" style={{ color: 'var(--ws-text-muted)' }}>
+                  Tap a starter preset or toggle individual features on and off.
                 </p>
               </div>
 
-              {/* Quick Starter Presets */}
-              <div className="space-y-2">
-                <div className="text-xs uppercase tracking-wider" style={{ color: 'var(--ws-text-muted)' }}>
-                  Quick starter setups
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {TRACKER_PRESETS.map((p) => {
-                    const active = preset === p.id;
-                    return (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => handlePresetSelect(p.id)}
-                        style={
-                          active
-                            ? {
-                                backgroundColor: 'var(--ws-primary)',
-                                color: 'var(--ws-primary-fg)',
-                                borderColor: 'var(--ws-primary)',
-                              }
-                            : {
-                                backgroundColor: 'transparent',
-                                color: 'var(--ws-text)',
-                                borderColor: 'var(--ws-border)',
-                              }
-                        }
-                        className="rounded-full border px-3.5 py-1.5 text-xs transition cursor-pointer"
-                      >
-                        {p.title}
-                      </button>
-                    );
-                  })}
-                </div>
+              {/* 1-Click Starter Presets */}
+              <div className="flex flex-wrap items-center gap-2">
+                {QUICK_SETUPS.map((p) => {
+                  const active = preset === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => handlePresetSelect(p.id)}
+                      style={
+                        active
+                          ? {
+                              backgroundColor: 'var(--ws-primary)',
+                              color: 'var(--ws-primary-fg)',
+                              borderColor: 'var(--ws-primary)',
+                            }
+                          : {
+                              backgroundColor: 'transparent',
+                              color: 'var(--ws-text)',
+                              borderColor: 'var(--ws-border)',
+                            }
+                      }
+                      className="rounded-full border px-3.5 py-1.5 text-xs transition cursor-pointer"
+                    >
+                      {p.label}
+                    </button>
+                  );
+                })}
               </div>
 
-              {/* Full Feature Toggle Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {FEATURE_CATALOG.map((feat) => {
-                  const enabled = modules[feat.key];
+              {/* Scannable 2-Column Feature Tiles */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {FEATURE_CATALOG.map(({ key, title, hint, icon: Icon }) => {
+                  const enabled = modules[key];
                   return (
-                    <label
-                      key={feat.key}
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => toggleModule(key)}
+                      aria-pressed={enabled}
                       style={{
-                        borderColor: enabled ? 'var(--ws-accent)' : 'var(--ws-border)',
-                        backgroundColor: enabled ? 'var(--ws-accent-soft)' : 'transparent',
+                        borderColor: enabled ? 'var(--ws-primary)' : 'var(--ws-border)',
+                        backgroundColor: enabled ? 'var(--ws-surface)' : 'var(--ws-surface-muted)',
                       }}
-                      className="flex items-start justify-between gap-3 rounded-xl border p-4 cursor-pointer transition"
+                      className="flex items-center justify-between gap-3 rounded-xl border px-3.5 py-3 text-left transition cursor-pointer hover:opacity-95"
                     >
-                      <div className="space-y-1">
-                        <div className="text-sm font-semibold" style={{ color: 'var(--ws-text)' }}>
-                          {feat.title}
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span
+                          style={{
+                            backgroundColor: enabled
+                              ? 'var(--ws-accent-soft)'
+                              : 'transparent',
+                            color: enabled ? 'var(--ws-accent)' : 'var(--ws-text-muted)',
+                          }}
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
+                        >
+                          <Icon className="h-4 w-4" />
+                        </span>
+                        <div className="min-w-0">
+                          <div
+                            className="text-sm font-semibold leading-tight"
+                            style={{ color: enabled ? 'var(--ws-text)' : 'var(--ws-text-muted)' }}
+                          >
+                            {title}
+                          </div>
+                          <div
+                            className="text-xs truncate mt-0.5"
+                            style={{ color: 'var(--ws-text-muted)' }}
+                          >
+                            {hint}
+                          </div>
                         </div>
-                        <p className="text-xs leading-relaxed" style={{ color: 'var(--ws-text-muted)' }}>
-                          {feat.description}
-                        </p>
                       </div>
-                      <input
-                        type="checkbox"
-                        checked={enabled}
-                        onChange={() => toggleModule(feat.key)}
-                        className="mt-1 h-4 w-4 shrink-0 accent-[#10B981] cursor-pointer"
-                      />
-                    </label>
+
+                      <span
+                        style={
+                          enabled
+                            ? {
+                                backgroundColor: 'var(--ws-accent)',
+                                borderColor: 'var(--ws-accent)',
+                                color: isDarkTheme ? '#09090B' : '#FFFFFF',
+                              }
+                            : {
+                                borderColor: 'var(--ws-border)',
+                                backgroundColor: 'transparent',
+                              }
+                        }
+                        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition"
+                      >
+                        {enabled && <Check className="h-3 w-3" />}
+                      </span>
+                    </button>
                   );
                 })}
               </div>
@@ -417,17 +436,17 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
 
           {/* STEP 2: PER-ACCOUNT COLOR THEME */}
           {step === 2 && (
-            <div className="space-y-6">
+            <div className="space-y-5">
               <div>
                 <h2 className="text-3xl font-normal tracking-[-0.02em] leading-tight">
-                  Choose your interface theme
+                  Pick your color theme
                 </h2>
-                <p className="mt-1.5 text-sm" style={{ color: 'var(--ws-text-muted)' }}>
-                  Each account saves its own color theme and syncs across devices. Select a theme below to preview it live.
+                <p className="mt-1 text-sm" style={{ color: 'var(--ws-text-muted)' }}>
+                  Saved only for your account — click a theme to preview it right away.
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 {COLOR_THEMES.map((theme) => {
                   const active = colorTheme === theme.id;
                   return (
@@ -439,39 +458,38 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                         borderColor: active ? 'var(--ws-accent)' : 'var(--ws-border)',
                         backgroundColor: active ? 'var(--ws-accent-soft)' : 'transparent',
                       }}
-                      className="rounded-2xl border p-4 text-left transition cursor-pointer space-y-3.5"
+                      className="rounded-2xl border p-3.5 text-left transition cursor-pointer space-y-3"
                     >
-                      {/* Mini Interface Preview Bar */}
                       <div
-                        className="h-20 rounded-xl border overflow-hidden flex"
+                        className="h-16 rounded-xl border overflow-hidden flex"
                         style={{
                           backgroundColor: theme.canvas,
                           borderColor: theme.isDark ? '#27272A' : '#E4E4E7',
                         }}
                       >
                         <div
-                          className="w-1/3 p-2.5 flex flex-col justify-between"
+                          className="w-1/3 p-2 flex flex-col justify-between"
                           style={{ backgroundColor: theme.primary }}
                         >
-                          <div className="h-2 w-8 rounded-full bg-white/80" />
+                          <div className="h-1.5 w-8 rounded-full bg-white/80" />
                           <div className="space-y-1">
                             <div
-                              className="h-1.5 w-10 rounded-full"
+                              className="h-1.5 w-9 rounded-full"
                               style={{ backgroundColor: theme.accent }}
                             />
-                            <div className="h-1.5 w-7 rounded-full bg-white/30" />
+                            <div className="h-1.5 w-6 rounded-full bg-white/30" />
                           </div>
                         </div>
-                        <div className="flex-1 p-2.5 flex flex-col justify-between">
+                        <div className="flex-1 p-2 flex flex-col justify-between">
                           <div
-                            className="h-6 rounded-lg border px-2 flex items-center justify-between"
+                            className="h-5 rounded-md border px-2 flex items-center justify-between"
                             style={{
                               backgroundColor: theme.surface,
                               borderColor: theme.isDark ? '#3F3F46' : '#E4E4E7',
                             }}
                           >
                             <div
-                              className="h-1.5 w-10 rounded-full"
+                              className="h-1.5 w-9 rounded-full"
                               style={{
                                 backgroundColor: theme.isDark ? '#F4F4F5' : theme.primary,
                               }}
@@ -483,14 +501,14 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                           </div>
                           <div className="grid grid-cols-2 gap-1.5">
                             <div
-                              className="h-5 rounded-md border"
+                              className="h-4 rounded border"
                               style={{
                                 backgroundColor: theme.surface,
                                 borderColor: theme.isDark ? '#3F3F46' : '#E4E4E7',
                               }}
                             />
                             <div
-                              className="h-5 rounded-md border"
+                              className="h-4 rounded border"
                               style={{
                                 backgroundColor: theme.surface,
                                 borderColor: theme.isDark ? '#3F3F46' : '#E4E4E7',
@@ -500,26 +518,29 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                         </div>
                       </div>
 
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <div className="text-base font-normal" style={{ color: 'var(--ws-text)' }}>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold" style={{ color: 'var(--ws-text)' }}>
                             {theme.name}
                           </div>
-                          <p className="mt-0.5 text-xs leading-relaxed" style={{ color: 'var(--ws-text-muted)' }}>
+                          <p className="text-xs truncate" style={{ color: 'var(--ws-text-muted)' }}>
                             {theme.description}
                           </p>
                         </div>
-                        {active && (
-                          <span
-                            style={{
-                              backgroundColor: 'var(--ws-accent)',
-                              color: isDarkTheme ? '#09090B' : '#FFFFFF',
-                            }}
-                            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
-                          >
-                            <Check className="h-3 w-3" />
-                          </span>
-                        )}
+                        <span
+                          style={
+                            active
+                              ? {
+                                  backgroundColor: 'var(--ws-accent)',
+                                  borderColor: 'var(--ws-accent)',
+                                  color: isDarkTheme ? '#09090B' : '#FFFFFF',
+                                }
+                              : { borderColor: 'var(--ws-border)' }
+                          }
+                          className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border"
+                        >
+                          {active && <Check className="h-3 w-3" />}
+                        </span>
                       </div>
                     </button>
                   );
@@ -530,19 +551,19 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
 
           {/* STEP 3: CURRENCY, PAYDAY RHYTHM & STARTING BALANCES */}
           {step === 3 && (
-            <div className="space-y-5">
+            <div className="space-y-4">
               <div>
                 <h2 className="text-3xl font-normal tracking-[-0.02em] leading-tight">
                   Set your budget rhythm
                 </h2>
-                <p className="mt-1.5 text-sm" style={{ color: 'var(--ws-text-muted)' }}>
-                  Tell Allocat your currency, payday schedule, and starting balances so your daily limit is ready right away.
+                <p className="mt-1 text-sm" style={{ color: 'var(--ws-text-muted)' }}>
+                  Enter your currency, payday cycle, and starting balances.
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm mb-1.5" style={{ color: 'var(--ws-text)' }}>
+                  <label className="block text-sm mb-1" style={{ color: 'var(--ws-text)' }}>
                     Display name
                     <OptionalTag />
                   </label>
@@ -551,18 +572,18 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                     placeholder="e.g., Alex"
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm focus:border-slate-800 focus:bg-white focus:outline-none"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2 text-sm focus:border-slate-800 focus:bg-white focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm mb-1.5" style={{ color: 'var(--ws-text)' }}>
-                    Preferred currency
+                  <label className="block text-sm mb-1" style={{ color: 'var(--ws-text)' }}>
+                    Currency
                     <RequiredMark />
                   </label>
                   <select
                     value={currencyCode}
                     onChange={(e) => setCurrencyCode(e.target.value as CurrencyCode)}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-slate-800 focus:outline-none"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm focus:border-slate-800 focus:outline-none"
                   >
                     {CURRENCY_OPTIONS.map((c) => (
                       <option key={c.code} value={c.code}>
@@ -574,8 +595,8 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
               </div>
 
               <div>
-                <label className="block text-sm mb-1.5" style={{ color: 'var(--ws-text)' }}>
-                  Payday / budget cycle
+                <label className="block text-sm mb-1" style={{ color: 'var(--ws-text)' }}>
+                  Payday cycle
                   <RequiredMark />
                 </label>
                 <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
@@ -607,9 +628,9 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm mb-1.5" style={{ color: 'var(--ws-text)' }}>
+                  <label className="block text-sm mb-1" style={{ color: 'var(--ws-text)' }}>
                     Next income date
                     <RequiredMark />
                   </label>
@@ -619,18 +640,18 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                     value={nextDate}
                     min={todayKey}
                     onChange={(e) => setNextDate(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm mb-1.5" style={{ color: 'var(--ws-text)' }}>
-                    Unspent daily surplus
+                  <label className="block text-sm mb-1" style={{ color: 'var(--ws-text)' }}>
+                    Daily surplus
                     <RequiredMark />
                   </label>
                   <select
                     value={rolloverMode}
                     onChange={(e) => setRolloverMode(e.target.value as RolloverMode)}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"
                   >
                     <option value="SPREAD_REMAINING">Spread across remaining days</option>
                     <option value="CARRY_TOMORROW">Carry into tomorrow</option>
@@ -639,10 +660,13 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
               </div>
 
               {/* Starting Wallets */}
-              <div className="space-y-3 pt-2 border-t" style={{ borderColor: 'var(--ws-border)' }}>
+              <div className="space-y-2.5 pt-2 border-t" style={{ borderColor: 'var(--ws-border)' }}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-sm font-semibold">Starting balances ({currencyCode})</span>
-                  <div className="inline-flex rounded-full border p-0.5 text-xs" style={{ borderColor: 'var(--ws-border)' }}>
+                  <div
+                    className="inline-flex rounded-full border p-0.5 text-xs"
+                    style={{ borderColor: 'var(--ws-border)' }}
+                  >
                     <button
                       type="button"
                       onClick={() => setSimpleWalletMode(false)}
@@ -670,10 +694,10 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <div className={simpleWalletMode ? 'sm:col-span-3' : ''}>
                     <label className="block text-xs mb-1" style={{ color: 'var(--ws-text)' }}>
-                      {simpleWalletMode ? `Total available (${sym})` : `Cash on hand (${sym})`}
+                      {simpleWalletMode ? `Total cash (${sym})` : `Cash (${sym})`}
                       <RequiredMark />
                     </label>
                     <input
@@ -681,7 +705,7 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                       inputMode="decimal"
                       value={cashInput}
                       onChange={(e) => setCashInput(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base font-bold tabular-nums"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold tabular-nums"
                     />
                   </div>
                   {!simpleWalletMode && (
@@ -696,7 +720,7 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                           inputMode="decimal"
                           value={ewalletInput}
                           onChange={(e) => setEwalletInput(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-base font-bold tabular-nums focus:bg-white"
+                          className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm font-bold tabular-nums focus:bg-white"
                         />
                       </div>
                       <div>
@@ -709,7 +733,7 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                           inputMode="decimal"
                           value={bankInput}
                           onChange={(e) => setBankInput(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-base font-bold tabular-nums focus:bg-white"
+                          className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm font-bold tabular-nums focus:bg-white"
                         />
                       </div>
                     </>
@@ -719,7 +743,7 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   <div>
                     <label className="block text-xs mb-1" style={{ color: 'var(--ws-text-muted)' }}>
-                      Emergency savings already set aside ({sym})
+                      Emergency savings ({sym})
                       <OptionalTag />
                     </label>
                     <input
@@ -727,7 +751,7 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                       inputMode="decimal"
                       value={emergencyInput}
                       onChange={(e) => setEmergencyInput(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2 text-sm font-bold tabular-nums focus:bg-white"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-sm font-bold tabular-nums focus:bg-white"
                     />
                     <p className="mt-1 text-[11px]" style={{ color: 'var(--ws-text-muted)' }}>
                       Protected inside your{' '}
@@ -757,9 +781,12 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                             inputMode="decimal"
                             value={splitInput}
                             onChange={(e) => setSplitInput(e.target.value)}
-                            className="w-28 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm font-bold tabular-nums focus:bg-white"
+                            className="w-28 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-sm font-bold tabular-nums focus:bg-white"
                           />
-                          <div className="flex items-center gap-1 text-xs" style={{ color: 'var(--ws-text-muted)' }}>
+                          <div
+                            className="flex items-center gap-1 text-xs"
+                            style={{ color: 'var(--ws-text-muted)' }}
+                          >
                             <span>Goal:</span>
                             <input
                               type="number"
@@ -767,7 +794,7 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                               max="80"
                               value={savingsTargetPct}
                               onChange={(e) => setSavingsTargetPct(e.target.value)}
-                              className="w-14 rounded-lg border border-slate-200 px-2 py-1.5 text-center text-xs font-bold tabular-nums"
+                              className="w-14 rounded-lg border border-slate-200 px-2 py-1 text-center text-xs font-bold tabular-nums"
                             />
                             <span>%</span>
                           </div>
@@ -782,7 +809,7 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
 
           {/* Footer Navigation */}
           <div
-            className="mt-8 pt-5 border-t flex items-center justify-between gap-3"
+            className="mt-6 pt-4 border-t flex items-center justify-between gap-3"
             style={{ borderColor: 'var(--ws-border)' }}
           >
             {step > 1 ? (
@@ -796,7 +823,7 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
               </button>
             ) : (
               <span className="text-xs" style={{ color: 'var(--ws-text-muted)' }}>
-                Editable anytime in Settings
+                Changeable anytime in Settings
               </span>
             )}
 
