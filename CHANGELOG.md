@@ -4,6 +4,13 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v0.5.3-editorial-landing` — Calm, User-Friendly Landing Page Redesign (2026-12-28)
+- **Summary**: Rebuilt the public landing page with a restrained editorial design—removing bloated simulator/preview widgets, rainbow card walls, visual clichés, and technical developer jargon in favor of warm, plain-English copy.
+- **Highlights**:
+  - Minimal universal navbar (**How it works**, **Features**, **Questions**, plus clean auth CTAs)
+  - Calm editorial hero paired with a clean daily Safe-to-Spend snapshot example
+  - Unboxed 3-step explanation, asymmetric plain-English feature list, everyday FAQ, and quiet closing invitation & footer
+
 ## `v0.5.2-public-homepage` — Refined Informational Public Homepage & Auth Gate (2026-12-28)
 - **Summary**: Redesigned the public Homepage into a polished, purely informational auth-gated landing experience with interactive read-only previews so visitors learn about Allocat first and authenticate via `/login` or `/register` before entering internal workspace routes.
 - **Highlights**:

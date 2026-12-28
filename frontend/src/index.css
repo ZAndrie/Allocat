@@ -18,16 +18,6 @@
   }
 }
 
-/* Subtle radial-masked fintech grid canvas for the public landing hero */
-.bg-fintech-grid {
-  background-image:
-    linear-gradient(to right, rgba(15, 23, 42, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(15, 23, 42, 0.045) 1px, transparent 1px);
-  background-size: 40px 40px;
-  mask-image: radial-gradient(ellipse 80% 70% at 50% 25%, #000 35%, transparent 100%);
-  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 25%, #000 35%, transparent 100%);
-}
-
 /* Smooth hide scrollbars on horizontal quick-log chips */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
