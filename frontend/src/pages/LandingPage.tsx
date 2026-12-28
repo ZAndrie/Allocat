@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, ArrowUp, ChevronDown, Menu, X } from 'lucide-react';
+import { ArrowRight, ArrowUp, ChevronDown, Download, Menu, X } from 'lucide-react';
 import type { AllocatState } from '../db';
 import { BrandMark } from '../components/landing/BrandMark';
 
@@ -165,6 +165,7 @@ export function LandingPage({ state }: LandingPageProps) {
 
   const [activeSection, setActiveSection] = useState<SectionId>('top');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [installModalOpen, setInstallModalOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [hasScrolled, setHasScrolled] = useState(false);
 
@@ -204,13 +205,25 @@ export function LandingPage({ state }: LandingPageProps) {
   }, []);
 
   useEffect(() => {
-    if (!mobileMenuOpen) return;
+    if (!mobileMenuOpen && !installModalOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMobileMenuOpen(false);
+      if (e.key === 'Escape') {
+        setMobileMenuOpen(false);
+        setInstallModalOpen(false);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [mobileMenuOpen]);
+  }, [mobileMenuOpen, installModalOpen]);
+
+  useEffect(() => {
+    if (!installModalOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [installModalOpen]);
 
   const scrollTo = (id: SectionId) => {
     setMobileMenuOpen(false);
@@ -465,6 +478,14 @@ export function LandingPage({ state }: LandingPageProps) {
                       </button>
                     </>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => setInstallModalOpen(true)}
+                    className="group inline-flex items-center gap-2 rounded-full border border-teal-800/25 bg-white px-7 py-3 text-base text-teal-900 hover:border-teal-800/50 hover:bg-teal-50/50 transition cursor-pointer"
+                  >
+                    <Download className="h-4 w-4 text-teal-800 transition-transform duration-200 group-hover:translate-y-0.5" />
+                    Install app
+                  </button>
                 </div>
 
                 <p
@@ -890,6 +911,60 @@ export function LandingPage({ state }: LandingPageProps) {
           </div>
         </div>
       </footer>
+
+      {/* Install App Placeholder Modal */}
+      {installModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="install-modal-title"
+          onClick={() => setInstallModalOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/45 backdrop-blur-[2px] p-5"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ animationDuration: '240ms' }}
+            className="anim-editorial-rise relative w-full max-w-md rounded-2xl border border-stone-200 bg-white px-7 py-9 sm:px-9 sm:py-10 text-center shadow-[0_24px_64px_rgba(17,94,89,0.18)]"
+          >
+            <button
+              type="button"
+              onClick={() => setInstallModalOpen(false)}
+              aria-label="Close modal"
+              className="absolute top-4 right-4 inline-flex h-9 w-9 items-center justify-center rounded-full text-stone-400 hover:bg-stone-100 hover:text-stone-700 transition cursor-pointer"
+            >
+              <X className="h-4.5 w-4.5" />
+            </button>
+
+            <div className="flex flex-col items-center">
+              <BrandMark size="lg" />
+
+              <p className="mt-5 text-sm italic text-teal-800">App installation</p>
+
+              <h2
+                id="install-modal-title"
+                className="mt-1.5 text-3xl sm:text-4xl font-normal tracking-[-0.02em] text-stone-900 leading-tight"
+              >
+                Coming soon.
+              </h2>
+
+              <p className="mt-3.5 max-w-sm text-base text-stone-600 leading-relaxed">
+                A dedicated way to install Allocat right on your phone and desktop is on
+                the way. For now, you can use everything right here in your browser.
+              </p>
+
+              <div className="mt-7 flex items-center justify-center">
+                <button
+                  type="button"
+                  onClick={() => setInstallModalOpen(false)}
+                  className="inline-flex items-center rounded-full bg-teal-800 px-8 py-2.5 text-[15px] text-white hover:bg-teal-900 transition cursor-pointer"
+                >
+                  Got it
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
