@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { loginAccount, loginAsDemoAccount } from '../../db';
 import { useToast } from '../../context/ToastContext';
-import { AllocatLogo, RequiredMark } from '../../components';
+import { AllocatLogo, FieldHint, RequiredMark } from '../../components';
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -141,13 +141,16 @@ export function LoginPage() {
               className="anim-editorial-rise mt-7 space-y-5"
             >
               <div>
-                <label
-                  htmlFor="login-email"
-                  className="block text-[15px] font-medium text-[#18181B] mb-1.5"
-                >
-                  Email
-                  <RequiredMark />
-                </label>
+                <div className="flex items-baseline justify-between gap-2 mb-1.5">
+                  <label
+                    htmlFor="login-email"
+                    className="block text-[15px] font-medium text-[#18181B]"
+                  >
+                    Email
+                    <RequiredMark />
+                  </label>
+                  <FieldHint>Your registered email</FieldHint>
+                </div>
                 <input
                   id="login-email"
                   type="email"
@@ -161,13 +164,16 @@ export function LoginPage() {
               </div>
 
               <div>
-                <label
-                  htmlFor="login-password"
-                  className="block text-[15px] font-medium text-[#18181B] mb-1.5"
-                >
-                  Password
-                  <RequiredMark />
-                </label>
+                <div className="flex items-baseline justify-between gap-2 mb-1.5">
+                  <label
+                    htmlFor="login-password"
+                    className="block text-[15px] font-medium text-[#18181B]"
+                  >
+                    Password
+                    <RequiredMark />
+                  </label>
+                  <FieldHint>Account password</FieldHint>
+                </div>
                 <div className="relative">
                   <input
                     id="login-password"

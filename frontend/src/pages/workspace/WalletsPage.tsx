@@ -29,7 +29,7 @@ import {
   type AllocatState,
 } from '../../db';
 import { useToast } from '../../context/ToastContext';
-import { AppIcon, OptionalTag, RequiredMark, SharedPotDetailSheet } from '../../components';
+import { AppIcon, FieldHint, OptionalTag, RequiredMark, SharedPotDetailSheet } from '../../components';
 
 interface WalletsPageProps {
   state: AllocatState;
@@ -552,10 +552,13 @@ export function WalletsPage({ state }: WalletsPageProps) {
               </button>
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                Wallet Name
-                <RequiredMark />
-              </label>
+              <div className="flex items-baseline justify-between gap-2 mb-1">
+                <label className="block text-[11px] font-bold text-slate-700">
+                  Wallet Name
+                  <RequiredMark />
+                </label>
+                <FieldHint>Where your money is held</FieldHint>
+              </div>
               <input
                 type="text"
                 required
@@ -682,10 +685,13 @@ export function WalletsPage({ state }: WalletsPageProps) {
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-500 mb-1">
-                Target Amount (₱)
-                <OptionalTag />
-              </label>
+              <div className="flex items-baseline justify-between gap-2 mb-1">
+                <label className="block text-[11px] font-bold text-slate-500">
+                  Target Amount (₱)
+                  <OptionalTag />
+                </label>
+                <FieldHint>Tracks progress & goal ETA</FieldHint>
+              </div>
               <input
                 type="number"
                 inputMode="decimal"
@@ -762,10 +768,13 @@ export function WalletsPage({ state }: WalletsPageProps) {
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                Amount (₱)
-                <RequiredMark />
-              </label>
+              <div className="flex items-baseline justify-between gap-2 mb-1">
+                <label className="block text-[11px] font-bold text-slate-700">
+                  Amount (₱)
+                  <RequiredMark />
+                </label>
+                <FieldHint>Does not count as daily spend</FieldHint>
+              </div>
               <input
                 type="number"
                 inputMode="decimal"

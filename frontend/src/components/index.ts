@@ -15,5 +15,5 @@ export { InstallAppModal } from './sheets/InstallAppModal';
 export { SharedPotDetailSheet } from './sheets/SharedPotDetailSheet';
 
 // Generic UI primitives
-export { OptionalTag, RequiredMark } from './ui/FieldLabel';
+export { FieldHint, OptionalTag, RequiredMark } from './ui/FieldLabel';
 export { AppIcon, PICKABLE_ICONS } from './ui/Icon';

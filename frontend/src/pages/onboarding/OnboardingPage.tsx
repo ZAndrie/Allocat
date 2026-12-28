@@ -29,7 +29,7 @@ import {
   type TrackerPresetId,
 } from '../../core';
 import { completeOnboarding, seedFullDemoData } from '../../db';
-import { AllocatLogo, OptionalTag, RequiredMark } from '../../components';
+import { AllocatLogo, FieldHint, OptionalTag, RequiredMark } from '../../components';
 
 const CYCLES: Array<{ value: AllowanceCycle; label: string; sub: string }> = [
   { value: 'DAILY', label: 'Daily', sub: 'Daily cashflow' },
@@ -289,10 +289,13 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-slate-800 mb-1">
-                      Display Name
-                      <OptionalTag />
-                    </label>
+                    <div className="flex items-baseline justify-between gap-1 mb-1">
+                      <label className="block text-xs font-bold text-slate-800">
+                        Display Name
+                        <OptionalTag />
+                      </label>
+                      <FieldHint>Shown on dashboard</FieldHint>
+                    </div>
                     <input
                       type="text"
                       placeholder="e.g., Alex"
@@ -345,10 +348,13 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-slate-800 mb-1">
-                      Next Income / Reset Date
-                      <RequiredMark />
-                    </label>
+                    <div className="flex items-baseline justify-between gap-1 mb-1">
+                      <label className="block text-xs font-bold text-slate-800">
+                        Next Income Date
+                        <RequiredMark />
+                      </label>
+                      <FieldHint>Sets daily limit</FieldHint>
+                    </div>
                     <input
                       type="date"
                       required
