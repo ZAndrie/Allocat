@@ -33,6 +33,12 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v1.2.1-required-optional-fields` — Consistent Required & Optional Input Emphasis (2026-12-28)
+- **Summary**: Added a uniform visual system distinguishing required (`*`) and optional (`Optional` tag + softer input surface) fields across every form in Allocat.
+- **Highlights**:
+  - Created reusable `RequiredMark`, `OptionalTag`, and `FieldLegend` primitives (`frontend/src/components/ui/FieldLabel.tsx`)
+  - Applied across Sign Up, Sign In, Onboarding, Log Expense, Log Income, Shared Group Pot forms, Wallets & Buckets modals, Plan / Obligations / Debts modals, Ledger edit modal, and all Settings forms
+
 ## `v1.2.0-azure-neon-ready` — Neon PostgreSQL + Microsoft Azure Production Readiness (2026-12-28)
 - **Summary**: Hardened the Laravel 13 backend container, database migrations, storage drivers, and CI/CD tooling specifically for **Neon Serverless PostgreSQL** + **Microsoft Azure** (Azure Container Apps & Azure App Service for Containers).
 - **Highlights**:

@@ -13,6 +13,7 @@ import {
   type UserProfile,
 } from '../../core';
 import { logIncomeWithSplit } from '../../db';
+import { FieldLegend, OptionalTag, RequiredMark } from '../ui/FieldLabel';
 import { useToast } from '../../context/ToastContext';
 
 interface IncomeSheetProps {
@@ -154,6 +155,8 @@ export function IncomeSheet({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          <FieldLegend />
+
           {/* Inflow type selector */}
           <div className="grid grid-cols-2 gap-2">
             {INFLOW_OPTIONS.map((opt) => {
@@ -180,28 +183,36 @@ export function IncomeSheet({
           </div>
 
           {/* Amount input */}
-          <div className="relative">
-            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl font-bold text-slate-400">
-              ₱
-            </span>
-            <input
-              type="number"
-              inputMode="decimal"
-              step="0.01"
-              min="0"
-              placeholder="0.00"
-              autoFocus
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-10 pr-4 text-2xl font-extrabold text-slate-900 tabular-nums focus:border-teal-500 focus:bg-white focus:outline-none"
-            />
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-700 mb-1">
+              Amount
+              <RequiredMark />
+            </label>
+            <div className="relative">
+              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl font-bold text-slate-400">
+                ₱
+              </span>
+              <input
+                type="number"
+                inputMode="decimal"
+                step="0.01"
+                min="0"
+                required
+                placeholder="0.00"
+                autoFocus
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                className="w-full rounded-2xl border border-slate-300 bg-white py-3.5 pl-10 pr-4 text-2xl font-extrabold text-slate-900 tabular-nums focus:border-teal-500 focus:outline-none"
+              />
+            </div>
           </div>
 
           {/* Receiving account */}
           {!profile.simple_wallet_mode && (
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-700 mb-1">
                 Received Into Wallet
+                <RequiredMark />
               </label>
               <select
                 value={accountId}
@@ -334,13 +345,19 @@ export function IncomeSheet({
             </div>
           )}
 
-          <input
-            type="text"
-            placeholder="Optional note (e.g., Payday deposit, Weekend trip share - Alex)"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-700 focus:border-teal-500 focus:bg-white focus:outline-none"
-          />
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
+              Note
+              <OptionalTag />
+            </label>
+            <input
+              type="text"
+              placeholder="e.g., Payday deposit, Weekend trip share - Alex"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5 text-xs text-slate-700 focus:border-teal-500 focus:bg-white focus:outline-none"
+            />
+          </div>
 
           <button
             type="submit"

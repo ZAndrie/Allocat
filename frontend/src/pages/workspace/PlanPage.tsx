@@ -34,6 +34,7 @@ import {
   type AllocatState,
 } from '../../db';
 import { useToast } from '../../context/ToastContext';
+import { FieldLegend, OptionalTag, RequiredMark } from '../../components';
 
 interface PlanPageProps {
   state: AllocatState;
@@ -678,14 +679,21 @@ export function PlanPage({ state }: PlanPageProps) {
               </button>
             </div>
 
-            <input
-              type="text"
-              required
-              placeholder="Rule name (e.g., Emergency Fund, Peer Loan)"
-              value={ruleName}
-              onChange={(e) => setRuleName(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
-            />
+            <FieldLegend />
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                Rule Name
+                <RequiredMark />
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="e.g., Emergency Fund, Peer Loan"
+                value={ruleName}
+                onChange={(e) => setRuleName(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm"
+              />
+            </div>
 
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -712,21 +720,28 @@ export function PlanPage({ state }: PlanPageProps) {
               </button>
             </div>
 
-            <input
-              type="number"
-              inputMode="decimal"
-              required
-              placeholder={
-                splitType === 'FIXED_AMOUNT' ? 'Amount in ₱ (e.g., 50)' : 'Percent (e.g., 20)'
-              }
-              value={splitValue}
-              onChange={(e) => setSplitValue(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-base font-bold tabular-nums"
-            />
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                {splitType === 'FIXED_AMOUNT' ? 'Fixed Amount (₱)' : 'Percentage (%)'}
+                <RequiredMark />
+              </label>
+              <input
+                type="number"
+                inputMode="decimal"
+                required
+                placeholder={
+                  splitType === 'FIXED_AMOUNT' ? 'e.g., 50' : 'e.g., 20'
+                }
+                value={splitValue}
+                onChange={(e) => setSplitValue(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base font-bold tabular-nums"
+              />
+            </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-500 mb-1">
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">
                 Destination Bucket (Goal or Debt Payoff)
+                <RequiredMark />
               </label>
               <select
                 value={destBucketId}
@@ -764,38 +779,54 @@ export function PlanPage({ state }: PlanPageProps) {
               </button>
             </div>
 
-            <input
-              type="text"
-              required
-              placeholder="e.g., Rent, Fiber Internet, Insurance, Membership"
-              value={obTitle}
-              onChange={(e) => setObTitle(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
-            />
-            <input
-              type="number"
-              inputMode="decimal"
-              required
-              placeholder="Amount in ₱"
-              value={obAmount}
-              onChange={(e) => setObAmount(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-base font-bold tabular-nums"
-            />
+            <FieldLegend />
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                Bill / Obligation Title
+                <RequiredMark />
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="e.g., Rent, Fiber Internet, Insurance, Membership"
+                value={obTitle}
+                onChange={(e) => setObTitle(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                Amount (₱)
+                <RequiredMark />
+              </label>
+              <input
+                type="number"
+                inputMode="decimal"
+                required
+                placeholder="0.00"
+                value={obAmount}
+                onChange={(e) => setObAmount(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base font-bold tabular-nums"
+              />
+            </div>
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">
                   Due Date
+                  <RequiredMark />
                 </label>
                 <input
                   type="date"
+                  required
                   value={obDueDate}
                   onChange={(e) => setObDueDate(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">
                   Recurrence
+                  <RequiredMark />
                 </label>
                 <select
                   value={obRecurrence}
@@ -859,38 +890,63 @@ export function PlanPage({ state }: PlanPageProps) {
               </button>
             </div>
 
-            <input
-              type="text"
-              required
-              placeholder="Counterparty name (e.g., Marco, Landlady)"
-              value={counterparty}
-              onChange={(e) => setCounterparty(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
-            />
-            <div className="grid grid-cols-2 gap-2.5">
+            <FieldLegend />
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                Person / Lender Name
+                <RequiredMark />
+              </label>
               <input
-                type="number"
-                inputMode="decimal"
+                type="text"
                 required
-                placeholder="Principal ₱"
-                value={debtPrincipal}
-                onChange={(e) => setDebtPrincipal(e.target.value)}
-                className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-bold tabular-nums"
-              />
-              <input
-                type="date"
-                value={debtDueDate}
-                onChange={(e) => setDebtDueDate(e.target.value)}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold"
+                placeholder="e.g., Marco, Landlady"
+                value={counterparty}
+                onChange={(e) => setCounterparty(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm"
               />
             </div>
-            <input
-              type="text"
-              placeholder="Optional note (e.g., Shared lab materials)"
-              value={debtNote}
-              onChange={(e) => setDebtNote(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
-            />
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                  Amount (₱)
+                  <RequiredMark />
+                </label>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  required
+                  placeholder="0.00"
+                  value={debtPrincipal}
+                  onChange={(e) => setDebtPrincipal(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-bold tabular-nums"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                  Target Due Date
+                  <OptionalTag />
+                </label>
+                <input
+                  type="date"
+                  value={debtDueDate}
+                  onChange={(e) => setDebtDueDate(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5 text-xs font-semibold focus:bg-white"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                Note
+                <OptionalTag />
+              </label>
+              <input
+                type="text"
+                placeholder="e.g., Shared lab materials"
+                value={debtNote}
+                onChange={(e) => setDebtNote(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs focus:bg-white"
+              />
+            </div>
 
             {debtDirection === 'OWED_BY_ME' && (
               <label className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700 cursor-pointer">
@@ -938,25 +994,32 @@ export function PlanPage({ state }: PlanPageProps) {
               </button>
             </div>
 
-            <input
-              type="number"
-              inputMode="decimal"
-              required
-              placeholder="Repayment amount ₱"
-              value={repayAmount}
-              onChange={(e) => setRepayAmount(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-lg font-extrabold tabular-nums"
-            />
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                Repayment Amount (₱)
+                <RequiredMark />
+              </label>
+              <input
+                type="number"
+                inputMode="decimal"
+                required
+                placeholder="0.00"
+                value={repayAmount}
+                onChange={(e) => setRepayAmount(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-lg font-extrabold tabular-nums"
+              />
+            </div>
 
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">
                   Wallet
+                  <RequiredMark />
                 </label>
                 <select
                   value={repayAccountId}
                   onChange={(e) => setRepayAccountId(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-semibold"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold"
                 >
                   {state.accounts.map((a) => (
                     <option key={a.id} value={a.id}>
@@ -966,8 +1029,9 @@ export function PlanPage({ state }: PlanPageProps) {
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">
                   Bucket
+                  <RequiredMark />
                 </label>
                 <select
                   value={repayBucketId}

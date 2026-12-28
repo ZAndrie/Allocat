@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { registerAccount } from '../../db';
 import { useToast } from '../../context/ToastContext';
-import { AllocatLogo } from '../../components';
+import { AllocatLogo, FieldLegend, OptionalTag, RequiredMark } from '../../components';
 
 export function RegisterPage() {
   const navigate = useNavigate();
@@ -129,6 +129,7 @@ export function RegisterPage() {
             >
               Create account
             </h2>
+            <FieldLegend className="anim-editorial-rise mt-1.5" />
 
             {error && (
               <div
@@ -150,9 +151,10 @@ export function RegisterPage() {
                 <div className="sm:col-span-5">
                   <label
                     htmlFor="reg-last-name"
-                    className="block text-[15px] font-normal text-[#3F3F46] mb-1.5"
+                    className="block text-[15px] font-medium text-[#18181B] mb-1.5"
                   >
                     Last name
+                    <RequiredMark />
                   </label>
                   <input
                     id="reg-last-name"
@@ -169,9 +171,10 @@ export function RegisterPage() {
                 <div className="sm:col-span-4">
                   <label
                     htmlFor="reg-first-name"
-                    className="block text-[15px] font-normal text-[#3F3F46] mb-1.5"
+                    className="block text-[15px] font-medium text-[#18181B] mb-1.5"
                   >
                     First name
+                    <RequiredMark />
                   </label>
                   <input
                     id="reg-first-name"
@@ -188,23 +191,24 @@ export function RegisterPage() {
                 <div className="sm:col-span-3">
                   <label
                     htmlFor="reg-middle-initial"
-                    className="block text-[15px] font-normal text-[#3F3F46] mb-1.5 whitespace-nowrap"
+                    className="flex items-center gap-1 text-[15px] font-normal text-[#52525B] mb-1.5 whitespace-nowrap"
                   >
-                    Middle initial
+                    <span>M.I.</span>
+                    <OptionalTag />
                   </label>
                   <input
                     id="reg-middle-initial"
                     type="text"
                     maxLength={2}
                     autoComplete="additional-name"
-                    placeholder="Optional"
+                    placeholder="e.g., M"
                     value={middleInitial}
                     onChange={(e) =>
                       setMiddleInitial(
                         e.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase()
                       )
                     }
-                    className="w-full rounded-xl border border-[#D4D4D8] bg-white px-3.5 py-2.5 text-base text-[#18181B] placeholder:text-[#A1A1AA] focus:border-[#18181B] focus:ring-2 focus:ring-[#18181B]/12 focus:outline-none transition"
+                    className="w-full rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 py-2.5 text-base text-[#18181B] placeholder:text-[#A1A1AA] focus:border-[#18181B] focus:bg-white focus:ring-2 focus:ring-[#18181B]/12 focus:outline-none transition"
                   />
                 </div>
               </div>
@@ -214,9 +218,10 @@ export function RegisterPage() {
                 <div className="flex items-baseline justify-between gap-2 mb-1.5">
                   <label
                     htmlFor="reg-email"
-                    className="block text-[15px] font-normal text-[#3F3F46]"
+                    className="block text-[15px] font-medium text-[#18181B]"
                   >
                     Email
+                    <RequiredMark />
                   </label>
                   <span className="text-xs italic text-[#059669]">Used to sign in</span>
                 </div>
@@ -236,9 +241,10 @@ export function RegisterPage() {
               <div>
                 <label
                   htmlFor="reg-contact"
-                  className="block text-[15px] font-normal text-[#3F3F46] mb-1.5"
+                  className="block text-[15px] font-medium text-[#18181B] mb-1.5"
                 >
                   Contact number
+                  <RequiredMark />
                 </label>
                 <input
                   id="reg-contact"
@@ -258,9 +264,10 @@ export function RegisterPage() {
                 <div>
                   <label
                     htmlFor="reg-password"
-                    className="block text-[15px] font-normal text-[#3F3F46] mb-1.5"
+                    className="block text-[15px] font-medium text-[#18181B] mb-1.5"
                   >
                     Password
+                    <RequiredMark />
                   </label>
                   <div className="relative">
                     <input
@@ -292,9 +299,10 @@ export function RegisterPage() {
                 <div>
                   <label
                     htmlFor="reg-confirm"
-                    className="block text-[15px] font-normal text-[#3F3F46] mb-1.5"
+                    className="block text-[15px] font-medium text-[#18181B] mb-1.5"
                   >
                     Confirm password
+                    <RequiredMark />
                   </label>
                   <input
                     id="reg-confirm"

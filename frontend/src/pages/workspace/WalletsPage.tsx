@@ -29,7 +29,7 @@ import {
   type AllocatState,
 } from '../../db';
 import { useToast } from '../../context/ToastContext';
-import { AppIcon, SharedPotDetailSheet } from '../../components';
+import { AppIcon, FieldLegend, OptionalTag, RequiredMark, SharedPotDetailSheet } from '../../components';
 
 interface WalletsPageProps {
   state: AllocatState;
@@ -551,32 +551,51 @@ export function WalletsPage({ state }: WalletsPageProps) {
                 <X className="h-5 w-5 text-slate-400" />
               </button>
             </div>
-            <input
-              type="text"
-              required
-              placeholder="Wallet name (e.g., GCash, Maya, Landbank)"
-              value={accName}
-              onChange={(e) => setAccName(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
-            />
-            <div className="grid grid-cols-2 gap-2.5">
-              <select
-                value={accType}
-                onChange={(e) => setAccType(e.target.value as AccountType)}
-                className="rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-semibold"
-              >
-                <option value="EWALLET">E-Wallet</option>
-                <option value="CASH">Physical Cash</option>
-                <option value="BANK">Bank / ATM</option>
-              </select>
+            <FieldLegend />
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                Wallet Name
+                <RequiredMark />
+              </label>
               <input
-                type="number"
-                inputMode="decimal"
-                placeholder="Starting ₱"
-                value={accBalance}
-                onChange={(e) => setAccBalance(e.target.value)}
-                className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-bold tabular-nums"
+                type="text"
+                required
+                placeholder="e.g., GCash, Maya, Landbank"
+                value={accName}
+                onChange={(e) => setAccName(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm"
               />
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                  Wallet Type
+                  <RequiredMark />
+                </label>
+                <select
+                  value={accType}
+                  onChange={(e) => setAccType(e.target.value as AccountType)}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold"
+                >
+                  <option value="EWALLET">E-Wallet</option>
+                  <option value="CASH">Physical Cash</option>
+                  <option value="BANK">Bank / ATM</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                  Starting Balance (₱)
+                  <OptionalTag />
+                </label>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  placeholder="0.00"
+                  value={accBalance}
+                  onChange={(e) => setAccBalance(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5 text-sm font-bold tabular-nums focus:bg-white"
+                />
+              </div>
             </div>
             <button
               type="submit"
@@ -645,26 +664,39 @@ export function WalletsPage({ state }: WalletsPageProps) {
               </div>
             )}
 
-            <input
-              type="text"
-              required
-              placeholder={
-                bktType === 'SHARED_POT'
-                  ? 'e.g., Weekend Trip Pot, Roommate Utilities, Event Fund'
-                  : 'e.g., Emergency Fund, Travel Goal, Tech Upgrade'
-              }
-              value={bktName}
-              onChange={(e) => setBktName(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
-            />
-            <input
-              type="number"
-              inputMode="decimal"
-              placeholder="Target amount in ₱ (optional)"
-              value={bktTarget}
-              onChange={(e) => setBktTarget(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-bold tabular-nums"
-            />
+            <FieldLegend />
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                Bucket Name
+                <RequiredMark />
+              </label>
+              <input
+                type="text"
+                required
+                placeholder={
+                  bktType === 'SHARED_POT'
+                    ? 'e.g., Weekend Trip Pot, Roommate Utilities, Event Fund'
+                    : 'e.g., Emergency Fund, Travel Goal, Tech Upgrade'
+                }
+                value={bktName}
+                onChange={(e) => setBktName(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                Target Amount (₱)
+                <OptionalTag />
+              </label>
+              <input
+                type="number"
+                inputMode="decimal"
+                placeholder="e.g., 5000"
+                value={bktTarget}
+                onChange={(e) => setBktTarget(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5 text-sm font-bold tabular-nums focus:bg-white"
+              />
+            </div>
             <button
               type="submit"
               className={`w-full rounded-2xl py-3 text-sm font-bold text-white ${
@@ -694,13 +726,17 @@ export function WalletsPage({ state }: WalletsPageProps) {
               </button>
             </div>
 
+            <FieldLegend />
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-[11px] font-bold text-slate-500 mb-1">From</label>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                  From
+                  <RequiredMark />
+                </label>
                 <select
                   value={fromId}
                   onChange={(e) => setFromId(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-semibold"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold"
                 >
                   {(modal === 'TRANSFER_BUCKET' ? state.buckets : state.accounts).map((x) => (
                     <option key={x.id} value={x.id}>
@@ -710,11 +746,14 @@ export function WalletsPage({ state }: WalletsPageProps) {
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-500 mb-1">To</label>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                  To
+                  <RequiredMark />
+                </label>
                 <select
                   value={toId}
                   onChange={(e) => setToId(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-semibold"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold"
                 >
                   {(modal === 'TRANSFER_BUCKET' ? state.buckets : state.accounts).map((x) => (
                     <option key={x.id} value={x.id}>
@@ -725,22 +764,34 @@ export function WalletsPage({ state }: WalletsPageProps) {
               </div>
             </div>
 
-            <input
-              type="number"
-              inputMode="decimal"
-              required
-              placeholder="Amount in ₱"
-              value={transferAmount}
-              onChange={(e) => setTransferAmount(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-lg font-extrabold tabular-nums"
-            />
-            <input
-              type="text"
-              placeholder="Optional note"
-              value={transferNote}
-              onChange={(e) => setTransferNote(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
-            />
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                Amount (₱)
+                <RequiredMark />
+              </label>
+              <input
+                type="number"
+                inputMode="decimal"
+                required
+                placeholder="0.00"
+                value={transferAmount}
+                onChange={(e) => setTransferAmount(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-lg font-extrabold tabular-nums"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                Note
+                <OptionalTag />
+              </label>
+              <input
+                type="text"
+                placeholder="Add a short note"
+                value={transferNote}
+                onChange={(e) => setTransferNote(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs focus:bg-white"
+              />
+            </div>
             <button
               type="submit"
               className="w-full rounded-2xl bg-slate-900 py-3 text-sm font-bold text-white"

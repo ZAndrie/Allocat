@@ -50,7 +50,13 @@ import {
   type AllocatState,
 } from '../../db';
 import { useToast } from '../../context/ToastContext';
-import { AppIcon, PICKABLE_ICONS } from '../../components';
+import {
+  AppIcon,
+  FieldLegend,
+  OptionalTag,
+  PICKABLE_ICONS,
+  RequiredMark,
+} from '../../components';
 
 interface SettingsPageProps {
   state: AllocatState;
@@ -386,30 +392,36 @@ export function SettingsPage({ state }: SettingsPageProps) {
             onSubmit={handleSavePreferences}
             className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-3.5"
           >
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Budget Cycle, Currency & Benchmarks
-            </h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Budget Cycle, Currency & Benchmarks
+              </h2>
+              <FieldLegend />
+            </div>
 
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">
                   Display Name
+                  <RequiredMark />
                 </label>
                 <input
                   type="text"
+                  required
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">
                   Currency
+                  <RequiredMark />
                 </label>
                 <select
                   value={currencyCode}
                   onChange={(e) => setCurrencyCode(e.target.value as CurrencyCode)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
                 >
                   {CURRENCY_OPTIONS.map((c) => (
                     <option key={c.code} value={c.code}>
@@ -422,13 +434,14 @@ export function SettingsPage({ state }: SettingsPageProps) {
 
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">
                   Income / Budget Cycle
+                  <RequiredMark />
                 </label>
                 <select
                   value={cycle}
                   onChange={(e) => setCycle(e.target.value as AllowanceCycle)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
                 >
                   <option value="DAILY">Daily</option>
                   <option value="WEEKLY">Weekly</option>
@@ -438,14 +451,16 @@ export function SettingsPage({ state }: SettingsPageProps) {
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">
                   Next Income Date
+                  <RequiredMark />
                 </label>
                 <input
                   type="date"
+                  required
                   value={nextDate}
                   onChange={(e) => setNextDate(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
                 />
               </div>
             </div>
@@ -667,40 +682,65 @@ export function SettingsPage({ state }: SettingsPageProps) {
                 </div>
 
                 <form onSubmit={handleUpdateIdentity} className="space-y-2.5">
+                  <FieldLegend />
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                        First name
+                        <RequiredMark />
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Juan"
+                        value={firstName}
+                        onChange={(e) => setFirstName(e.target.value)}
+                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                        M.I.
+                        <OptionalTag />
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={2}
+                        placeholder="e.g., M"
+                        value={middleInitial}
+                        onChange={(e) => setMiddleInitial(e.target.value)}
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs focus:bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                        Last name
+                        <RequiredMark />
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Dela Cruz"
+                        value={lastName}
+                        onChange={(e) => setLastName(e.target.value)}
+                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      Contact number
+                      <RequiredMark />
+                    </label>
                     <input
-                      type="text"
+                      type="tel"
                       required
-                      placeholder="First name"
-                      value={firstName}
-                      onChange={(e) => setFirstName(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
-                    />
-                    <input
-                      type="text"
-                      maxLength={2}
-                      placeholder="M.I. (opt.)"
-                      value={middleInitial}
-                      onChange={(e) => setMiddleInitial(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
-                    />
-                    <input
-                      type="text"
-                      required
-                      placeholder="Last name"
-                      value={lastName}
-                      onChange={(e) => setLastName(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                      placeholder="0917 123 4567"
+                      value={contactNumber}
+                      onChange={(e) => setContactNumber(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
                     />
                   </div>
-                  <input
-                    type="tel"
-                    required
-                    placeholder="Contact number"
-                    value={contactNumber}
-                    onChange={(e) => setContactNumber(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
-                  />
                   <button
                     type="submit"
                     disabled={identityBusy}
@@ -720,36 +760,54 @@ export function SettingsPage({ state }: SettingsPageProps) {
                 </div>
 
                 <form onSubmit={handleChangePassword} className="space-y-2.5">
-                  <input
-                    type="password"
-                    required
-                    autoComplete="current-password"
-                    placeholder="Current password"
-                    value={currentPassword}
-                    onChange={(e) => setCurrentPassword(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
-                  />
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      Current password
+                      <RequiredMark />
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      autoComplete="current-password"
+                      placeholder="Enter current password"
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                    />
+                  </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <input
-                      type="password"
-                      required
-                      minLength={6}
-                      autoComplete="new-password"
-                      placeholder="New password (min. 6)"
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
-                    />
-                    <input
-                      type="password"
-                      required
-                      minLength={6}
-                      autoComplete="new-password"
-                      placeholder="Confirm new password"
-                      value={confirmNewPassword}
-                      onChange={(e) => setConfirmNewPassword(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
-                    />
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                        New password
+                        <RequiredMark />
+                      </label>
+                      <input
+                        type="password"
+                        required
+                        minLength={6}
+                        autoComplete="new-password"
+                        placeholder="Min. 6 characters"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                        Confirm new password
+                        <RequiredMark />
+                      </label>
+                      <input
+                        type="password"
+                        required
+                        minLength={6}
+                        autoComplete="new-password"
+                        placeholder="Repeat new password"
+                        value={confirmNewPassword}
+                        onChange={(e) => setConfirmNewPassword(e.target.value)}
+                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                      />
+                    </div>
                   </div>
                   <button
                     type="submit"
@@ -772,15 +830,21 @@ export function SettingsPage({ state }: SettingsPageProps) {
                   Removes your login, synced cloud ledger, and local device records permanently.
                 </p>
                 <form onSubmit={handleDeleteAccount} className="space-y-2.5">
-                  <input
-                    type="password"
-                    required
-                    autoComplete="current-password"
-                    placeholder="Enter your password to confirm"
-                    value={deletePassword}
-                    onChange={(e) => setDeletePassword(e.target.value)}
-                    className="w-full rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs"
-                  />
+                  <div>
+                    <label className="block text-[11px] font-bold text-rose-700 mb-1">
+                      Confirm password
+                      <RequiredMark />
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      autoComplete="current-password"
+                      placeholder="Enter your password to confirm"
+                      value={deletePassword}
+                      onChange={(e) => setDeletePassword(e.target.value)}
+                      className="w-full rounded-xl border border-rose-300 bg-white px-3 py-2 text-xs"
+                    />
+                  </div>
                   <button
                     type="submit"
                     disabled={deleteBusy}
@@ -827,23 +891,35 @@ export function SettingsPage({ state }: SettingsPageProps) {
 
             <form onSubmit={handleAddChip} className="space-y-2 border-t border-slate-100 pt-3">
               <div className="grid grid-cols-3 gap-2">
-                <input
-                  type="text"
-                  required
-                  placeholder="Preset label"
-                  value={chipLabel}
-                  onChange={(e) => setChipLabel(e.target.value)}
-                  className="col-span-2 rounded-xl border border-slate-200 px-2.5 py-2 text-xs"
-                />
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  required
-                  placeholder={sym}
-                  value={chipAmount}
-                  onChange={(e) => setChipAmount(e.target.value)}
-                  className="rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-bold tabular-nums"
-                />
+                <div className="col-span-2">
+                  <label className="block text-[10px] font-bold text-slate-700 mb-1">
+                    Preset Label
+                    <RequiredMark />
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g., Morning Coffee"
+                    value={chipLabel}
+                    onChange={(e) => setChipLabel(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-700 mb-1">
+                    Amount ({sym})
+                    <RequiredMark />
+                  </label>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    required
+                    placeholder="0"
+                    value={chipAmount}
+                    onChange={(e) => setChipAmount(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold tabular-nums"
+                  />
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <select
@@ -922,14 +998,17 @@ export function SettingsPage({ state }: SettingsPageProps) {
               onSubmit={handleAddCategory}
               className="space-y-2.5 border-t border-slate-100 pt-3"
             >
-              <div className="text-xs font-bold text-slate-700">Add Custom Category</div>
+              <div className="text-xs font-bold text-slate-700">
+                Add Custom Category
+                <RequiredMark />
+              </div>
               <input
                 type="text"
                 required
                 placeholder="e.g., Pet Care, Gym, Freelance Tools, Laundry"
                 value={catName}
                 onChange={(e) => setCatName(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
               />
               <div className="grid grid-cols-2 gap-2">
                 <select

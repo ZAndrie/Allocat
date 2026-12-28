@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { loginAccount, loginAsDemoAccount } from '../../db';
 import { useToast } from '../../context/ToastContext';
-import { AllocatLogo } from '../../components';
+import { AllocatLogo, FieldLegend, RequiredMark } from '../../components';
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -124,6 +124,7 @@ export function LoginPage() {
             >
               Sign in
             </h2>
+            <FieldLegend className="anim-editorial-rise mt-1.5" />
 
             {error && (
               <div
@@ -143,9 +144,10 @@ export function LoginPage() {
               <div>
                 <label
                   htmlFor="login-email"
-                  className="block text-[15px] font-normal text-[#3F3F46] mb-1.5"
+                  className="block text-[15px] font-medium text-[#18181B] mb-1.5"
                 >
                   Email
+                  <RequiredMark />
                 </label>
                 <input
                   id="login-email"
@@ -162,9 +164,10 @@ export function LoginPage() {
               <div>
                 <label
                   htmlFor="login-password"
-                  className="block text-[15px] font-normal text-[#3F3F46] mb-1.5"
+                  className="block text-[15px] font-medium text-[#18181B] mb-1.5"
                 >
                   Password
+                  <RequiredMark />
                 </label>
                 <div className="relative">
                   <input

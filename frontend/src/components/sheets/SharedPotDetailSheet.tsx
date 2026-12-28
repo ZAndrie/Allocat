@@ -38,6 +38,7 @@ import {
   uploadReceiptIfOnline,
 } from '../../db';
 import { useToast } from '../../context/ToastContext';
+import { FieldLegend, OptionalTag, RequiredMark } from '../ui/FieldLabel';
 
 interface SharedPotDetailSheetProps {
   pot: Bucket;
@@ -361,30 +362,44 @@ export function SharedPotDetailSheet({
         {tab === 'MEMBERS' ? (
           <div className="space-y-3">
             {/* Add member form */}
-            <form onSubmit={handleAddMember} className="flex gap-2">
-              <input
-                type="text"
-                required
-                placeholder="Member name"
-                value={memberName}
-                onChange={(e) => setMemberName(e.target.value)}
-                className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs"
-              />
-              <input
-                type="number"
-                inputMode="decimal"
-                required
-                placeholder="₱ Share"
-                value={memberExpected}
-                onChange={(e) => setMemberExpected(e.target.value)}
-                className="w-20 rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-bold tabular-nums"
-              />
-              <button
-                type="submit"
-                className="inline-flex items-center justify-center rounded-xl bg-violet-600 px-3 text-white hover:bg-violet-700"
-              >
-                <Plus className="h-4 w-4" />
-              </button>
+            <form onSubmit={handleAddMember} className="space-y-1.5">
+              <div className="grid grid-cols-12 gap-2 items-end">
+                <div className="col-span-7">
+                  <label className="block text-[10px] font-bold uppercase tracking-wide text-slate-600 mb-1">
+                    Member Name
+                    <RequiredMark />
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g., Jamie Cruz"
+                    value={memberName}
+                    onChange={(e) => setMemberName(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                  />
+                </div>
+                <div className="col-span-3">
+                  <label className="block text-[10px] font-bold uppercase tracking-wide text-slate-600 mb-1">
+                    Share (₱)
+                    <RequiredMark />
+                  </label>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    required
+                    placeholder="200"
+                    value={memberExpected}
+                    onChange={(e) => setMemberExpected(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold tabular-nums"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="col-span-2 inline-flex h-[34px] items-center justify-center rounded-xl bg-violet-600 px-3 text-white hover:bg-violet-700"
+                >
+                  <Plus className="h-4 w-4" />
+                </button>
+              </div>
             </form>
 
             {potContributors.length === 0 ? (
@@ -455,39 +470,60 @@ export function SharedPotDetailSheet({
               onSubmit={handleLogPotExpense}
               className="rounded-2xl border border-violet-200 bg-violet-50/40 p-3 space-y-2.5"
             >
-              <div className="text-xs font-bold text-violet-900">
-                Log Group Expense (with Receipt Proof)
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-xs font-bold text-violet-900">
+                  Log Group Expense
+                </div>
+                <FieldLegend />
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  required
-                  placeholder="Amount ₱"
-                  value={expAmount}
-                  onChange={(e) => setExpAmount(e.target.value)}
-                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold tabular-nums"
-                />
-                <select
-                  value={expCatId}
-                  onChange={(e) => setExpCatId(e.target.value)}
-                  className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold"
-                >
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wide text-slate-700 mb-1">
+                    Amount (₱)
+                    <RequiredMark />
+                  </label>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    required
+                    placeholder="0.00"
+                    value={expAmount}
+                    onChange={(e) => setExpAmount(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wide text-slate-700 mb-1">
+                    Category
+                    <RequiredMark />
+                  </label>
+                  <select
+                    value={expCatId}
+                    onChange={(e) => setExpCatId(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold"
+                  >
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
-              <input
-                type="text"
-                required
-                placeholder="Item description (e.g., Resort deposit, group dinner, supplies)"
-                value={expNote}
-                onChange={(e) => setExpNote(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs"
-              />
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wide text-slate-700 mb-1">
+                  Description
+                  <RequiredMark />
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g., Resort deposit, group dinner, supplies"
+                  value={expNote}
+                  onChange={(e) => setExpNote(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                />
+              </div>
               <div className="flex items-center justify-between gap-2">
                 <button
                   type="button"
@@ -495,7 +531,10 @@ export function SharedPotDetailSheet({
                   className="inline-flex items-center gap-1.5 rounded-xl border border-violet-200 bg-white px-3 py-2 text-xs font-semibold text-violet-800 hover:bg-violet-50"
                 >
                   <Camera className="h-3.5 w-3.5" />
-                  {receiptFile ? `Attached: ${receiptFile.name.slice(0, 14)}…` : 'Attach Receipt Photo'}
+                  <span>
+                    {receiptFile ? `Attached: ${receiptFile.name.slice(0, 14)}…` : 'Receipt Photo'}
+                  </span>
+                  {!receiptFile && <OptionalTag />}
                 </button>
                 <input
                   ref={receiptInputRef}

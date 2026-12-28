@@ -29,7 +29,7 @@ import {
   type TrackerPresetId,
 } from '../../core';
 import { completeOnboarding, seedFullDemoData } from '../../db';
-import { AllocatLogo } from '../../components';
+import { AllocatLogo, FieldLegend, OptionalTag, RequiredMark } from '../../components';
 
 const CYCLES: Array<{ value: AllowanceCycle; label: string; sub: string }> = [
   { value: 'DAILY', label: 'Daily', sub: 'Daily cashflow' },
@@ -266,6 +266,7 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                   <p className="mt-1 text-xs text-slate-500">
                     Pick a starter preset (fully editable later in Settings).
                   </p>
+                  <FieldLegend className="mt-1" />
                 </div>
 
                 {/* Preset Picker */}
@@ -289,25 +290,27 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                    <label className="block text-xs font-bold text-slate-800 mb-1">
                       Display Name
+                      <OptionalTag />
                     </label>
                     <input
                       type="text"
                       placeholder="e.g., Alex"
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                    <label className="block text-xs font-bold text-slate-800 mb-1">
                       Preferred Currency
+                      <RequiredMark />
                     </label>
                     <select
                       value={currencyCode}
                       onChange={(e) => setCurrencyCode(e.target.value as CurrencyCode)}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-slate-800 focus:border-teal-500 focus:bg-white focus:outline-none"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 focus:border-teal-500 focus:outline-none"
                     >
                       {CURRENCY_OPTIONS.map((c) => (
                         <option key={c.code} value={c.code}>
@@ -319,8 +322,9 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  <label className="block text-xs font-bold text-slate-800 mb-1.5">
                     Income / Budget Cycle
+                    <RequiredMark />
                   </label>
                   <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
                     {CYCLES.map((c) => (
@@ -342,20 +346,23 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                    <label className="block text-xs font-bold text-slate-800 mb-1">
                       Next Income / Reset Date
+                      <RequiredMark />
                     </label>
                     <input
                       type="date"
+                      required
                       value={nextDate}
                       min={todayKey}
                       onChange={(e) => setNextDate(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                    <label className="block text-xs font-bold text-slate-800 mb-1">
                       Daily Surplus Rollover
+                      <RequiredMark />
                     </label>
                     <select
                       value={rolloverMode}
@@ -412,15 +419,16 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className={simpleWalletMode ? 'sm:col-span-3' : ''}>
-                    <label className="block text-xs font-bold text-slate-600 mb-1">
+                    <label className="block text-xs font-bold text-slate-800 mb-1">
                       {simpleWalletMode ? `Total Available (${sym})` : `Cash on Hand (${sym})`}
+                      <RequiredMark />
                     </label>
                     <input
                       type="number"
                       inputMode="decimal"
                       value={cashInput}
                       onChange={(e) => setCashInput(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-base font-bold tabular-nums focus:border-teal-500 focus:bg-white focus:outline-none"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base font-bold tabular-nums focus:border-teal-500 focus:outline-none"
                     />
                   </div>
                   {!simpleWalletMode && (
@@ -428,25 +436,27 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                       <div>
                         <label className="block text-xs font-bold text-slate-600 mb-1">
                           Primary E-Wallet ({sym})
+                          <OptionalTag />
                         </label>
                         <input
                           type="number"
                           inputMode="decimal"
                           value={ewalletInput}
                           onChange={(e) => setEwalletInput(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-base font-bold tabular-nums focus:border-teal-500 focus:bg-white focus:outline-none"
+                          className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-base font-bold tabular-nums focus:border-teal-500 focus:bg-white focus:outline-none"
                         />
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-slate-600 mb-1">
                           Secondary / Bank ({sym})
+                          <OptionalTag />
                         </label>
                         <input
                           type="number"
                           inputMode="decimal"
                           value={bankInput}
                           onChange={(e) => setBankInput(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-base font-bold tabular-nums focus:border-teal-500 focus:bg-white focus:outline-none"
+                          className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-base font-bold tabular-nums focus:border-teal-500 focus:bg-white focus:outline-none"
                         />
                       </div>
                     </>
@@ -456,6 +466,7 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                 <div className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4">
                   <label className="block text-xs font-bold text-indigo-800 mb-1.5">
                     Already Set Aside for Emergency Savings ({sym})
+                    <OptionalTag />
                   </label>
                   <input
                     type="number"

@@ -20,7 +20,7 @@ import {
   type AllocatState,
 } from '../../db';
 import { useToast } from '../../context/ToastContext';
-import { AppIcon } from '../../components';
+import { AppIcon, FieldLegend, OptionalTag, RequiredMark } from '../../components';
 
 interface LedgerPageProps {
   state: AllocatState;
@@ -390,28 +390,33 @@ export function LedgerPage({ state }: LedgerPageProps) {
               </button>
             </div>
 
+            <FieldLegend />
+
             <div>
-              <label className="block text-[11px] font-bold text-slate-500 mb-1">
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">
                 Occurred Date (backdating preserves today’s ceiling)
+                <RequiredMark />
               </label>
               <input
                 type="date"
+                required
                 value={editDate}
                 max={toLocalDateKey()}
                 onChange={(e) => setEditDate(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
               />
             </div>
 
             {editingTx.transaction_type === 'EXPENSE' && (
               <div>
-                <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">
                   Category
+                  <RequiredMark />
                 </label>
                 <select
                   value={editCatId}
                   onChange={(e) => setEditCatId(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
                 >
                   {state.categories.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -423,12 +428,16 @@ export function LedgerPage({ state }: LedgerPageProps) {
             )}
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-500 mb-1">Note</label>
+              <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                Note
+                <OptionalTag />
+              </label>
               <input
                 type="text"
+                placeholder="Add a short note"
                 value={editNote}
                 onChange={(e) => setEditNote(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs focus:bg-white"
               />
             </div>
 
