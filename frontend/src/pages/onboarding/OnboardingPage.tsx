@@ -105,7 +105,6 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
     ...DEFAULT_TRACKER_MODULES,
   });
   const [colorTheme, setColorTheme] = useState<ColorThemeId>('charcoal-emerald');
-  const [themeFilter, setThemeFilter] = useState<'ALL' | 'LIGHT' | 'DARK'>('ALL');
 
   const [displayName, setDisplayName] = useState(defaultName);
   const [currencyCode, setCurrencyCode] = useState<CurrencyCode>('PHP');
@@ -128,9 +127,8 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
   const activeFeatureCount = Object.values(modules).filter(Boolean).length;
   const activeThemeObj = COLOR_THEMES.find((t) => t.id === colorTheme) ?? COLOR_THEMES[0];
   const isDarkTheme = isColorThemeDark(colorTheme);
-  const visibleThemes = COLOR_THEMES.filter((t) =>
-    themeFilter === 'ALL' ? true : themeFilter === 'DARK' ? Boolean(t.isDark) : !t.isDark
-  );
+  const lightThemes = COLOR_THEMES.filter((t) => !t.isDark);
+  const darkThemes = COLOR_THEMES.filter((t) => Boolean(t.isDark));
 
   const handlePresetSelect = (nextPreset: TrackerPresetId) => {
     setPreset(nextPreset);
@@ -342,7 +340,11 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
           </span>
         </div>
 
-        <div className="flex-1 flex flex-col justify-between px-6 sm:px-10 lg:px-12 py-6 max-w-3xl w-full mx-auto">
+        <div
+          className={`flex-1 flex flex-col justify-between px-6 sm:px-8 lg:px-10 py-5 w-full mx-auto ${
+            step === 2 ? 'max-w-5xl' : 'max-w-3xl'
+          }`}
+        >
           {/* STEP 1: COMPACT, 3-SECOND SCANNABLE FEATURE PICKER */}
           {step === 1 && (
             <div className="space-y-5">
@@ -453,7 +455,7 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
             </div>
           )}
 
-          {/* STEP 2: PER-ACCOUNT COLOR THEME (14 CURATED PALETTES) */}
+          {/* STEP 2: PER-ACCOUNT COLOR THEME (ALL 14 VISIBLE IN ONE GLANCE) */}
           {step === 2 && (
             <div className="space-y-4">
               <div className="flex flex-wrap items-end justify-between gap-3">
@@ -462,143 +464,173 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                     Pick your color theme
                   </h2>
                   <p className="mt-1 text-sm" style={{ color: 'var(--ws-text-muted)' }}>
-                    {COLOR_THEMES.length} themes available — click any card to preview live.
+                    Click any palette to preview it live across your workspace.
                   </p>
                 </div>
 
+                {/* Active Theme Live Badge */}
                 <div
-                  className="inline-flex rounded-full border p-0.5 text-xs"
-                  style={{ borderColor: 'var(--ws-border)' }}
+                  className="inline-flex items-center gap-2.5 rounded-full border px-3.5 py-1.5 text-xs"
+                  style={{
+                    borderColor: 'var(--ws-border)',
+                    backgroundColor: 'var(--ws-surface-muted)',
+                  }}
                 >
-                  {(
-                    [
-                      { id: 'ALL', label: `All (${COLOR_THEMES.length})` },
-                      { id: 'LIGHT', label: 'Light' },
-                      { id: 'DARK', label: 'Dark' },
-                    ] as const
-                  ).map((f) => (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => setThemeFilter(f.id)}
-                      style={
-                        themeFilter === f.id
-                          ? {
-                              backgroundColor: 'var(--ws-primary)',
-                              color: 'var(--ws-primary-fg)',
-                            }
-                          : { color: 'var(--ws-text-muted)' }
-                      }
-                      className="rounded-full px-3 py-1 transition cursor-pointer"
-                    >
-                      {f.label}
-                    </button>
-                  ))}
+                  <span className="inline-flex items-center -space-x-1">
+                    <span
+                      className="h-3.5 w-3.5 rounded-full border border-white/80"
+                      style={{ backgroundColor: activeThemeObj.primary }}
+                    />
+                    <span
+                      className="h-3.5 w-3.5 rounded-full border border-white/80"
+                      style={{ backgroundColor: activeThemeObj.accent }}
+                    />
+                    <span
+                      className="h-3.5 w-3.5 rounded-full border border-black/15"
+                      style={{ backgroundColor: activeThemeObj.canvas }}
+                    />
+                  </span>
+                  <span className="font-semibold" style={{ color: 'var(--ws-text)' }}>
+                    {activeThemeObj.name}
+                  </span>
+                  <span style={{ color: 'var(--ws-text-muted)' }}>
+                    · {activeThemeObj.isDark ? 'Dark' : 'Light'}
+                  </span>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 max-h-[370px] overflow-y-auto pr-1">
-                {visibleThemes.map((theme) => {
-                  const active = colorTheme === theme.id;
-                  return (
-                    <button
-                      key={theme.id}
-                      type="button"
-                      onClick={() => setColorTheme(theme.id)}
-                      style={{
-                        borderColor: active ? 'var(--ws-accent)' : 'var(--ws-border)',
-                        backgroundColor: active ? 'var(--ws-accent-soft)' : 'transparent',
-                      }}
-                      className="rounded-xl border p-2.5 text-left transition cursor-pointer space-y-2 hover:opacity-95"
-                    >
-                      <div
-                        className="h-11 rounded-lg border overflow-hidden flex"
+              {/* Light Themes — 5x2 grid (all 10 visible immediately) */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span
+                    className="text-[11px] uppercase tracking-[0.14em]"
+                    style={{ color: 'var(--ws-text-muted)' }}
+                  >
+                    Light palettes ({lightThemes.length})
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
+                  {lightThemes.map((theme) => {
+                    const active = colorTheme === theme.id;
+                    return (
+                      <button
+                        key={theme.id}
+                        type="button"
+                        onClick={() => setColorTheme(theme.id)}
+                        title={theme.description}
                         style={{
-                          backgroundColor: theme.canvas,
-                          borderColor: theme.isDark ? '#27272A' : '#E4E4E7',
+                          borderColor: active ? theme.accent : 'var(--ws-border)',
+                          backgroundColor: active
+                            ? 'var(--ws-accent-soft)'
+                            : 'var(--ws-surface)',
+                          boxShadow: active ? `0 0 0 2px ${theme.accent}` : undefined,
                         }}
+                        className="group relative overflow-hidden rounded-xl border text-left transition cursor-pointer hover:-translate-y-0.5 hover:shadow-sm"
                       >
-                        <div
-                          className="w-1/3 p-1.5 flex flex-col justify-between"
-                          style={{ backgroundColor: theme.primary }}
-                        >
-                          <div className="h-1 w-5 rounded-full bg-white/80" />
+                        <div className="relative h-11 w-full flex">
                           <div
-                            className="h-1 w-6 rounded-full"
+                            className="flex-[5]"
+                            style={{ backgroundColor: theme.primary }}
+                          />
+                          <div
+                            className="flex-[2.5]"
                             style={{ backgroundColor: theme.accent }}
                           />
-                        </div>
-                        <div className="flex-1 p-1.5 flex flex-col justify-between">
                           <div
-                            className="h-3.5 rounded border px-1.5 flex items-center justify-between"
-                            style={{
-                              backgroundColor: theme.surface,
-                              borderColor: theme.isDark ? '#3F3F46' : '#E4E4E7',
-                            }}
-                          >
-                            <div
-                              className="h-1 w-6 rounded-full"
+                            className="flex-[2.5] border-l border-black/10"
+                            style={{ backgroundColor: theme.canvas }}
+                          />
+                          {active && (
+                            <span
                               style={{
-                                backgroundColor: theme.isDark ? '#F4F4F5' : theme.primary,
+                                backgroundColor: theme.accent,
+                                color: '#FFFFFF',
                               }}
-                            />
-                            <div
-                              className="h-1.5 w-1.5 rounded-full"
-                              style={{ backgroundColor: theme.accent }}
-                            />
-                          </div>
-                          <div className="grid grid-cols-2 gap-1">
-                            <div
-                              className="h-2.5 rounded-xs border"
-                              style={{
-                                backgroundColor: theme.surface,
-                                borderColor: theme.isDark ? '#3F3F46' : '#E4E4E7',
-                              }}
-                            />
-                            <div
-                              className="h-2.5 rounded-xs border"
-                              style={{
-                                backgroundColor: theme.surface,
-                                borderColor: theme.isDark ? '#3F3F46' : '#E4E4E7',
-                              }}
-                            />
-                          </div>
+                              className="absolute top-1.5 right-1.5 flex h-4.5 w-4.5 items-center justify-center rounded-full shadow-xs ring-2 ring-white"
+                            >
+                              <Check className="h-2.5 w-2.5 stroke-[3]" />
+                            </span>
+                          )}
                         </div>
-                      </div>
-
-                      <div className="flex items-center justify-between gap-1.5">
-                        <div className="min-w-0">
+                        <div className="px-2.5 py-2">
                           <div
-                            className="text-xs font-semibold truncate"
+                            className="text-xs font-semibold leading-tight truncate"
                             style={{ color: 'var(--ws-text)' }}
                           >
                             {theme.name}
                           </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Dark Themes — 4x1 row (all 4 visible immediately) */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span
+                    className="text-[11px] uppercase tracking-[0.14em]"
+                    style={{ color: 'var(--ws-text-muted)' }}
+                  >
+                    Dark palettes ({darkThemes.length})
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  {darkThemes.map((theme) => {
+                    const active = colorTheme === theme.id;
+                    return (
+                      <button
+                        key={theme.id}
+                        type="button"
+                        onClick={() => setColorTheme(theme.id)}
+                        title={theme.description}
+                        style={{
+                          borderColor: active ? theme.accent : 'var(--ws-border)',
+                          backgroundColor: active
+                            ? 'var(--ws-accent-soft)'
+                            : 'var(--ws-surface)',
+                          boxShadow: active ? `0 0 0 2px ${theme.accent}` : undefined,
+                        }}
+                        className="group relative overflow-hidden rounded-xl border text-left transition cursor-pointer hover:-translate-y-0.5 hover:shadow-sm"
+                      >
+                        <div className="relative h-11 w-full flex">
                           <div
-                            className="text-[10px] truncate"
-                            style={{ color: 'var(--ws-text-muted)' }}
+                            className="flex-[4.5]"
+                            style={{ backgroundColor: theme.canvas }}
+                          />
+                          <div
+                            className="flex-[3] border-l border-white/10"
+                            style={{ backgroundColor: theme.primary }}
+                          />
+                          <div
+                            className="flex-[2.5]"
+                            style={{ backgroundColor: theme.accent }}
+                          />
+                          {active && (
+                            <span
+                              style={{
+                                backgroundColor: theme.accent,
+                                color: '#09090B',
+                              }}
+                              className="absolute top-1.5 right-1.5 flex h-4.5 w-4.5 items-center justify-center rounded-full shadow-xs ring-2 ring-black/60"
+                            >
+                              <Check className="h-2.5 w-2.5 stroke-[3]" />
+                            </span>
+                          )}
+                        </div>
+                        <div className="px-2.5 py-2 flex items-center justify-between gap-2">
+                          <div
+                            className="text-xs font-semibold leading-tight truncate"
+                            style={{ color: 'var(--ws-text)' }}
                           >
-                            {theme.isDark ? 'Dark' : 'Light'}
+                            {theme.name}
                           </div>
                         </div>
-                        <span
-                          style={
-                            active
-                              ? {
-                                  backgroundColor: 'var(--ws-accent)',
-                                  borderColor: 'var(--ws-accent)',
-                                  color: isDarkTheme ? '#09090B' : '#FFFFFF',
-                                }
-                              : { borderColor: 'var(--ws-border)' }
-                          }
-                          className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border"
-                        >
-                          {active && <Check className="h-2.5 w-2.5" />}
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           )}

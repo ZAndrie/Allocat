@@ -38,7 +38,7 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 - **Highlights**:
   - **10 New Editorial Color Schemes**: Added **Espresso & Linen**, **Burgundy & Cream**, **Slate & Cobalt**, **Plum & Sand**, **Olive & Parchment**, **Terracotta & Oat**, **Graphite & Teal** (light), plus **Obsidian & Gold**, **Ocean Night**, and **Evergreen Dark** (dark) in `frontend/src/core/types.ts` and `frontend/src/styles/index.css`
   - **Unified Light/Dark Theme Modes**: Standardized workspace styling with `data-theme-mode="light" | "dark"` via `isColorThemeDark()` in `WorkspaceLayout.tsx` and `OnboardingPage.tsx`
-  - **Clean Picker UX**: Added **All (14) / Light / Dark** filter pills and a compact scrollable 3-column preview grid in Onboarding Step 2 (`OnboardingPage.tsx`) plus a scrollable 2-column swatch picker in Settings (`SettingsPage.tsx`)
+  - **One-Glance Swatch Board UX**: Redesigned Onboarding Step 2 (`OnboardingPage.tsx`) and Settings (`SettingsPage.tsx`) to display all 14 palettes simultaneously with bold 3-tone color bands (**Light palettes** in a 5×2 grid + **Dark palettes** in a 4×1 row, zero scrollbars) and an active live palette badge
   - **Backend Validation**: Updated `backend/app/Http/Requests/Api/V1/Auth/UpdateProfileRequest.php` to validate and sync all 14 color theme IDs cleanly to Neon PostgreSQL
 
 ## `v1.3.0-account-preferences-themes` — Per-Account Feature Customizer & Live Color Themes (2026-12-28)
