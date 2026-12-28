@@ -4,6 +4,13 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v0.5.4-serif-editorial-grid` — Times New Roman Typography & Architectural Hero Grid (2026-12-28)
+- **Summary**: Switched the entire system to **Times New Roman** with size-driven editorial emphasis and added a subtle archival ledger grid plus a framed 3-column architectural grid to the hero section.
+- **Highlights**:
+  - Global **Times New Roman** typography across all public and workspace views (using scale contrast rather than heavy bolding for hierarchy)
+  - Subtle hairline ledger paper grid and framed 3-column editorial strip in the centered hero
+  - Matching hairline 3-column grid for **How it works** and refined serif readability across all sections
+
 ## `v0.5.3-editorial-landing` — Calm, User-Friendly Landing Page Redesign (2026-12-28)
 - **Summary**: Rebuilt the public landing page with a restrained editorial design—removing bloated simulator/preview widgets, rainbow card walls, visual clichés, and technical developer jargon in favor of warm, plain-English copy.
 - **Highlights**:

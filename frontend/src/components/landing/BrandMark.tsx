@@ -64,11 +64,11 @@ export function BrandMark({
         />
         <text
           x="256"
-          y="304"
+          y="308"
           textAnchor="middle"
-          fontFamily="system-ui, -apple-system, BlinkMacSystemFont, sans-serif"
-          fontSize={fontSize}
-          fontWeight="800"
+          fontFamily="'Times New Roman', Times, Georgia, serif"
+          fontSize={fontSize + 10}
+          fontWeight="700"
           fill="#FFFFFF"
         >
           {glyph}

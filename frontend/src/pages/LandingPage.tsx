@@ -16,6 +16,24 @@ const NAV_LINKS = [
 
 type SectionId = 'top' | (typeof NAV_LINKS)[number]['id'];
 
+const HERO_GRID_ITEMS = [
+  {
+    heading: 'One daily number',
+    detail:
+      'Your true spending limit after savings and upcoming bills are already set aside.',
+  },
+  {
+    heading: 'Separate group pots',
+    detail:
+      'Hold trip, rent, or shared collections apart so they never mix with your budget.',
+  },
+  {
+    heading: 'Private on your device',
+    detail:
+      'Works even without internet, stays under your control, and never asks for bank logins.',
+  },
+];
+
 const STEPS = [
   {
     number: '01',
@@ -158,7 +176,7 @@ export function LandingPage({ state }: LandingPageProps) {
         className={`sticky top-0 z-40 border-b transition-colors duration-200 ${
           hasScrolled
             ? 'border-stone-200/90 bg-[#FAF9F6]/95 backdrop-blur-md'
-            : 'border-transparent bg-[#FAF9F6]/90 backdrop-blur-sm'
+            : 'border-stone-200/60 bg-[#FAF9F6]/90 backdrop-blur-sm'
         }`}
       >
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-5 sm:px-6 lg:px-8 h-[72px]">
@@ -169,7 +187,7 @@ export function LandingPage({ state }: LandingPageProps) {
             className="flex items-center gap-2.5 text-left cursor-pointer shrink-0"
           >
             <BrandMark size="sm" />
-            <span className="text-[17px] font-bold tracking-tight text-stone-900 whitespace-nowrap">
+            <span className="text-xl font-normal tracking-tight text-stone-900 whitespace-nowrap">
               Allocat
             </span>
           </button>
@@ -177,7 +195,7 @@ export function LandingPage({ state }: LandingPageProps) {
           {/* Calm Navigation */}
           <nav
             aria-label="Primary"
-            className="hidden md:flex items-center gap-7 text-sm font-medium text-stone-600"
+            className="hidden md:flex items-center gap-8 text-[15px] text-stone-600"
           >
             {NAV_LINKS.map((item) => {
               const isActive = activeSection === item.id;
@@ -188,7 +206,7 @@ export function LandingPage({ state }: LandingPageProps) {
                   onClick={() => scrollTo(item.id)}
                   className={`whitespace-nowrap transition-colors cursor-pointer ${
                     isActive
-                      ? 'text-stone-950 font-semibold'
+                      ? 'text-stone-950 underline underline-offset-8 decoration-stone-400'
                       : 'hover:text-stone-950'
                   }`}
                 >
@@ -204,7 +222,7 @@ export function LandingPage({ state }: LandingPageProps) {
               <button
                 type="button"
                 onClick={() => navigate('/dashboard')}
-                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-stone-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-stone-800 transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-stone-900 px-5 py-2.5 text-[15px] text-white hover:bg-stone-800 transition cursor-pointer"
               >
                 Open workspace
                 <ArrowRight className="h-4 w-4" />
@@ -214,14 +232,14 @@ export function LandingPage({ state }: LandingPageProps) {
                 <button
                   type="button"
                   onClick={() => navigate('/login')}
-                  className="hidden sm:inline-flex whitespace-nowrap px-3 py-2 text-sm font-medium text-stone-700 hover:text-stone-950 transition cursor-pointer"
+                  className="hidden sm:inline-flex whitespace-nowrap px-3 py-2 text-[15px] text-stone-700 hover:text-stone-950 transition cursor-pointer"
                 >
                   Log in
                 </button>
                 <button
                   type="button"
                   onClick={() => navigate('/register')}
-                  className="inline-flex items-center whitespace-nowrap rounded-full bg-stone-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-stone-800 transition cursor-pointer"
+                  className="inline-flex items-center whitespace-nowrap rounded-full bg-stone-900 px-5 py-2.5 text-[15px] text-white hover:bg-stone-800 transition cursor-pointer"
                 >
                   Get started
                 </button>
@@ -249,7 +267,7 @@ export function LandingPage({ state }: LandingPageProps) {
                   key={item.id}
                   type="button"
                   onClick={() => scrollTo(item.id)}
-                  className="rounded-lg px-3 py-2.5 text-left text-sm font-medium text-stone-700 hover:bg-stone-50 hover:text-stone-950 transition cursor-pointer"
+                  className="rounded-lg px-3 py-2.5 text-left text-base text-stone-700 hover:bg-stone-50 hover:text-stone-950 transition cursor-pointer"
                 >
                   {item.label}
                 </button>
@@ -264,7 +282,7 @@ export function LandingPage({ state }: LandingPageProps) {
                     setMobileMenuOpen(false);
                     navigate('/dashboard');
                   }}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-stone-800 transition cursor-pointer"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-stone-900 px-4 py-2.5 text-[15px] text-white hover:bg-stone-800 transition cursor-pointer"
                 >
                   Open workspace
                   <ArrowRight className="h-4 w-4" />
@@ -277,7 +295,7 @@ export function LandingPage({ state }: LandingPageProps) {
                       setMobileMenuOpen(false);
                       navigate('/login');
                     }}
-                    className="flex-1 whitespace-nowrap rounded-full border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-stone-800 hover:bg-stone-50 transition cursor-pointer"
+                    className="flex-1 whitespace-nowrap rounded-full border border-stone-300 bg-white px-4 py-2.5 text-[15px] text-stone-800 hover:bg-stone-50 transition cursor-pointer"
                   >
                     Log in
                   </button>
@@ -287,7 +305,7 @@ export function LandingPage({ state }: LandingPageProps) {
                       setMobileMenuOpen(false);
                       navigate('/register');
                     }}
-                    className="flex-1 whitespace-nowrap rounded-full bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-stone-800 transition cursor-pointer"
+                    className="flex-1 whitespace-nowrap rounded-full bg-stone-900 px-4 py-2.5 text-[15px] text-white hover:bg-stone-800 transition cursor-pointer"
                   >
                     Get started
                   </button>
@@ -299,135 +317,159 @@ export function LandingPage({ state }: LandingPageProps) {
       </header>
 
       <main className="flex-1">
-        {/* Centered Editorial Hero */}
-        <section className="bg-[#FAF9F6] py-24 sm:py-32 lg:py-36">
-          <div className="mx-auto max-w-3xl px-5 sm:px-6 lg:px-8 text-center space-y-6">
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-[-0.035em] text-stone-900 leading-[1.06]">
-              Know what’s safe to spend today.
-            </h1>
+        {/* Centered Editorial Hero with Architectural Ledger Grid */}
+        <section className="relative bg-[#FAF9F6] overflow-hidden">
+          {/* Subtle Archival Ledger Paper Grid */}
+          <div
+            className="pointer-events-none absolute inset-0 bg-editorial-grid"
+            aria-hidden="true"
+          />
 
-            <p className="mx-auto max-w-xl text-base sm:text-lg text-stone-600 leading-relaxed">
-              Set aside your savings, upcoming bills, and shared group money first.
-              Allocat gives you one honest daily number—so you never have to do mental
-              math before buying lunch.
-            </p>
+          <div className="relative mx-auto max-w-6xl px-5 sm:px-6 lg:px-8">
+            <div className="border-x border-stone-200/90">
+              {/* Centered Display Masthead */}
+              <div className="px-6 sm:px-12 pt-12 pb-12 sm:pt-16 sm:pb-14 lg:pt-16 lg:pb-14 text-center space-y-5">
+                <h1 className="mx-auto max-w-4xl text-5xl sm:text-6xl lg:text-[4.5rem] font-normal tracking-[-0.025em] text-stone-900 leading-[1.05]">
+                  Know what’s <em className="italic text-teal-800">safe</em> to spend today.
+                </h1>
 
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-              {isAuthenticated ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => navigate('/dashboard')}
-                    className="inline-flex items-center gap-2 rounded-full bg-teal-700 px-6 py-3 text-sm font-semibold text-white hover:bg-teal-800 transition cursor-pointer"
-                  >
-                    Open your workspace
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => scrollTo('how-it-works')}
-                    className="inline-flex items-center rounded-full border border-stone-300 bg-white px-6 py-3 text-sm font-semibold text-stone-800 hover:border-stone-400 hover:bg-stone-50 transition cursor-pointer"
-                  >
-                    How it works
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => navigate('/register')}
-                    className="inline-flex items-center gap-2 rounded-full bg-teal-700 px-6 py-3 text-sm font-semibold text-white hover:bg-teal-800 transition cursor-pointer"
-                  >
-                    Get started free
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => navigate('/login')}
-                    className="inline-flex items-center rounded-full border border-stone-300 bg-white px-6 py-3 text-sm font-semibold text-stone-800 hover:border-stone-400 hover:bg-stone-50 transition cursor-pointer"
-                  >
-                    Try the demo
-                  </button>
-                </>
-              )}
+                <p className="mx-auto max-w-xl text-lg sm:text-xl font-normal text-stone-600 leading-relaxed">
+                  Set aside your savings, upcoming bills, and shared group money first.
+                  Allocat gives you one honest daily number—so you never have to do mental
+                  math before buying lunch.
+                </p>
+
+                <div className="flex flex-wrap items-center justify-center gap-3.5 pt-1">
+                  {isAuthenticated ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/dashboard')}
+                        className="inline-flex items-center gap-2 rounded-full bg-teal-700 px-7 py-3 text-base text-white hover:bg-teal-800 transition cursor-pointer"
+                      >
+                        Open your workspace
+                        <ArrowRight className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => scrollTo('how-it-works')}
+                        className="inline-flex items-center rounded-full border border-stone-300 bg-white px-7 py-3 text-base text-stone-800 hover:border-stone-400 hover:bg-stone-50 transition cursor-pointer"
+                      >
+                        How it works
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/register')}
+                        className="inline-flex items-center gap-2 rounded-full bg-teal-700 px-7 py-3 text-base text-white hover:bg-teal-800 transition cursor-pointer"
+                      >
+                        Get started free
+                        <ArrowRight className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/login')}
+                        className="inline-flex items-center rounded-full border border-stone-300 bg-white px-7 py-3 text-base text-stone-800 hover:border-stone-400 hover:bg-stone-50 transition cursor-pointer"
+                      >
+                        Try the demo
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                <p className="text-sm text-stone-500 pt-0.5">
+                  Free personal accounts · Private on your device · No bank connection needed
+                </p>
+              </div>
+
+              {/* 3-Column Architectural Editorial Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-stone-200/90 border-t border-stone-200/90 bg-white/80">
+                {HERO_GRID_ITEMS.map((item) => (
+                  <div key={item.heading} className="p-6 sm:p-7 space-y-2">
+                    <h2 className="text-2xl sm:text-[1.75rem] font-normal tracking-[-0.015em] text-stone-900 leading-snug">
+                      {item.heading}
+                    </h2>
+                    <p className="text-[15px] text-stone-600 leading-relaxed">
+                      {item.detail}
+                    </p>
+                  </div>
+                ))}
+              </div>
             </div>
-
-            <p className="text-xs text-stone-500 pt-1">
-              Free personal accounts · Private on your device · No bank connection needed
-            </p>
           </div>
         </section>
 
-        {/* How It Works — Unboxed Editorial 3-Step Flow */}
+        {/* How It Works — Architectural 3-Column Hairline Grid */}
         <section
           id="how-it-works"
-          className="scroll-mt-20 border-t border-stone-200/80 bg-white py-20 lg:py-24"
+          className="scroll-mt-20 border-t border-stone-200/90 bg-white py-20 lg:py-24"
         >
-          <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8 space-y-14">
-            <div className="max-w-2xl space-y-3">
-              <h2 className="text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-stone-900 leading-tight">
+          <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8 space-y-12">
+            <div className="max-w-2xl space-y-3.5">
+              <h2 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-normal tracking-[-0.02em] text-stone-900 leading-[1.12]">
                 Your bank balance doesn’t tell the whole story.
               </h2>
-              <p className="text-base text-stone-600 leading-relaxed">
+              <p className="text-lg text-stone-600 leading-relaxed">
                 Looking at one big number makes it easy to accidentally spend money that was
                 already meant for rent, savings, or a friend’s share. Allocat keeps it clear
                 in three steps.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-10 lg:gap-12">
+            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-stone-200 border border-stone-200">
               {STEPS.map((step) => (
-                <div
-                  key={step.number}
-                  className="border-t border-stone-200 pt-6 space-y-3"
-                >
-                  <div className="text-xs font-semibold tracking-wider text-teal-700 tabular-nums">
+                <div key={step.number} className="p-7 sm:p-9 space-y-3.5">
+                  <div className="text-3xl font-normal text-teal-800/80 tabular-nums">
                     {step.number}
                   </div>
-                  <h3 className="text-lg font-bold text-stone-900">{step.title}</h3>
-                  <p className="text-sm text-stone-600 leading-relaxed">{step.body}</p>
+                  <h3 className="text-2xl font-normal text-stone-900 leading-snug">
+                    {step.title}
+                  </h3>
+                  <p className="text-base text-stone-600 leading-relaxed">{step.body}</p>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* Everyday Features — Asymmetric Editorial List */}
+        {/* Everyday Features — Asymmetric Editorial Grid */}
         <section
           id="features"
-          className="scroll-mt-20 border-t border-stone-200/80 bg-[#FAF9F6] py-20 lg:py-24"
+          className="scroll-mt-20 border-t border-stone-200/90 bg-[#FAF9F6] py-20 lg:py-24"
         >
           <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
               {/* Left Narrative + Plain Fit Summary */}
               <div className="lg:col-span-5 space-y-8">
-                <div className="space-y-3">
-                  <h2 className="text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-stone-900 leading-tight">
+                <div className="space-y-3.5">
+                  <h2 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-normal tracking-[-0.02em] text-stone-900 leading-[1.12]">
                     Made for how people actually spend.
                   </h2>
-                  <p className="text-base text-stone-600 leading-relaxed">
+                  <p className="text-lg text-stone-600 leading-relaxed">
                     Whether you receive a monthly salary, freelance payouts, shared household
                     bills, or a weekly allowance, Allocat adjusts to your routine without
                     getting in the way.
                   </p>
                 </div>
 
-                <dl className="divide-y divide-stone-200 border-y border-stone-200 text-sm">
+                <dl className="divide-y divide-stone-200 border-y border-stone-200 text-[15px]">
                   <div className="py-3.5 flex items-baseline justify-between gap-4">
-                    <dt className="font-medium text-stone-500">Currencies</dt>
-                    <dd className="text-right font-medium text-stone-900">
+                    <dt className="text-stone-500">Currencies</dt>
+                    <dd className="text-right text-stone-900">
                       PHP, USD, EUR, GBP, SGD, AUD, JPY
                     </dd>
                   </div>
                   <div className="py-3.5 flex items-baseline justify-between gap-4">
-                    <dt className="font-medium text-stone-500">Payday cycles</dt>
-                    <dd className="text-right font-medium text-stone-900">
+                    <dt className="text-stone-500">Payday cycles</dt>
+                    <dd className="text-right text-stone-900">
                       Daily, weekly, bi-weekly, monthly, irregular
                     </dd>
                   </div>
                   <div className="py-3.5 flex items-baseline justify-between gap-4">
-                    <dt className="font-medium text-stone-500">Starter setups</dt>
-                    <dd className="text-right font-medium text-stone-900">
+                    <dt className="text-stone-500">Starter setups</dt>
+                    <dd className="text-right text-stone-900">
                       Everyday, Salaried, Freelance, Student, Minimal
                     </dd>
                   </div>
@@ -435,13 +477,13 @@ export function LandingPage({ state }: LandingPageProps) {
               </div>
 
               {/* Right Hairline Feature List */}
-              <div className="lg:col-span-7 divide-y divide-stone-200 border-t border-stone-200">
+              <div className="lg:col-span-7 divide-y divide-stone-200 border-y border-stone-200">
                 {FEATURES.map((feature) => (
-                  <div key={feature.title} className="py-6 first:pt-0 lg:first:pt-6 space-y-1.5">
-                    <h3 className="text-base sm:text-lg font-bold text-stone-900">
+                  <div key={feature.title} className="py-6 space-y-2">
+                    <h3 className="text-2xl font-normal text-stone-900 leading-snug">
                       {feature.title}
                     </h3>
-                    <p className="text-sm sm:text-[15px] text-stone-600 leading-relaxed">
+                    <p className="text-base text-stone-600 leading-relaxed">
                       {feature.body}
                     </p>
                   </div>
@@ -454,15 +496,15 @@ export function LandingPage({ state }: LandingPageProps) {
         {/* Questions — Plain-English Accordion */}
         <section
           id="questions"
-          className="scroll-mt-20 border-t border-stone-200/80 bg-white py-20 lg:py-24"
+          className="scroll-mt-20 border-t border-stone-200/90 bg-white py-20 lg:py-24"
         >
           <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
-              <div className="lg:col-span-4 space-y-2.5">
-                <h2 className="text-3xl font-bold tracking-[-0.025em] text-stone-900">
+              <div className="lg:col-span-4 space-y-3">
+                <h2 className="text-3xl sm:text-4xl font-normal tracking-[-0.02em] text-stone-900">
                   Common questions
                 </h2>
-                <p className="text-sm sm:text-base text-stone-600 leading-relaxed">
+                <p className="text-lg text-stone-600 leading-relaxed">
                   Straight answers before you get started.
                 </p>
               </div>
@@ -480,7 +522,7 @@ export function LandingPage({ state }: LandingPageProps) {
                         onClick={() => setOpenFaq(isOpen ? null : idx)}
                         className="flex w-full items-center justify-between gap-4 py-5 text-left cursor-pointer group"
                       >
-                        <span className="text-sm sm:text-base font-semibold text-stone-900 group-hover:text-teal-800 transition-colors">
+                        <span className="text-lg sm:text-xl font-normal text-stone-900 group-hover:text-teal-800 transition-colors">
                           {item.question}
                         </span>
                         <ChevronDown
@@ -492,7 +534,7 @@ export function LandingPage({ state }: LandingPageProps) {
                       {isOpen && (
                         <div
                           id={panelId}
-                          className="pb-5 pr-8 text-sm sm:text-[15px] text-stone-600 leading-relaxed"
+                          className="pb-5 pr-8 text-base text-stone-600 leading-relaxed"
                         >
                           {item.answer}
                         </div>
@@ -506,21 +548,21 @@ export function LandingPage({ state }: LandingPageProps) {
         </section>
 
         {/* Calm Editorial Closing CTA */}
-        <section className="border-t border-stone-200/80 bg-[#FAF9F6] py-20 lg:py-24">
-          <div className="mx-auto max-w-xl px-5 sm:px-6 text-center space-y-5">
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-stone-900">
+        <section className="border-t border-stone-200/90 bg-[#FAF9F6] py-20 lg:py-24">
+          <div className="mx-auto max-w-2xl px-5 sm:px-6 text-center space-y-5">
+            <h2 className="text-4xl sm:text-5xl font-normal tracking-[-0.025em] text-stone-900">
               Spend with a clearer head.
             </h2>
-            <p className="text-base text-stone-600 leading-relaxed">
+            <p className="text-lg text-stone-600 leading-relaxed">
               Create your free personal account in under a minute, or look around inside the
               built-in demo first.
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center justify-center gap-3.5 pt-2">
               {isAuthenticated ? (
                 <button
                   type="button"
                   onClick={() => navigate('/dashboard')}
-                  className="inline-flex items-center gap-2 rounded-full bg-teal-700 px-6 py-3 text-sm font-semibold text-white hover:bg-teal-800 transition cursor-pointer"
+                  className="inline-flex items-center gap-2 rounded-full bg-teal-700 px-7 py-3 text-base text-white hover:bg-teal-800 transition cursor-pointer"
                 >
                   Open your workspace
                   <ArrowRight className="h-4 w-4" />
@@ -530,7 +572,7 @@ export function LandingPage({ state }: LandingPageProps) {
                   <button
                     type="button"
                     onClick={() => navigate('/register')}
-                    className="inline-flex items-center gap-2 rounded-full bg-teal-700 px-6 py-3 text-sm font-semibold text-white hover:bg-teal-800 transition cursor-pointer"
+                    className="inline-flex items-center gap-2 rounded-full bg-teal-700 px-7 py-3 text-base text-white hover:bg-teal-800 transition cursor-pointer"
                   >
                     Create free account
                     <ArrowRight className="h-4 w-4" />
@@ -538,7 +580,7 @@ export function LandingPage({ state }: LandingPageProps) {
                   <button
                     type="button"
                     onClick={() => navigate('/login')}
-                    className="inline-flex items-center rounded-full border border-stone-300 bg-white px-6 py-3 text-sm font-semibold text-stone-800 hover:border-stone-400 hover:bg-stone-50 transition cursor-pointer"
+                    className="inline-flex items-center rounded-full border border-stone-300 bg-white px-7 py-3 text-base text-stone-800 hover:border-stone-400 hover:bg-stone-50 transition cursor-pointer"
                   >
                     Log in or try demo
                   </button>
@@ -550,18 +592,18 @@ export function LandingPage({ state }: LandingPageProps) {
       </main>
 
       {/* Quiet Human Footer */}
-      <footer className="border-t border-stone-200/80 bg-white py-9">
-        <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm">
+      <footer className="border-t border-stone-200/90 bg-white py-9">
+        <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 text-stone-500">
             <BrandMark size="sm" />
-            <span className="font-semibold text-stone-900">Allocat</span>
+            <span className="text-lg text-stone-900">Allocat</span>
             <span className="hidden sm:inline text-stone-300">·</span>
-            <span className="hidden sm:inline text-xs">
+            <span className="hidden sm:inline text-sm">
               Simple daily budgeting, private on your device.
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-medium text-stone-600">
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-stone-600">
             {NAV_LINKS.map((item) => (
               <button
                 key={item.id}
@@ -576,7 +618,7 @@ export function LandingPage({ state }: LandingPageProps) {
               <button
                 type="button"
                 onClick={() => navigate('/dashboard')}
-                className="font-semibold text-teal-700 hover:text-teal-800 transition-colors cursor-pointer"
+                className="text-teal-800 hover:text-teal-900 transition-colors cursor-pointer"
               >
                 Open workspace
               </button>
@@ -592,7 +634,7 @@ export function LandingPage({ state }: LandingPageProps) {
                 <button
                   type="button"
                   onClick={() => navigate('/register')}
-                  className="font-semibold text-teal-700 hover:text-teal-800 transition-colors cursor-pointer"
+                  className="text-teal-800 hover:text-teal-900 transition-colors cursor-pointer"
                 >
                   Get started
                 </button>
