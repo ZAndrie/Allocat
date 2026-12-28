@@ -11,6 +11,7 @@ import {
   Wallet,
   WifiOff,
 } from 'lucide-react';
+import { isColorThemeDark } from '../../core';
 import { logoutAccount, type AllocatState } from '../../db';
 import { useToast } from '../../context/ToastContext';
 import { AllocatLogo } from '../../components';
@@ -41,7 +42,7 @@ export function WorkspaceLayout({
     return <OnboardingPage defaultName={state.authAccount?.display_name} />;
   }
 
-  const isDarkTheme = state.colorTheme === 'midnight-dark';
+  const isDarkTheme = isColorThemeDark(state.colorTheme);
   const navItems = [
     { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, visible: true },
     {
@@ -102,6 +103,7 @@ export function WorkspaceLayout({
   return (
     <div
       data-theme={state.colorTheme}
+      data-theme-mode={isDarkTheme ? 'dark' : 'light'}
       className="allocat-workspace min-h-dvh flex flex-col md:flex-row"
     >
       {/* Desktop Left Sidebar */}

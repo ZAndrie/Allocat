@@ -545,7 +545,7 @@ export function SettingsPage({ state }: SettingsPageProps) {
             <p className="text-xs text-slate-500">
               Applies only to your account and syncs across your devices.
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto pr-1">
               {COLOR_THEMES.map((theme) => {
                 const active = state.colorTheme === theme.id;
                 return (
@@ -553,32 +553,31 @@ export function SettingsPage({ state }: SettingsPageProps) {
                     key={theme.id}
                     type="button"
                     onClick={() => handleSelectTheme(theme.id)}
-                    className={`rounded-xl border p-3 text-left transition cursor-pointer ${
+                    className={`rounded-xl border px-3 py-2.5 text-left transition cursor-pointer ${
                       active
                         ? 'border-emerald-600 ring-1 ring-emerald-500/30 bg-emerald-50/40'
                         : 'border-slate-200 hover:border-slate-300'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-slate-900">{theme.name}</span>
-                      <span className="inline-flex items-center gap-1">
+                      <span className="text-xs font-bold text-slate-900 truncate">
+                        {theme.name}
+                      </span>
+                      <span className="inline-flex items-center gap-1 shrink-0">
                         <span
-                          className="h-3.5 w-3.5 rounded-full border border-black/15"
+                          className="h-3 w-3 rounded-full border border-black/15"
                           style={{ backgroundColor: theme.primary }}
                         />
                         <span
-                          className="h-3.5 w-3.5 rounded-full border border-black/15"
+                          className="h-3 w-3 rounded-full border border-black/15"
                           style={{ backgroundColor: theme.accent }}
                         />
                         <span
-                          className="h-3.5 w-3.5 rounded-full border border-black/15"
+                          className="h-3 w-3 rounded-full border border-black/15"
                           style={{ backgroundColor: theme.canvas }}
                         />
                       </span>
                     </div>
-                    <p className="mt-1 text-[11px] text-slate-500 leading-snug">
-                      {theme.description}
-                    </p>
                   </button>
                 );
               })}

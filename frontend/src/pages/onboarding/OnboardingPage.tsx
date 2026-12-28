@@ -20,6 +20,7 @@ import {
   formatMoney,
   getCurrencySymbol,
   getTrackerPreset,
+  isColorThemeDark,
   nextCycleDateKey,
   pesosToCents,
   toLocalDateKey,
@@ -104,6 +105,7 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
     ...DEFAULT_TRACKER_MODULES,
   });
   const [colorTheme, setColorTheme] = useState<ColorThemeId>('charcoal-emerald');
+  const [themeFilter, setThemeFilter] = useState<'ALL' | 'LIGHT' | 'DARK'>('ALL');
 
   const [displayName, setDisplayName] = useState(defaultName);
   const [currencyCode, setCurrencyCode] = useState<CurrencyCode>('PHP');
@@ -125,7 +127,10 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
   const sym = getCurrencySymbol(currencyCode);
   const activeFeatureCount = Object.values(modules).filter(Boolean).length;
   const activeThemeObj = COLOR_THEMES.find((t) => t.id === colorTheme) ?? COLOR_THEMES[0];
-  const isDarkTheme = colorTheme === 'midnight-dark';
+  const isDarkTheme = isColorThemeDark(colorTheme);
+  const visibleThemes = COLOR_THEMES.filter((t) =>
+    themeFilter === 'ALL' ? true : themeFilter === 'DARK' ? Boolean(t.isDark) : !t.isDark
+  );
 
   const handlePresetSelect = (nextPreset: TrackerPresetId) => {
     setPreset(nextPreset);
@@ -206,6 +211,7 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
   return (
     <div
       data-theme={colorTheme}
+      data-theme-mode={isDarkTheme ? 'dark' : 'light'}
       className="allocat-workspace min-h-dvh grid grid-cols-1 lg:grid-cols-12"
     >
       {/* Left Theme-Aware Editorial Brand & Live Summary Panel */}
@@ -447,20 +453,52 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
             </div>
           )}
 
-          {/* STEP 2: PER-ACCOUNT COLOR THEME */}
+          {/* STEP 2: PER-ACCOUNT COLOR THEME (14 CURATED PALETTES) */}
           {step === 2 && (
-            <div className="space-y-5">
-              <div>
-                <h2 className="text-3xl font-normal tracking-[-0.02em] leading-tight">
-                  Pick your color theme
-                </h2>
-                <p className="mt-1 text-sm" style={{ color: 'var(--ws-text-muted)' }}>
-                  Saved only for your account — click a theme to preview it right away.
-                </p>
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h2 className="text-3xl font-normal tracking-[-0.02em] leading-tight">
+                    Pick your color theme
+                  </h2>
+                  <p className="mt-1 text-sm" style={{ color: 'var(--ws-text-muted)' }}>
+                    {COLOR_THEMES.length} themes available — click any card to preview live.
+                  </p>
+                </div>
+
+                <div
+                  className="inline-flex rounded-full border p-0.5 text-xs"
+                  style={{ borderColor: 'var(--ws-border)' }}
+                >
+                  {(
+                    [
+                      { id: 'ALL', label: `All (${COLOR_THEMES.length})` },
+                      { id: 'LIGHT', label: 'Light' },
+                      { id: 'DARK', label: 'Dark' },
+                    ] as const
+                  ).map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setThemeFilter(f.id)}
+                      style={
+                        themeFilter === f.id
+                          ? {
+                              backgroundColor: 'var(--ws-primary)',
+                              color: 'var(--ws-primary-fg)',
+                            }
+                          : { color: 'var(--ws-text-muted)' }
+                      }
+                      className="rounded-full px-3 py-1 transition cursor-pointer"
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                {COLOR_THEMES.map((theme) => {
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 max-h-[370px] overflow-y-auto pr-1">
+                {visibleThemes.map((theme) => {
                   const active = colorTheme === theme.id;
                   return (
                     <button
@@ -471,57 +509,54 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                         borderColor: active ? 'var(--ws-accent)' : 'var(--ws-border)',
                         backgroundColor: active ? 'var(--ws-accent-soft)' : 'transparent',
                       }}
-                      className="rounded-2xl border p-3.5 text-left transition cursor-pointer space-y-3"
+                      className="rounded-xl border p-2.5 text-left transition cursor-pointer space-y-2 hover:opacity-95"
                     >
                       <div
-                        className="h-16 rounded-xl border overflow-hidden flex"
+                        className="h-11 rounded-lg border overflow-hidden flex"
                         style={{
                           backgroundColor: theme.canvas,
                           borderColor: theme.isDark ? '#27272A' : '#E4E4E7',
                         }}
                       >
                         <div
-                          className="w-1/3 p-2 flex flex-col justify-between"
+                          className="w-1/3 p-1.5 flex flex-col justify-between"
                           style={{ backgroundColor: theme.primary }}
                         >
-                          <div className="h-1.5 w-8 rounded-full bg-white/80" />
-                          <div className="space-y-1">
-                            <div
-                              className="h-1.5 w-9 rounded-full"
-                              style={{ backgroundColor: theme.accent }}
-                            />
-                            <div className="h-1.5 w-6 rounded-full bg-white/30" />
-                          </div>
-                        </div>
-                        <div className="flex-1 p-2 flex flex-col justify-between">
+                          <div className="h-1 w-5 rounded-full bg-white/80" />
                           <div
-                            className="h-5 rounded-md border px-2 flex items-center justify-between"
+                            className="h-1 w-6 rounded-full"
+                            style={{ backgroundColor: theme.accent }}
+                          />
+                        </div>
+                        <div className="flex-1 p-1.5 flex flex-col justify-between">
+                          <div
+                            className="h-3.5 rounded border px-1.5 flex items-center justify-between"
                             style={{
                               backgroundColor: theme.surface,
                               borderColor: theme.isDark ? '#3F3F46' : '#E4E4E7',
                             }}
                           >
                             <div
-                              className="h-1.5 w-9 rounded-full"
+                              className="h-1 w-6 rounded-full"
                               style={{
                                 backgroundColor: theme.isDark ? '#F4F4F5' : theme.primary,
                               }}
                             />
                             <div
-                              className="h-2 w-2 rounded-full"
+                              className="h-1.5 w-1.5 rounded-full"
                               style={{ backgroundColor: theme.accent }}
                             />
                           </div>
-                          <div className="grid grid-cols-2 gap-1.5">
+                          <div className="grid grid-cols-2 gap-1">
                             <div
-                              className="h-4 rounded border"
+                              className="h-2.5 rounded-xs border"
                               style={{
                                 backgroundColor: theme.surface,
                                 borderColor: theme.isDark ? '#3F3F46' : '#E4E4E7',
                               }}
                             />
                             <div
-                              className="h-4 rounded border"
+                              className="h-2.5 rounded-xs border"
                               style={{
                                 backgroundColor: theme.surface,
                                 borderColor: theme.isDark ? '#3F3F46' : '#E4E4E7',
@@ -531,14 +566,20 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center justify-between gap-1.5">
                         <div className="min-w-0">
-                          <div className="text-sm font-semibold" style={{ color: 'var(--ws-text)' }}>
+                          <div
+                            className="text-xs font-semibold truncate"
+                            style={{ color: 'var(--ws-text)' }}
+                          >
                             {theme.name}
                           </div>
-                          <p className="text-xs truncate" style={{ color: 'var(--ws-text-muted)' }}>
-                            {theme.description}
-                          </p>
+                          <div
+                            className="text-[10px] truncate"
+                            style={{ color: 'var(--ws-text-muted)' }}
+                          >
+                            {theme.isDark ? 'Dark' : 'Light'}
+                          </div>
                         </div>
                         <span
                           style={
@@ -550,9 +591,9 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                                 }
                               : { borderColor: 'var(--ws-border)' }
                           }
-                          className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border"
+                          className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border"
                         >
-                          {active && <Check className="h-3 w-3" />}
+                          {active && <Check className="h-2.5 w-2.5" />}
                         </span>
                       </div>
                     </button>

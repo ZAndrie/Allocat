@@ -33,6 +33,14 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v1.3.1-expanded-color-themes` — 14 Per-Account Editorial Color Themes (2026-12-29)
+- **Summary**: Expanded the per-account color theme library from 4 themes to **14 curated editorial color schemes** (10 light + 4 dark) with live preview, Light/Dark filtering, and full-stack Laravel 13 validation.
+- **Highlights**:
+  - **10 New Editorial Color Schemes**: Added **Espresso & Linen**, **Burgundy & Cream**, **Slate & Cobalt**, **Plum & Sand**, **Olive & Parchment**, **Terracotta & Oat**, **Graphite & Teal** (light), plus **Obsidian & Gold**, **Ocean Night**, and **Evergreen Dark** (dark) in `frontend/src/core/types.ts` and `frontend/src/styles/index.css`
+  - **Unified Light/Dark Theme Modes**: Standardized workspace styling with `data-theme-mode="light" | "dark"` via `isColorThemeDark()` in `WorkspaceLayout.tsx` and `OnboardingPage.tsx`
+  - **Clean Picker UX**: Added **All (14) / Light / Dark** filter pills and a compact scrollable 3-column preview grid in Onboarding Step 2 (`OnboardingPage.tsx`) plus a scrollable 2-column swatch picker in Settings (`SettingsPage.tsx`)
+  - **Backend Validation**: Updated `backend/app/Http/Requests/Api/V1/Auth/UpdateProfileRequest.php` to validate and sync all 14 color theme IDs cleanly to Neon PostgreSQL
+
 ## `v1.3.0-account-preferences-themes` — Per-Account Feature Customizer & Live Color Themes (2026-12-28)
 - **Summary**: Redesigned the post-login Onboarding flow into a calm, editorial 3-step Preference & Theme Customizer so every account chooses its own active system features and interface color theme—synced full-stack to Laravel 13 + Neon PostgreSQL.
 - **Highlights**:

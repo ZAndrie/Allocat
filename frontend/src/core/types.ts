@@ -66,7 +66,17 @@ export type ColorThemeId =
   | 'charcoal-emerald'
   | 'navy-sage'
   | 'forest-ivory'
-  | 'midnight-dark';
+  | 'espresso-linen'
+  | 'burgundy-cream'
+  | 'slate-cobalt'
+  | 'plum-sand'
+  | 'olive-parchment'
+  | 'terracotta-oat'
+  | 'graphite-teal'
+  | 'midnight-dark'
+  | 'obsidian-gold'
+  | 'ocean-night'
+  | 'evergreen-dark';
 
 export interface ColorThemeOption {
   id: ColorThemeId;
@@ -80,10 +90,11 @@ export interface ColorThemeOption {
 }
 
 export const COLOR_THEMES: ColorThemeOption[] = [
+  // Light editorial themes (10)
   {
     id: 'charcoal-emerald',
     name: 'Charcoal & Emerald',
-    description: 'Crisp white ledger with charcoal ink and emerald accents',
+    description: 'Crisp white ledger with charcoal ink and emerald',
     primary: '#18181B',
     accent: '#10B981',
     canvas: '#F4F4F5',
@@ -92,7 +103,7 @@ export const COLOR_THEMES: ColorThemeOption[] = [
   {
     id: 'navy-sage',
     name: 'Deep Navy & Sage',
-    description: 'Calm off-white paper with deep navy headers and sage green',
+    description: 'Soft off-white with deep navy and sage green',
     primary: '#1E3A5F',
     accent: '#2E8B57',
     canvas: '#F1F5F9',
@@ -101,23 +112,121 @@ export const COLOR_THEMES: ColorThemeOption[] = [
   {
     id: 'forest-ivory',
     name: 'Forest & Ivory',
-    description: 'Warm ivory paper with banknote forest green and muted gold',
+    description: 'Warm ivory paper with forest green and gold',
     primary: '#14532D',
     accent: '#B48A3B',
     canvas: '#F7F5EE',
     surface: '#FFFFFF',
   },
   {
+    id: 'espresso-linen',
+    name: 'Espresso & Linen',
+    description: 'Warm parchment with rich espresso and amber',
+    primary: '#3B261D',
+    accent: '#C27D38',
+    canvas: '#F7F2EC',
+    surface: '#FFFFFF',
+  },
+  {
+    id: 'burgundy-cream',
+    name: 'Burgundy & Cream',
+    description: 'Cream paper with deep wine and muted rose',
+    primary: '#5C1D2E',
+    accent: '#B85D6E',
+    canvas: '#FAF5F6',
+    surface: '#FFFFFF',
+  },
+  {
+    id: 'slate-cobalt',
+    name: 'Slate & Cobalt',
+    description: 'Clean executive slate with sharp cobalt blue',
+    primary: '#1E293B',
+    accent: '#2563EB',
+    canvas: '#F1F5F9',
+    surface: '#FFFFFF',
+  },
+  {
+    id: 'plum-sand',
+    name: 'Plum & Sand',
+    description: 'Soft sand backdrop with deep plum and violet',
+    primary: '#3B1F47',
+    accent: '#7C3AED',
+    canvas: '#F8F5FA',
+    surface: '#FFFFFF',
+  },
+  {
+    id: 'olive-parchment',
+    name: 'Olive & Parchment',
+    description: 'Botanical olive green on calm warm paper',
+    primary: '#364126',
+    accent: '#65833B',
+    canvas: '#F6F7F2',
+    surface: '#FFFFFF',
+  },
+  {
+    id: 'terracotta-oat',
+    name: 'Terracotta & Oat',
+    description: 'Earthy clay tones on soft oat-colored paper',
+    primary: '#6C2E1F',
+    accent: '#D97745',
+    canvas: '#FAF4EF',
+    surface: '#FFFFFF',
+  },
+  {
+    id: 'graphite-teal',
+    name: 'Graphite & Teal',
+    description: 'Cool graphite structure with calm teal accents',
+    primary: '#27323A',
+    accent: '#0D9488',
+    canvas: '#F3F7F7',
+    surface: '#FFFFFF',
+  },
+  // Dark themes (4)
+  {
     id: 'midnight-dark',
     name: 'Midnight Slate',
-    description: 'Low-glare dark charcoal workspace with soft emerald highlights',
+    description: 'Dark charcoal workspace with soft emerald',
     primary: '#27272A',
     accent: '#34D399',
     canvas: '#09090B',
     surface: '#18181B',
     isDark: true,
   },
+  {
+    id: 'obsidian-gold',
+    name: 'Obsidian & Gold',
+    description: 'Deep black ledger with warm brushed gold',
+    primary: '#26231D',
+    accent: '#D4AF37',
+    canvas: '#0B0A08',
+    surface: '#171512',
+    isDark: true,
+  },
+  {
+    id: 'ocean-night',
+    name: 'Ocean Night',
+    description: 'Deep midnight blue with crisp sky accents',
+    primary: '#16263B',
+    accent: '#38BDF8',
+    canvas: '#07111E',
+    surface: '#0F1C2E',
+    isDark: true,
+  },
+  {
+    id: 'evergreen-dark',
+    name: 'Evergreen Night',
+    description: 'Deep pine dark canvas with fresh mint',
+    primary: '#162B22',
+    accent: '#4ADE80',
+    canvas: '#07120D',
+    surface: '#101F18',
+    isDark: true,
+  },
 ];
+
+export function isColorThemeDark(themeId?: ColorThemeId | null): boolean {
+  return Boolean(COLOR_THEMES.find((t) => t.id === themeId)?.isDark);
+}
 
 export type TrackerPresetId =
   | 'GENERAL'
