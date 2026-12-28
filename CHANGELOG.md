@@ -33,6 +33,13 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v1.0.1-docker-fullstack` — Full-Stack Docker & Docker Compose Setup (2026-12-28)
+- **Summary**: Added complete containerization for the entire **Allocat** system—multi-stage React/Nginx frontend image, hardened Laravel 13 backend container, PostgreSQL 16 service, one-command `docker-compose.yml`, hot-reload `docker-compose.dev.yml`, and root `.env.docker.example`.
+- **Highlights**:
+  - **Frontend Container**: Added `frontend/Dockerfile` (`node:22-alpine` → `nginx:1.27-alpine`), `frontend/docker/nginx.conf` (SPA fallback, PWA no-cache headers for `sw.js`/`manifest.webmanifest`, gzip, `/healthz`, and reverse proxy for `/api/` & `/storage/`), and `frontend/.dockerignore`
+  - **Backend Container Hardening**: Added CRLF stripping and `/api/v1/health` `HEALTHCHECK` to `backend/Dockerfile`, plus PostgreSQL readiness retries, automatic ephemeral dev `APP_KEY` fallback, and `APP_ENV=local` cache clearing in `backend/docker/start.sh`
+  - **Full-Stack Compose**: Added root `docker-compose.yml` (`db` PostgreSQL 16 + `backend` Laravel 13 + `frontend` Nginx with persistent `allocat_pgdata` & `allocat_receipts` volumes), `docker-compose.dev.yml` (live Vite + Laravel hot reload), `.env.docker.example`, and `.gitattributes` enforcing `LF` line endings on container scripts
+
 ## `v1.0.0-fullstack-sync` — Full-Stack Laravel 13 Sync, Cloud Receipts, Public Shared Pots & Neon Deploy Readiness (2026-12-28)
 - **Summary**: Completed Steps **B1 through B5**, connecting every frontend workspace feature to the Laravel 13 + Sanctum REST API with offline-first delta sync, cloud receipt uploads, public read-only group pot links, and Neon PostgreSQL Docker deployment tooling.
 - **Highlights**:

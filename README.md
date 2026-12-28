@@ -8,8 +8,13 @@ Root directory: `D:\Projects\Allocat` (intentionally stored outside OneDrive for
 
 ```text
 Allocat/
+├── docker-compose.yml             # Full-stack Docker setup (PostgreSQL 16 + Laravel 13 + Nginx React PWA)
+├── docker-compose.dev.yml         # Hot-reload Docker override (Vite + live Laravel bind mounts)
+├── .env.docker.example            # Optional Docker Compose environment overrides
 ├── docs/                          # Reference architecture, financial rules, schema & Neon prod guide
 ├── frontend/                      # React + Vite + TypeScript + Tailwind + Dexie (IndexedDB) + PWA
+│   ├── Dockerfile                 # Multi-stage Node 22 builder → Nginx 1.27 Alpine SPA/proxy runtime
+│   ├── docker/nginx.conf          # SPA routing, PWA cache headers & /api + /storage reverse proxy
 │   └── src/
 │       ├── api/                   # Headless Laravel /api/v1 HTTP client, auth, sync, receipts & shared pots
 │       ├── app/                   # App root, router, and shared layouts
@@ -37,8 +42,8 @@ Allocat/
     ├── app/Http/Resources/Api/V1/    # UserResource
     ├── app/Models/                   # UUID User + 11 soft-deleted financial Eloquent models
     ├── database/migrations/          # PostgreSQL-safe UUID + bigInteger centavo migrations
-    ├── docker/start.sh               # Neon DIRECT_DB_URL migration + pooled runtime entrypoint
-    ├── Dockerfile                    # PHP 8.4 Alpine container for Render / Railway / Fly.io
+    ├── docker/start.sh               # DB readiness wait, Neon DIRECT_DB_URL migration & startup script
+    ├── Dockerfile                    # PHP 8.4 Alpine container with PostgreSQL/SQLite/GD & healthcheck
     ├── routes/api.php                # Versioned /api/v1/* endpoints
     └── tests/Feature/Api/V1/         # PHPUnit auth, delta sync, receipts & public shared pot tests
 ```
@@ -64,7 +69,24 @@ Read these before making architectural, schema, or production changes:
 - [x] Phase 4: Laravel 13 REST API + Sanctum Auth, Delta Sync, Cloud Receipts, Shareable Group Pot Links & Neon PostgreSQL Docker Deploy Config
 - [ ] Phase 5: Native Android packaging (Capacitor or Expo reusing `src/core/` & Laravel API)
 
-## Running Full-Stack Locally
+## Running with Docker (Full System)
+
+Run the entire stack (**PostgreSQL 16 + Laravel 13 API + Nginx React PWA**) with one command:
+
+```powershell
+# Production-like local stack → open http://localhost:8080 (API at http://localhost:8000)
+docker compose up --build
+
+# Or hot-reload development mode → open http://localhost:5173
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+
+# Stop and keep database/receipt volumes
+docker compose down
+```
+
+*(Optional: copy `.env.docker.example` to `.env` at the repo root to customize ports, set a persistent `APP_KEY`, or point Docker at an external Neon PostgreSQL database.)*
+
+## Running Full-Stack Locally (Without Docker)
 
 1. **Start Laravel 13 API** (port `8000`, uses local SQLite out of the box):
    ```powershell
@@ -72,7 +94,7 @@ Read these before making architectural, schema, or production changes:
    php artisan migrate --seed
    php artisan serve --host=127.0.0.1 --port=8000
    ```
-2. **Start Vite Frontend** (port `5173`, automatically proxies `/api/*` to `127.0.0.1:8000`):
+2. **Start Vite Frontend** (port `5173`, automatically proxies `/api/*` and `/storage/*` to `127.0.0.1:8000`):
    ```powershell
    cd frontend
    npm run dev
@@ -85,7 +107,7 @@ Read these before making architectural, schema, or production changes:
    - `APP_ENV=production`, `APP_DEBUG=false`, `APP_KEY` (run `php artisan key:generate --show`), `APP_URL=https://<your-api-domain>`
    - `DB_CONNECTION=pgsql`, `DB_URL=<neon-pooled-url>`, `DIRECT_DB_URL=<neon-direct-url>`
    - `FRONTEND_URLS=https://allocat-ph.vercel.app`
-   - Optional cloud receipt storage: `RECEIPT_DISK=r2` + `R2_*` credentials (defaults to `public` disk)
+   - Optional cloud receipt storage: `RECEIPT_DISK=s3` + `AWS_*` credentials (Cloudflare R2 or S3; defaults to `public` disk)
    - `backend/docker/start.sh` automatically runs `php artisan migrate --force` via `DIRECT_DB_URL` before serving requests on `$PORT`.
 3. **Frontend PWA (Vercel)**:
    - **Root Directory**: `frontend` | **Framework Preset**: `Vite` | **Build Command**: `npm run build` | **Output Directory**: `dist`

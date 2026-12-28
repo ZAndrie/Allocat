@@ -1,6 +1,6 @@
 FROM php:8.4-cli-alpine
 
-# Install system dependencies & PHP extensions required for Laravel 13 + Neon PostgreSQL + Receipts
+# Install system dependencies & PHP extensions required for Laravel 13 + PostgreSQL/SQLite + Receipts
 RUN apk add --no-cache \
     bash \
     curl \
@@ -31,10 +31,15 @@ RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoload
 
 COPY . .
 
-RUN chmod +x docker/start.sh \
-    && mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+# Strip any Windows CRLF line endings from start.sh so container startup works from any OS checkout
+RUN sed -i 's/\r$//' docker/start.sh \
+    && chmod +x docker/start.sh \
+    && mkdir -p storage/app/public storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
     && composer dump-autoload --optimize --no-dev
 
 EXPOSE 8000
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=5 \
+    CMD curl -fsS http://127.0.0.1:${PORT:-8000}/api/v1/health >/dev/null 2>&1 || exit 1
 
 CMD ["./docker/start.sh"]
