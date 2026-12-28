@@ -16,24 +16,6 @@ const NAV_LINKS = [
 
 type SectionId = 'top' | (typeof NAV_LINKS)[number]['id'];
 
-const HERO_GRID_ITEMS = [
-  {
-    heading: 'One daily number',
-    detail:
-      'Your true spending limit after savings and upcoming bills are already set aside.',
-  },
-  {
-    heading: 'Separate group pots',
-    detail:
-      'Hold trip, rent, or shared collections apart so they never mix with your budget.',
-  },
-  {
-    heading: 'Private on your device',
-    detail:
-      'Works even without internet, stays under your control, and never asks for bank logins.',
-  },
-];
-
 const STEPS = [
   {
     number: '01',
@@ -479,102 +461,78 @@ export function LandingPage({ state }: LandingPageProps) {
           </div>
         </section>
 
-        {/* Section 2 — Allocat Green: Dedicated 3-Pillar Overview */}
-        <section
-          id="pillars"
-          className="scroll-mt-20 bg-teal-800 text-white py-20 lg:py-24"
-        >
-          <EditorialReveal className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-white/20 border border-white/20">
-              {HERO_GRID_ITEMS.map((item) => (
-                <div
-                  key={item.heading}
-                  className="p-7 sm:p-9 space-y-2.5 transition-colors duration-300 hover:bg-white/[0.04]"
-                >
-                  <h2 className="text-2xl sm:text-[1.75rem] font-normal tracking-[-0.015em] text-white leading-snug">
-                    {item.heading}
-                  </h2>
-                  <p className="text-base text-teal-50/85 leading-relaxed">
-                    {item.detail}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </EditorialReveal>
-        </section>
-
-        {/* Section 3 — White: How It Works */}
+        {/* Section 2 — Allocat Green: How It Works */}
         <section
           id="how-it-works"
-          className="scroll-mt-20 bg-white text-stone-900 py-20 lg:py-24"
+          className="scroll-mt-20 bg-teal-800 text-white py-20 lg:py-24"
         >
           <EditorialReveal className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8 space-y-12">
             <div className="max-w-2xl space-y-3.5">
-              <h2 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-normal tracking-[-0.02em] text-stone-900 leading-[1.12]">
+              <h2 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-normal tracking-[-0.02em] text-white leading-[1.12]">
                 Your bank balance doesn’t tell the whole story.
               </h2>
-              <p className="text-lg text-stone-600 leading-relaxed">
+              <p className="text-lg text-teal-50/85 leading-relaxed">
                 Looking at one big number makes it easy to accidentally spend money that was
                 already meant for rent, savings, or a friend’s share. Allocat keeps it clear
                 in three steps.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-stone-200 border border-stone-200">
+            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-white/20 border border-white/20">
               {STEPS.map((step) => (
                 <div
                   key={step.number}
-                  className="p-7 sm:p-9 space-y-3.5 transition-colors duration-300 hover:bg-teal-50/35"
+                  className="p-7 sm:p-9 space-y-3.5 transition-colors duration-300 hover:bg-white/[0.04]"
                 >
-                  <div className="text-3xl font-normal text-teal-800 tabular-nums">
+                  <div className="text-3xl font-normal text-teal-200 tabular-nums">
                     {step.number}
                   </div>
-                  <h3 className="text-2xl font-normal text-stone-900 leading-snug">
+                  <h3 className="text-2xl font-normal text-white leading-snug">
                     {step.title}
                   </h3>
-                  <p className="text-base text-stone-600 leading-relaxed">{step.body}</p>
+                  <p className="text-base text-teal-50/85 leading-relaxed">{step.body}</p>
                 </div>
               ))}
             </div>
           </EditorialReveal>
         </section>
 
-        {/* Section 4 — Allocat Green: Everyday Features */}
+        {/* Section 3 — White: Everyday Features */}
         <section
           id="features"
-          className="scroll-mt-20 bg-teal-800 text-white py-20 lg:py-24"
+          className="scroll-mt-20 bg-white text-stone-900 py-20 lg:py-24"
         >
           <EditorialReveal className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
               {/* Left Narrative + Plain Fit Summary */}
               <div className="lg:col-span-5 space-y-8">
                 <div className="space-y-3.5">
-                  <h2 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-normal tracking-[-0.02em] text-white leading-[1.12]">
+                  <h2 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-normal tracking-[-0.02em] text-stone-900 leading-[1.12]">
                     Made for how people actually spend.
                   </h2>
-                  <p className="text-lg text-teal-50/85 leading-relaxed">
+                  <p className="text-lg text-stone-600 leading-relaxed">
                     Whether you receive a monthly salary, freelance payouts, shared household
                     bills, or a weekly allowance, Allocat adjusts to your routine without
                     getting in the way.
                   </p>
                 </div>
 
-                <dl className="divide-y divide-white/20 border-y border-white/20 text-[15px]">
+                <dl className="divide-y divide-stone-200 border-y border-stone-200 text-[15px]">
                   <div className="py-3.5 flex items-baseline justify-between gap-4">
-                    <dt className="text-teal-200/90">Currencies</dt>
-                    <dd className="text-right text-white">
+                    <dt className="text-stone-500">Currencies</dt>
+                    <dd className="text-right text-stone-900">
                       PHP, USD, EUR, GBP, SGD, AUD, JPY
                     </dd>
                   </div>
                   <div className="py-3.5 flex items-baseline justify-between gap-4">
-                    <dt className="text-teal-200/90">Payday cycles</dt>
-                    <dd className="text-right text-white">
+                    <dt className="text-stone-500">Payday cycles</dt>
+                    <dd className="text-right text-stone-900">
                       Daily, weekly, bi-weekly, monthly, irregular
                     </dd>
                   </div>
                   <div className="py-3.5 flex items-baseline justify-between gap-4">
-                    <dt className="text-teal-200/90">Starter setups</dt>
-                    <dd className="text-right text-white">
+                    <dt className="text-stone-500">Starter setups</dt>
+                    <dd className="text-right text-stone-900">
                       Everyday, Salaried, Freelance, Student, Minimal
                     </dd>
                   </div>
@@ -582,13 +540,13 @@ export function LandingPage({ state }: LandingPageProps) {
               </div>
 
               {/* Right Hairline Feature List */}
-              <div className="lg:col-span-7 divide-y divide-white/20 border-y border-white/20">
+              <div className="lg:col-span-7 divide-y divide-stone-200 border-y border-stone-200">
                 {FEATURES.map((feature) => (
                   <div key={feature.title} className="py-6 space-y-2">
-                    <h3 className="text-2xl font-normal text-white leading-snug">
+                    <h3 className="text-2xl font-normal text-stone-900 leading-snug">
                       {feature.title}
                     </h3>
-                    <p className="text-base text-teal-50/85 leading-relaxed">
+                    <p className="text-base text-stone-600 leading-relaxed">
                       {feature.body}
                     </p>
                   </div>
@@ -598,23 +556,23 @@ export function LandingPage({ state }: LandingPageProps) {
           </EditorialReveal>
         </section>
 
-        {/* Section 5 — White: Common Questions */}
+        {/* Section 4 — Allocat Green: Common Questions */}
         <section
           id="questions"
-          className="scroll-mt-20 bg-white text-stone-900 py-20 lg:py-24"
+          className="scroll-mt-20 bg-teal-800 text-white py-20 lg:py-24"
         >
           <EditorialReveal className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
               <div className="lg:col-span-4 space-y-3">
-                <h2 className="text-3xl sm:text-4xl font-normal tracking-[-0.02em] text-stone-900">
+                <h2 className="text-3xl sm:text-4xl font-normal tracking-[-0.02em] text-white">
                   Common questions
                 </h2>
-                <p className="text-lg text-stone-600 leading-relaxed">
+                <p className="text-lg text-teal-50/85 leading-relaxed">
                   Straight answers before you get started.
                 </p>
               </div>
 
-              <div className="lg:col-span-8 divide-y divide-stone-200 border-y border-stone-200">
+              <div className="lg:col-span-8 divide-y divide-white/20 border-y border-white/20">
                 {FAQS.map((item, idx) => {
                   const isOpen = openFaq === idx;
                   const panelId = `faq-answer-${idx}`;
@@ -627,19 +585,19 @@ export function LandingPage({ state }: LandingPageProps) {
                         onClick={() => setOpenFaq(isOpen ? null : idx)}
                         className="flex w-full items-center justify-between gap-4 py-5 text-left cursor-pointer group"
                       >
-                        <span className="text-lg sm:text-xl font-normal text-stone-900 group-hover:text-teal-800 transition-colors">
+                        <span className="text-lg sm:text-xl font-normal text-white group-hover:text-teal-100 transition-colors">
                           {item.question}
                         </span>
                         <ChevronDown
-                          className={`h-4 w-4 shrink-0 text-stone-400 transition-transform duration-200 ${
-                            isOpen ? 'rotate-180 text-teal-700' : ''
+                          className={`h-4 w-4 shrink-0 text-teal-200/80 transition-transform duration-200 ${
+                            isOpen ? 'rotate-180 text-white' : ''
                           }`}
                         />
                       </button>
                       {isOpen && (
                         <div
                           id={panelId}
-                          className="pb-5 pr-8 text-base text-stone-600 leading-relaxed"
+                          className="pb-5 pr-8 text-base text-teal-50/85 leading-relaxed"
                         >
                           {item.answer}
                         </div>
@@ -652,13 +610,13 @@ export function LandingPage({ state }: LandingPageProps) {
           </EditorialReveal>
         </section>
 
-        {/* Section 6 — Allocat Green: Calm Editorial Closing CTA */}
-        <section className="bg-teal-800 text-white py-20 lg:py-24">
+        {/* Section 5 — White: Calm Editorial Closing CTA */}
+        <section className="bg-white text-stone-900 py-20 lg:py-24">
           <EditorialReveal className="mx-auto max-w-2xl px-5 sm:px-6 text-center space-y-5">
-            <h2 className="text-4xl sm:text-5xl font-normal tracking-[-0.025em] text-white">
+            <h2 className="text-4xl sm:text-5xl font-normal tracking-[-0.025em] text-stone-900">
               Spend with a clearer head.
             </h2>
-            <p className="text-lg text-teal-50/85 leading-relaxed">
+            <p className="text-lg text-stone-600 leading-relaxed">
               Create your free personal account in under a minute, or look around inside the
               built-in demo first.
             </p>
@@ -667,7 +625,7 @@ export function LandingPage({ state }: LandingPageProps) {
                 <button
                   type="button"
                   onClick={() => navigate('/dashboard')}
-                  className="group inline-flex items-center gap-2 rounded-full bg-white px-7 py-3 text-base text-teal-900 hover:bg-teal-50 transition cursor-pointer"
+                  className="group inline-flex items-center gap-2 rounded-full bg-teal-800 px-7 py-3 text-base text-white hover:bg-teal-900 transition cursor-pointer"
                 >
                   Open your workspace
                   <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -677,7 +635,7 @@ export function LandingPage({ state }: LandingPageProps) {
                   <button
                     type="button"
                     onClick={() => navigate('/register')}
-                    className="group inline-flex items-center gap-2 rounded-full bg-white px-7 py-3 text-base text-teal-900 hover:bg-teal-50 transition cursor-pointer"
+                    className="group inline-flex items-center gap-2 rounded-full bg-teal-800 px-7 py-3 text-base text-white hover:bg-teal-900 transition cursor-pointer"
                   >
                     Create free account
                     <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -685,7 +643,7 @@ export function LandingPage({ state }: LandingPageProps) {
                   <button
                     type="button"
                     onClick={() => navigate('/login')}
-                    className="inline-flex items-center rounded-full border border-white/40 bg-transparent px-7 py-3 text-base text-white hover:border-white/75 hover:bg-white/10 transition cursor-pointer"
+                    className="inline-flex items-center rounded-full border border-teal-800/25 bg-white px-7 py-3 text-base text-teal-900 hover:border-teal-800/50 hover:bg-teal-50/50 transition cursor-pointer"
                   >
                     Log in or try demo
                   </button>
@@ -696,25 +654,25 @@ export function LandingPage({ state }: LandingPageProps) {
         </section>
       </main>
 
-      {/* Footer — White */}
-      <footer className="border-t border-stone-200 bg-white py-9">
+      {/* Footer — Allocat Green */}
+      <footer className="bg-teal-800 text-white py-9">
         <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5 text-stone-500">
+          <div className="flex items-center gap-2.5 text-teal-100/80">
             <BrandMark size="sm" />
-            <span className="text-lg text-stone-900">Allocat</span>
-            <span className="hidden sm:inline text-stone-300">·</span>
+            <span className="text-lg text-white">Allocat</span>
+            <span className="hidden sm:inline text-white/30">·</span>
             <span className="hidden sm:inline text-sm">
               Simple daily budgeting, private on your device.
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-stone-600">
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-teal-100/85">
             {NAV_LINKS.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => scrollTo(item.id)}
-                className="hover:text-stone-950 transition-colors cursor-pointer"
+                className="hover:text-white transition-colors cursor-pointer"
               >
                 {item.label}
               </button>
@@ -723,7 +681,7 @@ export function LandingPage({ state }: LandingPageProps) {
               <button
                 type="button"
                 onClick={() => navigate('/dashboard')}
-                className="text-teal-800 hover:text-teal-900 transition-colors cursor-pointer"
+                className="text-white underline underline-offset-4 decoration-white/40 hover:decoration-white transition-colors cursor-pointer"
               >
                 Open workspace
               </button>
@@ -732,14 +690,14 @@ export function LandingPage({ state }: LandingPageProps) {
                 <button
                   type="button"
                   onClick={() => navigate('/login')}
-                  className="hover:text-stone-950 transition-colors cursor-pointer"
+                  className="hover:text-white transition-colors cursor-pointer"
                 >
                   Log in
                 </button>
                 <button
                   type="button"
                   onClick={() => navigate('/register')}
-                  className="text-teal-800 hover:text-teal-900 transition-colors cursor-pointer"
+                  className="text-white underline underline-offset-4 decoration-white/40 hover:decoration-white transition-colors cursor-pointer"
                 >
                   Get started
                 </button>

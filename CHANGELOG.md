@@ -7,8 +7,9 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 ## `v0.5.6-white-green-bands` — Alternating White & Brand Green Section Scheme (2026-12-28)
 - **Summary**: Divided the landing page into crisp alternating **White** and **Allocat Green (`teal-800`)** sections with high-contrast Times New Roman typography and hairline dividers.
 - **Highlights**:
-  - White sections: Header, full-viewport Hero (with fine teal ledger grid), **How it works**, **Common questions**, and Footer
-  - Allocat Green sections: **3-Pillar Overview**, **Everyday Features**, and **Closing CTA** with crisp white typography and translucent white hairlines
+  - White sections: Header, full-viewport Hero (with fine teal ledger grid), **Everyday Features**, and **Closing CTA**
+  - Allocat Green sections: **How it works** (`01` / `02` / `03`), **Common questions**, and Footer with crisp white typography and translucent white hairlines
+  - Removed the redundant 3-pillar summary strip so every section carries distinct value
 
 ## `v0.5.5-editorial-motion` — Architectural Hero Elements & Restrained Motion (2026-12-28)
 - **Summary**: Added concept-driven architectural elements and restrained editorial motion to the landing page while keeping the hero calm, purely centered, and free of clutter.
