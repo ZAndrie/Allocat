@@ -173,22 +173,22 @@ export function SafeToSpendSimulator({
   return (
     <div className="relative rounded-3xl bg-white p-5 sm:p-6 shadow-xl shadow-slate-900/[0.06] ring-1 ring-slate-200/90 space-y-4">
       {/* Header Row + Currency Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-600 ring-1 ring-teal-100">
+      <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-4">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-600 ring-1 ring-teal-100">
             <Gauge className="h-5 w-5" />
           </div>
-          <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-teal-700">
+          <div className="min-w-0">
+            <span className="block text-[10px] font-bold uppercase tracking-wider text-teal-700">
               Interactive Formula Preview
             </span>
-            <h2 className="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">
-              Safe-to-Spend &amp; Isolation Engine
+            <h2 className="text-sm sm:text-base font-extrabold text-slate-900 leading-tight truncate">
+              Safe-to-Spend Simulator
             </h2>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 shrink-0">
           <label htmlFor="sim-currency" className="sr-only">
             Preview currency
           </label>

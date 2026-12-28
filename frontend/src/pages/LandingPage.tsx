@@ -15,7 +15,6 @@ import {
   LayoutDashboard,
   Lock,
   LogIn,
-  LogOut,
   Menu,
   Radar,
   ShieldCheck,
@@ -29,8 +28,7 @@ import {
   Zap,
 } from 'lucide-react';
 import type { CurrencyCode } from '../core';
-import { logoutAccount, type AllocatState } from '../db';
-import { useToast } from '../components/ToastContext';
+import type { AllocatState } from '../db';
 import { BrandMark } from '../components/landing/BrandMark';
 import { SafeToSpendSimulator } from '../components/landing/SafeToSpendSimulator';
 import { WorkspacePreviewSection } from '../components/landing/WorkspacePreviewSection';
@@ -191,7 +189,6 @@ const AUDIENCE_CARDS = [
 
 export function LandingPage({ state }: LandingPageProps) {
   const navigate = useNavigate();
-  const { showToast } = useToast();
 
   const [currencyCode, setCurrencyCode] = useState<CurrencyCode>(
     state.currencyCode || 'PHP'
@@ -260,15 +257,6 @@ export function LandingPage({ state }: LandingPageProps) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [mobileMenuOpen]);
 
-  const handleSignOut = async () => {
-    await logoutAccount();
-    setMobileMenuOpen(false);
-    showToast({
-      message: 'Signed out. System features are now locked behind login.',
-      tone: 'info',
-    });
-  };
-
   const scrollTo = (id: NavSectionId | 'privacy') => {
     setMobileMenuOpen(false);
     if (id === 'top') {
@@ -284,15 +272,15 @@ export function LandingPage({ state }: LandingPageProps) {
 
   return (
     <div id="top" className="min-h-dvh bg-[#F7F9FB] text-slate-900 flex flex-col">
-      {/* Public Informational Sticky Header — Auth-Gated, No Internal Workspace Tabs */}
+      {/* Universal Public Navbar — Spacious, Single-Line, Zero Session Clutter */}
       <header
         className={`sticky top-0 z-40 border-b transition-all duration-200 ${
           hasScrolled
-            ? 'border-slate-200/90 bg-white/92 backdrop-blur-lg shadow-xs shadow-slate-900/[0.03]'
-            : 'border-slate-200/70 bg-white/85 backdrop-blur-md'
+            ? 'border-slate-200/90 bg-white/94 backdrop-blur-lg shadow-xs shadow-slate-900/[0.03]'
+            : 'border-slate-200/70 bg-white/88 backdrop-blur-md'
         }`}
       >
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 h-16">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-4 sm:px-6 lg:px-8 h-[72px]">
           {/* Brand */}
           <button
             type="button"
@@ -300,20 +288,15 @@ export function LandingPage({ state }: LandingPageProps) {
             className="flex items-center gap-2.5 cursor-pointer text-left shrink-0"
           >
             <BrandMark size="md" />
-            <div className="flex items-center gap-2">
-              <span className="text-lg font-extrabold tracking-tight text-slate-900">
-                Allocat
-              </span>
-              <span className="hidden sm:inline-block rounded-full bg-teal-50 border border-teal-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-teal-700">
-                Personal Finance
-              </span>
-            </div>
+            <span className="text-lg font-extrabold tracking-tight text-slate-900 whitespace-nowrap">
+              Allocat
+            </span>
           </button>
 
           {/* Desktop Informational Scroll-Spy Navigation */}
           <nav
             aria-label="Homepage sections"
-            className="hidden lg:flex items-center gap-1 rounded-xl bg-slate-100/80 p-1 text-xs font-semibold text-slate-600"
+            className="hidden lg:flex items-center gap-1 xl:gap-2 text-[13px] font-semibold text-slate-600"
           >
             {NAV_SECTIONS.map((sec) => {
               const isActive = activeSection === sec.id;
@@ -322,10 +305,10 @@ export function LandingPage({ state }: LandingPageProps) {
                   key={sec.id}
                   type="button"
                   onClick={() => scrollTo(sec.id)}
-                  className={`rounded-lg px-3 py-1.5 transition cursor-pointer ${
+                  className={`whitespace-nowrap rounded-lg px-3.5 py-2 transition cursor-pointer ${
                     isActive
-                      ? 'bg-white text-slate-900 font-bold shadow-2xs ring-1 ring-slate-200/80'
-                      : 'hover:text-slate-900 hover:bg-white/60'
+                      ? 'bg-teal-50 text-teal-800 font-bold'
+                      : 'hover:text-slate-900 hover:bg-slate-100/80'
                   }`}
                 >
                   {sec.label}
@@ -334,50 +317,32 @@ export function LandingPage({ state }: LandingPageProps) {
             })}
           </nav>
 
-          {/* Desktop Auth Actions + Mobile Menu Trigger */}
-          <div className="flex items-center gap-2">
+          {/* Clean Universal Actions + Mobile Menu Trigger */}
+          <div className="flex items-center gap-2.5 shrink-0">
             {isAuthenticated ? (
-              <>
-                <span className="hidden xl:inline-block text-xs font-semibold text-slate-500 mr-1">
-                  Signed in as{' '}
-                  <strong className="text-slate-800">
-                    {state.authAccount?.display_name}
-                  </strong>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => navigate('/dashboard')}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-xs hover:bg-teal-700 transition cursor-pointer"
-                >
-                  <LayoutDashboard className="h-4 w-4" />
-                  <span className="hidden sm:inline">Open Workspace</span>
-                  <span className="sm:hidden">Workspace</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  className="hidden sm:inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 transition cursor-pointer"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                  Sign Out
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={() => navigate('/dashboard')}
+                className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl bg-teal-600 px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-xs hover:bg-teal-700 transition cursor-pointer"
+              >
+                <LayoutDashboard className="h-4 w-4 shrink-0" />
+                Open Workspace
+              </button>
             ) : (
               <>
                 <button
                   type="button"
                   onClick={() => navigate('/login')}
-                  className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition cursor-pointer"
+                  className="hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition cursor-pointer"
                 >
-                  <LogIn className="h-4 w-4 text-teal-600" />
                   Log In
                 </button>
                 <button
                   type="button"
                   onClick={() => navigate('/register')}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-xs hover:bg-teal-700 transition cursor-pointer"
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-teal-600 px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-xs hover:bg-teal-700 transition cursor-pointer"
                 >
-                  <UserPlus className="h-4 w-4" />
+                  <UserPlus className="h-4 w-4 shrink-0" />
                   Get Started
                 </button>
               </>
@@ -389,7 +354,7 @@ export function LandingPage({ state }: LandingPageProps) {
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-expanded={mobileMenuOpen}
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              className="lg:hidden inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+              className="lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition cursor-pointer"
             >
               {mobileMenuOpen ? <X className="h-4.5 w-4.5" /> : <Menu className="h-4.5 w-4.5" />}
             </button>
@@ -424,27 +389,17 @@ export function LandingPage({ state }: LandingPageProps) {
 
             <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
               {isAuthenticated ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobileMenuOpen(false);
-                      navigate('/dashboard');
-                    }}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-teal-700 transition cursor-pointer"
-                  >
-                    <LayoutDashboard className="h-4 w-4" />
-                    Open Workspace
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleSignOut}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                  >
-                    <LogOut className="h-4 w-4" />
-                    Sign Out
-                  </button>
-                </>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    navigate('/dashboard');
+                  }}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-teal-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-teal-700 transition cursor-pointer"
+                >
+                  <LayoutDashboard className="h-4 w-4 shrink-0" />
+                  Open Workspace
+                </button>
               ) : (
                 <>
                   <button
@@ -530,14 +485,6 @@ export function LandingPage({ state }: LandingPageProps) {
                         className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-5 py-3.5 text-sm font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
                       >
                         Explore Preview
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleSignOut}
-                        className="inline-flex items-center gap-2 rounded-xl px-4 py-3.5 text-sm font-bold text-slate-600 hover:bg-rose-50 hover:text-rose-700 transition cursor-pointer"
-                      >
-                        <LogOut className="h-4 w-4" />
-                        Sign Out
                       </button>
                     </>
                   ) : (
@@ -911,26 +858,15 @@ export function LandingPage({ state }: LandingPageProps) {
               </h3>
               <ul className="space-y-2 text-xs font-semibold text-slate-600">
                 {isAuthenticated ? (
-                  <>
-                    <li>
-                      <button
-                        type="button"
-                        onClick={() => navigate('/dashboard')}
-                        className="hover:text-teal-700 transition cursor-pointer"
-                      >
-                        Open My Workspace
-                      </button>
-                    </li>
-                    <li>
-                      <button
-                        type="button"
-                        onClick={handleSignOut}
-                        className="hover:text-rose-600 transition cursor-pointer"
-                      >
-                        Sign Out
-                      </button>
-                    </li>
-                  </>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/dashboard')}
+                      className="hover:text-teal-700 transition cursor-pointer"
+                    >
+                      Open My Workspace
+                    </button>
+                  </li>
                 ) : (
                   <>
                     <li>

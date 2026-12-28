@@ -11,7 +11,7 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
   - Upgraded Safe-to-Spend & Isolation Simulator with live 7-currency switcher (`PHP`, `USD`, `EUR`, `GBP`, `SGD`, `AUD`, `JPY`), 4 lifestyle presets, mini radial gauge, and visual isolation breakdown bar
   - Interactive 4-tab Read-Only Workspace Preview (**Daily Cashflow**, **Burn-Rate & Radar**, **Auto-Splits & Debts**, **Isolated Shared Pots**) synced with the selected preview currency
   - 6-card core system showcase, connected 3-step walkthrough, audience preset cards, Privacy & Local-First Architecture pillars, interactive FAQ accordion, and structured multi-column footer
-  - Clear auth-gated CTAs (**Create Free Account** / **Log In / Demo Account**) and signed-in controls (**Open Workspace** / **Sign Out**)
+  - Clear auth-gated CTAs (**Create Free Account** / **Log In / Demo Account**) and a universal, decluttered navbar (no session banners or Sign Out clutter on the public landing page)
 
 ## `v0.5.1-repo-rename` — GitHub Repo Rename & Universal README Sync (2026-12-28)
 - **Summary**: Switched GitHub remote to `ZAndrie/Allocat` and aligned root `README.md` and `CHANGELOG.md` with the universal Allocat brand.
