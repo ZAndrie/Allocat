@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { registerAccount } from '../../db';
 import { useToast } from '../../context/ToastContext';
-import { AllocatLogo, FieldLegend, OptionalTag, RequiredMark } from '../../components';
+import { AllocatLogo, OptionalTag, RequiredMark } from '../../components';
 
 export function RegisterPage() {
   const navigate = useNavigate();
@@ -129,7 +129,6 @@ export function RegisterPage() {
             >
               Create account
             </h2>
-            <FieldLegend className="anim-editorial-rise mt-1.5" />
 
             {error && (
               <div

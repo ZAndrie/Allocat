@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { loginAccount, loginAsDemoAccount } from '../../db';
 import { useToast } from '../../context/ToastContext';
-import { AllocatLogo, FieldLegend, RequiredMark } from '../../components';
+import { AllocatLogo, RequiredMark } from '../../components';
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -124,7 +124,6 @@ export function LoginPage() {
             >
               Sign in
             </h2>
-            <FieldLegend className="anim-editorial-rise mt-1.5" />
 
             {error && (
               <div

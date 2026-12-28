@@ -52,7 +52,6 @@ import {
 import { useToast } from '../../context/ToastContext';
 import {
   AppIcon,
-  FieldLegend,
   OptionalTag,
   PICKABLE_ICONS,
   RequiredMark,
@@ -392,12 +391,9 @@ export function SettingsPage({ state }: SettingsPageProps) {
             onSubmit={handleSavePreferences}
             className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-3.5"
           >
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                Budget Cycle, Currency & Benchmarks
-              </h2>
-              <FieldLegend />
-            </div>
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Budget Cycle, Currency & Benchmarks
+            </h2>
 
             <div className="grid grid-cols-2 gap-2.5">
               <div>
@@ -682,7 +678,6 @@ export function SettingsPage({ state }: SettingsPageProps) {
                 </div>
 
                 <form onSubmit={handleUpdateIdentity} className="space-y-2.5">
-                  <FieldLegend />
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div>
                       <label className="block text-[11px] font-bold text-slate-700 mb-1">

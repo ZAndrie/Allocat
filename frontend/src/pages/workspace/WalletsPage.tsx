@@ -29,7 +29,7 @@ import {
   type AllocatState,
 } from '../../db';
 import { useToast } from '../../context/ToastContext';
-import { AppIcon, FieldLegend, OptionalTag, RequiredMark, SharedPotDetailSheet } from '../../components';
+import { AppIcon, OptionalTag, RequiredMark, SharedPotDetailSheet } from '../../components';
 
 interface WalletsPageProps {
   state: AllocatState;
@@ -551,7 +551,6 @@ export function WalletsPage({ state }: WalletsPageProps) {
                 <X className="h-5 w-5 text-slate-400" />
               </button>
             </div>
-            <FieldLegend />
             <div>
               <label className="block text-[11px] font-bold text-slate-700 mb-1">
                 Wallet Name
@@ -664,7 +663,6 @@ export function WalletsPage({ state }: WalletsPageProps) {
               </div>
             )}
 
-            <FieldLegend />
             <div>
               <label className="block text-[11px] font-bold text-slate-700 mb-1">
                 Bucket Name
@@ -726,7 +724,6 @@ export function WalletsPage({ state }: WalletsPageProps) {
               </button>
             </div>
 
-            <FieldLegend />
             <div className="grid grid-cols-2 gap-2.5">
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 mb-1">

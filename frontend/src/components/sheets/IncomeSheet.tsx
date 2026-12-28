@@ -13,7 +13,7 @@ import {
   type UserProfile,
 } from '../../core';
 import { logIncomeWithSplit } from '../../db';
-import { FieldLegend, OptionalTag, RequiredMark } from '../ui/FieldLabel';
+import { OptionalTag, RequiredMark } from '../ui/FieldLabel';
 import { useToast } from '../../context/ToastContext';
 
 interface IncomeSheetProps {
@@ -155,8 +155,6 @@ export function IncomeSheet({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <FieldLegend />
-
           {/* Inflow type selector */}
           <div className="grid grid-cols-2 gap-2">
             {INFLOW_OPTIONS.map((opt) => {

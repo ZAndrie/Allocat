@@ -29,7 +29,7 @@ import {
   type TrackerPresetId,
 } from '../../core';
 import { completeOnboarding, seedFullDemoData } from '../../db';
-import { AllocatLogo, FieldLegend, OptionalTag, RequiredMark } from '../../components';
+import { AllocatLogo, OptionalTag, RequiredMark } from '../../components';
 
 const CYCLES: Array<{ value: AllowanceCycle; label: string; sub: string }> = [
   { value: 'DAILY', label: 'Daily', sub: 'Daily cashflow' },
@@ -266,7 +266,6 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                   <p className="mt-1 text-xs text-slate-500">
                     Pick a starter preset (fully editable later in Settings).
                   </p>
-                  <FieldLegend className="mt-1" />
                 </div>
 
                 {/* Preset Picker */}

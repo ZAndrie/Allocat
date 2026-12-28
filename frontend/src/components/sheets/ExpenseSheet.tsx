@@ -11,7 +11,7 @@ import {
   type CategoryDomain,
 } from '../../core';
 import { logExpense, logMultiEntryExpenses } from '../../db';
-import { FieldLegend, OptionalTag, RequiredMark } from '../ui/FieldLabel';
+import { OptionalTag, RequiredMark } from '../ui/FieldLabel';
 import { AppIcon } from '../ui/Icon';
 import { useToast } from '../../context/ToastContext';
 
@@ -195,8 +195,6 @@ export function ExpenseSheet({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <FieldLegend />
-
           {/* Bucket & Account selectors */}
           <div className={`grid gap-2.5 ${simpleWalletMode ? 'grid-cols-2' : 'grid-cols-3'}`}>
             <div>

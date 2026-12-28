@@ -34,7 +34,7 @@ import {
   type AllocatState,
 } from '../../db';
 import { useToast } from '../../context/ToastContext';
-import { FieldLegend, OptionalTag, RequiredMark } from '../../components';
+import { OptionalTag, RequiredMark } from '../../components';
 
 interface PlanPageProps {
   state: AllocatState;
@@ -679,7 +679,6 @@ export function PlanPage({ state }: PlanPageProps) {
               </button>
             </div>
 
-            <FieldLegend />
             <div>
               <label className="block text-[11px] font-bold text-slate-700 mb-1">
                 Rule Name
@@ -779,7 +778,6 @@ export function PlanPage({ state }: PlanPageProps) {
               </button>
             </div>
 
-            <FieldLegend />
             <div>
               <label className="block text-[11px] font-bold text-slate-700 mb-1">
                 Bill / Obligation Title
@@ -890,7 +888,6 @@ export function PlanPage({ state }: PlanPageProps) {
               </button>
             </div>
 
-            <FieldLegend />
             <div>
               <label className="block text-[11px] font-bold text-slate-700 mb-1">
                 Person / Lender Name

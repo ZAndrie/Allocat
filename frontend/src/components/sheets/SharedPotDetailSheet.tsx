@@ -38,7 +38,7 @@ import {
   uploadReceiptIfOnline,
 } from '../../db';
 import { useToast } from '../../context/ToastContext';
-import { FieldLegend, OptionalTag, RequiredMark } from '../ui/FieldLabel';
+import { OptionalTag, RequiredMark } from '../ui/FieldLabel';
 
 interface SharedPotDetailSheetProps {
   pot: Bucket;
@@ -470,11 +470,8 @@ export function SharedPotDetailSheet({
               onSubmit={handleLogPotExpense}
               className="rounded-2xl border border-violet-200 bg-violet-50/40 p-3 space-y-2.5"
             >
-              <div className="flex items-center justify-between gap-2">
-                <div className="text-xs font-bold text-violet-900">
-                  Log Group Expense
-                </div>
-                <FieldLegend />
+              <div className="text-xs font-bold text-violet-900">
+                Log Group Expense
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
