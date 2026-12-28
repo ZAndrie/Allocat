@@ -15,8 +15,8 @@ export default defineConfig({
         short_name: 'Allocat',
         description:
           'Separate savings, bills, everyday spending, and shared group funds in one calm personal finance workspace.',
-        theme_color: '#1E3A5F',
-        background_color: '#F8FAFC',
+        theme_color: '#18181B',
+        background_color: '#FFFFFF',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',

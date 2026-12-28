@@ -4,23 +4,24 @@
   --font-sans: 'Times New Roman', Times, Georgia, serif;
   --font-serif: 'Times New Roman', Times, Georgia, serif;
 
-  /* Allocat Trustworthy Financial Palette: Deep Navy, Sage Mint, Soft Off-White, Charcoal Slate & Muted Coral */
-  --color-navy: #1e3a5f;
-  --color-navy-deep: #152b47;
-  --color-sage: #2e8b57;
-  --color-sage-light: #68c792;
-  --color-surface: #f8fafc;
-  --color-surface-line: #e2e8f0;
-  --color-charcoal: #334155;
-  --color-coral: #e05a47;
+  /* Allocat Sharp Modern Financial Palette: Charcoal Black, Emerald Green, Pure White, Cool Gray & Warm Amber */
+  --color-charcoal: #18181b;
+  --color-charcoal-hover: #27272a;
+  --color-emerald: #10b981;
+  --color-emerald-light: #34d399;
+  --color-emerald-ink: #059669;
+  --color-canvas: #ffffff;
+  --color-cool-gray: #f4f4f5;
+  --color-cool-line: #e4e4e7;
+  --color-amber: #f59e0b;
 }
 
 @layer base {
   html,
   body {
     font-family: 'Times New Roman', Times, Georgia, serif;
-    background-color: #f8fafc;
-    color: #334155;
+    background-color: #ffffff;
+    color: #18181b;
     -webkit-tap-highlight-color: transparent;
     scroll-behavior: smooth;
   }
@@ -36,11 +37,11 @@
   }
 }
 
-/* Subtle architectural accounting-ledger grid on Soft Off-White */
+/* Crisp architectural ledger grid on Pure White */
 .bg-editorial-grid {
   background-image:
-    linear-gradient(to right, rgba(30, 58, 95, 0.055) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(30, 58, 95, 0.055) 1px, transparent 1px);
+    linear-gradient(to right, rgba(24, 24, 27, 0.048) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(24, 24, 27, 0.048) 1px, transparent 1px);
   background-size: 48px 48px;
   mask-image: linear-gradient(
     to bottom,

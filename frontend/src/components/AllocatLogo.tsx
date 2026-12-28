@@ -15,7 +15,7 @@ const SIZE_CLASSES: Record<NonNullable<AllocatLogoProps['size']>, string> = {
 /**
  * Handcrafted architectural monogram logo for Allocat:
  * a classical high-contrast serif "A" (echoing Times New Roman)
- * crossed by a Sage Mint allocation bar inside a Deep Navy seal.
+ * crossed by an Emerald Green allocation bar inside a Charcoal Black seal.
  */
 export function AllocatLogo({
   size = 'md',
@@ -25,12 +25,12 @@ export function AllocatLogo({
   const isInverted = variant === 'inverted';
   const isMarkOnly = variant === 'mark';
 
-  const sealFill = isInverted ? '#F8FAFC' : '#1E3A5F';
+  const sealFill = isInverted ? '#FFFFFF' : '#18181B';
   const frameStroke = isInverted
-    ? 'rgba(30, 58, 95, 0.22)'
-    : 'rgba(248, 250, 252, 0.24)';
-  const letterFill = isInverted || isMarkOnly ? '#1E3A5F' : '#F8FAFC';
-  const barFill = isInverted || isMarkOnly ? '#2E8B57' : '#57BD84';
+    ? 'rgba(24, 24, 27, 0.16)'
+    : 'rgba(255, 255, 255, 0.18)';
+  const letterFill = isInverted || isMarkOnly ? '#18181B' : '#FFFFFF';
+  const barFill = '#10B981';
 
   return (
     <span
@@ -43,7 +43,7 @@ export function AllocatLogo({
         xmlns="http://www.w3.org/2000/svg"
         className="h-full w-full"
       >
-        {/* Deep Navy Seal Container */}
+        {/* Charcoal Black Seal Container */}
         {!isMarkOnly && (
           <>
             <rect width="64" height="64" rx="14" fill={sealFill} />
@@ -59,7 +59,7 @@ export function AllocatLogo({
           </>
         )}
 
-        {/* Horizontal Sage Mint Allocation Bar — tucked cleanly behind the sculpted A legs */}
+        {/* Horizontal Emerald Green Allocation Bar — tucked cleanly behind the sculpted A legs */}
         <rect x="22.2" y="36.2" width="18.3" height="3.4" rx="0.7" fill={barFill} />
 
         {/* Classical High-Contrast Serif "A" (thin left upstroke, bold right stem, bracketed serifs) */}

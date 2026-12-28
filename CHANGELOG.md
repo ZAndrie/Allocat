@@ -4,6 +4,14 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v0.9.1-charcoal-emerald-palette` — Charcoal Black, Emerald Green, Pure White, Cool Gray & Warm Amber Palette (2026-12-28)
+- **Summary**: Applied the sharp modern monochrome-and-emerald financial color scheme across the brand logo, homepage, Login, and Sign Up pages while preserving the restrained ledger-rule animations.
+- **Highlights**:
+  - **Primary (Charcoal Black `#18181B`)**: Typography, primary buttons, dark editorial bands, and the custom Allocat monogram seal
+  - **Accent (Emerald Green `#10B981` / `#059669` / `#34D399`)**: Logo allocation bar, hero ink underline & corner brackets, active nav underline, italic keyword accents, and hover highlight bars
+  - **Background (Pure White `#FFFFFF` & Cool Gray `#F4F4F5`)**: Pure White main canvas paired with Cool Gray hover surfaces and crisp hairline borders (`#E4E4E7`)
+  - **Secondary Accent (Warm Amber `#F59E0B`)**: Gentle inline alert notices on auth forms and semantic token ready for approaching-budget-limit nudges
+
 ## `v0.9.0-navy-sage-palette` — Deep Navy, Sage Mint, Soft Off-White & Charcoal Slate Palette (2026-12-28)
 - **Summary**: Applied the user's financial trust color scheme across the brand identity, homepage, Login, and Sign Up pages while preserving all restrained ledger-rule animations and typography.
 - **Highlights**:
