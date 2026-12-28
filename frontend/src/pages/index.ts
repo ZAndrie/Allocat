@@ -2,6 +2,7 @@
 
 // Public (no account needed)
 export { LandingPage } from './public/LandingPage';
+export { SharedPotPublicPage } from './public/SharedPotPublicPage';
 
 // Authentication
 export { LoginPage } from './auth/LoginPage';

@@ -25,12 +25,19 @@ return new class extends Migration
 
             // Budget workspace preferences (PostgreSQL-safe string fields & integer centavos)
             $table->string('currency_code', 8)->default('PHP');
+            $table->string('tracker_preset', 24)->default('GENERAL');
+            $table->integer('savings_target_percent')->default(20);
+            $table->json('enabled_modules')->nullable();
             $table->string('allowance_cycle', 20)->default('BIWEEKLY');
             $table->string('next_allowance_date', 10)->nullable();
             $table->string('rollover_mode', 24)->default('SPREAD_REMAINING');
             $table->bigInteger('essential_daily_floor_cents')->default(10000);
             $table->integer('sweep_prompt_hour')->default(21);
+            $table->uuid('default_sweep_bucket_id')->nullable();
             $table->boolean('simple_wallet_mode')->default(false);
+            $table->bigInteger('cycle_base_daily_cents')->nullable();
+            $table->bigInteger('yesterday_rollover_cents')->default(0);
+            $table->string('last_rollover_date', 10)->nullable();
             $table->boolean('onboarding_completed')->default(false);
 
             $table->rememberToken();

@@ -4,12 +4,14 @@ import {
   Check,
   FileSpreadsheet,
   Image as ImageIcon,
+  Link2,
   Plus,
   Printer,
   Trash2,
   Users,
   X,
 } from 'lucide-react';
+import { apiCreateShareLink, isApiConfigured } from '../../api';
 import {
   formatPHP,
   pesosToCents,
@@ -25,11 +27,15 @@ import {
   buildSharedPotCsv,
   deleteSharedPotContributor,
   deleteTransaction,
+  getAuthToken,
   getReceiptDataUrl,
   logExpense,
   openPrintableSharedPotReport,
   recordContributorPayment,
   saveCompressedReceipt,
+  setBucketShareToken,
+  syncNow,
+  uploadReceiptIfOnline,
 } from '../../db';
 import { useToast } from '../../context/ToastContext';
 
@@ -131,8 +137,10 @@ export function SharedPotDetailSheet({
     setBusy(true);
     try {
       let receiptLocalId: string | null = null;
+      let receiptRemoteUrl: string | null = null;
       if (receiptFile) {
         receiptLocalId = await saveCompressedReceipt(receiptFile);
+        receiptRemoteUrl = await uploadReceiptIfOnline(receiptLocalId);
       }
       await logExpense({
         amountCents: cents,
@@ -141,6 +149,7 @@ export function SharedPotDetailSheet({
         bucketId: pot.id,
         note: expNote.trim() || `${pot.name} expense`,
         receiptLocalId,
+        receiptRemoteUrl,
       });
       showToast({
         message: `Logged group expense (${formatPHP(cents)})`,
@@ -188,6 +197,46 @@ export function SharedPotDetailSheet({
         message: 'Allow pop-ups to open the printable PDF ledger.',
         tone: 'error',
       });
+    }
+  };
+
+  const handleCopyShareLink = async () => {
+    if (!isApiConfigured()) {
+      showToast({
+        message: 'Connect the Laravel backend to generate live shareable links.',
+        tone: 'info',
+      });
+      return;
+    }
+
+    const token = await getAuthToken();
+    if (!token) {
+      showToast({
+        message: 'Sign in while online to create a shareable group pot link.',
+        tone: 'info',
+      });
+      return;
+    }
+
+    setBusy(true);
+    try {
+      await syncNow();
+      const res = await apiCreateShareLink(token, pot.id);
+      await setBucketShareToken(pot.id, res.share_token);
+      const fullUrl = `${window.location.origin}${res.share_path}`;
+      try {
+        await navigator.clipboard.writeText(fullUrl);
+        showToast({ message: 'Read-only share link copied to clipboard!', tone: 'success' });
+      } catch {
+        showToast({ message: `Share link ready: ${fullUrl}`, tone: 'success' });
+      }
+    } catch (err) {
+      showToast({
+        message: err instanceof Error ? err.message : 'Could not create share link.',
+        tone: 'error',
+      });
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -241,22 +290,31 @@ export function SharedPotDetailSheet({
         </div>
 
         {/* Export Proof Strip */}
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-3 gap-2">
           <button
             type="button"
             onClick={handleExportPdf}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-violet-600 py-2 text-xs font-bold text-white hover:bg-violet-700"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-violet-600 py-2 text-xs font-bold text-white hover:bg-violet-700 cursor-pointer"
           >
             <Printer className="h-3.5 w-3.5" />
-            Export PDF Proof
+            PDF Proof
           </button>
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50 py-2 text-xs font-bold text-violet-800 hover:bg-violet-100"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50 py-2 text-xs font-bold text-violet-800 hover:bg-violet-100 cursor-pointer"
           >
             <FileSpreadsheet className="h-3.5 w-3.5" />
             Export CSV
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={handleCopyShareLink}
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 cursor-pointer disabled:opacity-50"
+          >
+            <Link2 className="h-3.5 w-3.5" />
+            Share Link
           </button>
         </div>
 

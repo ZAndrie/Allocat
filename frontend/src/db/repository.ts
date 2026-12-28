@@ -33,6 +33,7 @@ import {
   type UserProfile,
 } from '../core';
 import { db } from './database';
+import { scheduleBackgroundSync } from './sync';
 
 export function newId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -63,6 +64,7 @@ async function queueSync(
     created_at: nowIso(),
     synced_at: null,
   });
+  scheduleBackgroundSync();
 }
 
 async function getActiveUserId(): Promise<string | null> {
@@ -348,6 +350,21 @@ export async function completeOnboarding(params: OnboardingParams): Promise<User
       }
 
       await queueSync('user_profile', profile.id, 'UPSERT', profile);
+      for (const acc of accounts) {
+        await queueSync('accounts', acc.id, 'UPSERT', acc);
+      }
+      for (const bucket of buckets) {
+        await queueSync('buckets', bucket.id, 'UPSERT', bucket);
+      }
+      for (const cat of categories) {
+        await queueSync('categories', cat.id, 'UPSERT', cat);
+      }
+      for (const preset of presets) {
+        await queueSync('quick_log_presets', preset.id, 'UPSERT', preset);
+      }
+      for (const rule of splitRules) {
+        await queueSync('split_rules', rule.id, 'UPSERT', rule);
+      }
     }
   );
 
@@ -362,6 +379,7 @@ export async function logExpense(input: {
   note?: string;
   occurredAt?: string;
   receiptLocalId?: string | null;
+  receiptRemoteUrl?: string | null;
 }): Promise<Transaction> {
   if (input.amountCents <= 0) {
     throw new Error('Expense amount must be greater than zero.');
@@ -396,7 +414,7 @@ export async function logExpense(input: {
         is_shared_pot: bucket.bucket_type === 'SHARED_POT',
         note: input.note?.trim() || null,
         receipt_local_id: input.receiptLocalId ?? null,
-        receipt_remote_url: null,
+        receipt_remote_url: input.receiptRemoteUrl ?? null,
         occurred_at: input.occurredAt ?? ts,
         created_at: ts,
         updated_at: ts,
@@ -480,19 +498,24 @@ export async function logMultiEntryExpenses(items: Array<{
           deleted_at: null,
         };
 
-        await db.transactions.put(tx);
-        await db.accounts.put({
+        const updatedAccount: Account = {
           ...account,
           current_balance_cents: account.current_balance_cents - item.amountCents,
           updated_at: ts,
-        });
-        await db.buckets.put({
+        };
+        const updatedBucket: Bucket = {
           ...bucket,
           current_balance_cents: bucket.current_balance_cents - item.amountCents,
           updated_at: ts,
-        });
+        };
+
+        await db.transactions.put(tx);
+        await db.accounts.put(updatedAccount);
+        await db.buckets.put(updatedBucket);
 
         await queueSync('transactions', tx.id, 'UPSERT', tx);
+        await queueSync('accounts', updatedAccount.id, 'UPSERT', updatedAccount);
+        await queueSync('buckets', updatedBucket.id, 'UPSERT', updatedBucket);
         created.push(tx);
       }
 
@@ -719,7 +742,7 @@ export async function logIncomeWithSplit(input: {
           transactions: [],
         });
 
-        await db.userProfile.put({
+        const updatedProfile: UserProfile = {
           ...profile,
           next_allowance_date: nextDate,
           cycle_base_daily_cents: Math.max(
@@ -729,7 +752,23 @@ export async function logIncomeWithSplit(input: {
           yesterday_rollover_cents: 0,
           last_rollover_date: todayKey,
           updated_at: ts,
-        });
+        };
+        await db.userProfile.put(updatedProfile);
+        await queueSync('user_profile', updatedProfile.id, 'UPSERT', updatedProfile);
+      }
+
+      const finalAccount = await db.accounts.get(account.id);
+      if (finalAccount) {
+        await queueSync('accounts', finalAccount.id, 'UPSERT', finalAccount);
+      }
+      const touchedBucketIds = new Set<string>(
+        createdTransactions
+          .map((t) => t.bucket_id)
+          .filter((id): id is string => typeof id === 'string' && id.length > 0)
+      );
+      for (const bId of touchedBucketIds) {
+        const b = await db.buckets.get(bId);
+        if (b) await queueSync('buckets', b.id, 'UPSERT', b);
       }
 
       return {
@@ -916,17 +955,21 @@ export async function transferBetweenBuckets(input: {
         deleted_at: null,
       };
 
-      await db.buckets.put({
+      const updatedSrc: Bucket = {
         ...src,
         current_balance_cents: src.current_balance_cents - input.amountCents,
         updated_at: ts,
-      });
-      await db.buckets.put({
+      };
+      const updatedDst: Bucket = {
         ...dst,
         current_balance_cents: dst.current_balance_cents + input.amountCents,
         updated_at: ts,
-      });
+      };
+      await db.buckets.put(updatedSrc);
+      await db.buckets.put(updatedDst);
       await db.transactions.put(tx);
+      await queueSync('buckets', updatedSrc.id, 'UPSERT', updatedSrc);
+      await queueSync('buckets', updatedDst.id, 'UPSERT', updatedDst);
       await queueSync('transactions', tx.id, 'UPSERT', tx);
 
       return tx;
@@ -979,17 +1022,21 @@ export async function transferBetweenAccounts(input: {
         deleted_at: null,
       };
 
-      await db.accounts.put({
+      const updatedSrc: Account = {
         ...src,
         current_balance_cents: src.current_balance_cents - input.amountCents,
         updated_at: ts,
-      });
-      await db.accounts.put({
+      };
+      const updatedDst: Account = {
         ...dst,
         current_balance_cents: dst.current_balance_cents + input.amountCents,
         updated_at: ts,
-      });
+      };
+      await db.accounts.put(updatedSrc);
+      await db.accounts.put(updatedDst);
       await db.transactions.put(tx);
+      await queueSync('accounts', updatedSrc.id, 'UPSERT', updatedSrc);
+      await queueSync('accounts', updatedDst.id, 'UPSERT', updatedDst);
       await queueSync('transactions', tx.id, 'UPSERT', tx);
       return tx;
     }
@@ -1820,6 +1867,21 @@ export async function exportTransactionsCsv(): Promise<string> {
     );
 
   return [header.join(','), ...rows].join('\n');
+}
+
+export async function setBucketShareToken(
+  bucketId: string,
+  shareToken: string
+): Promise<Bucket | null> {
+  const existing = await db.buckets.get(bucketId);
+  if (!existing) return null;
+  const updated: Bucket = {
+    ...existing,
+    share_token: shareToken,
+    updated_at: nowIso(),
+  };
+  await db.buckets.put(updated);
+  return updated;
 }
 
 export async function resetAllLocalData(): Promise<void> {

@@ -17,6 +17,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Receipt Storage Disk
+    |--------------------------------------------------------------------------
+    |
+    | Uses "public" in local development and switches to "s3" (Cloudflare R2
+    | or S3-compatible bucket) in production via RECEIPT_DISK=s3.
+    |
+    */
+
+    'receipt_disk' => env('RECEIPT_DISK', 'public'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Filesystem Disks
     |--------------------------------------------------------------------------
     |

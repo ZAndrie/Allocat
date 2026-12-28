@@ -12,6 +12,7 @@ import {
   PlanPage,
   RegisterPage,
   SettingsPage,
+  SharedPotPublicPage,
   WalletsPage,
 } from '../pages';
 import { WorkspaceLayout } from './layouts/WorkspaceLayout';
@@ -50,8 +51,9 @@ function AppRoutes() {
 
   return (
     <Routes>
-      {/* Public homepage & authentication */}
+      {/* Public homepage, shared pot links & authentication */}
       <Route path="/" element={<LandingPage state={state} />} />
+      <Route path="/shared/:shareToken" element={<SharedPotPublicPage />} />
       <Route path="/login" element={guestOnly(<LoginPage />)} />
       <Route path="/register" element={guestOnly(<RegisterPage />)} />
 

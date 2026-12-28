@@ -41,6 +41,7 @@ export interface AuthSessionRecord {
   user_id: string;
   email: string;
   token?: string | null; // Laravel Sanctum Bearer token (null in pure offline mode)
+  last_synced_at?: string | null; // UTC ISO cursor from last /api/v1/sync/pull
   signed_in_at: string;
 }
 

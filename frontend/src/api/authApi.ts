@@ -1,4 +1,5 @@
 import { apiRequest } from './client';
+import type { TrackerModulesConfig } from '../core';
 
 export interface ApiUser {
   id: string;
@@ -10,12 +11,19 @@ export interface ApiUser {
   contact_number: string;
   is_demo: boolean;
   currency_code: string;
+  tracker_preset: string;
+  savings_target_percent: number;
+  enabled_modules: TrackerModulesConfig | null;
   allowance_cycle: string;
   next_allowance_date: string | null;
   rollover_mode: string;
   essential_daily_floor_cents: number;
   sweep_prompt_hour: number;
+  default_sweep_bucket_id: string | null;
   simple_wallet_mode: boolean;
+  cycle_base_daily_cents: number | null;
+  yesterday_rollover_cents: number;
+  last_rollover_date: string | null;
   onboarding_completed: boolean;
   created_at: string;
   updated_at: string;
@@ -77,6 +85,47 @@ export async function apiMe(token: string): Promise<{ user: ApiUser }> {
   return apiRequest<{ user: ApiUser }>('/auth/me', {
     method: 'GET',
     token,
+  });
+}
+
+export async function apiUpdateProfile(
+  token: string,
+  patch: Record<string, unknown>
+): Promise<{ user: ApiUser }> {
+  return apiRequest<{ user: ApiUser }>('/auth/profile', {
+    method: 'PATCH',
+    token,
+    body: patch,
+  });
+}
+
+export async function apiChangePassword(
+  token: string,
+  input: {
+    currentPassword: string;
+    password: string;
+    passwordConfirmation: string;
+  }
+): Promise<{ message: string }> {
+  return apiRequest<{ message: string }>('/auth/password', {
+    method: 'PUT',
+    token,
+    body: {
+      current_password: input.currentPassword,
+      password: input.password,
+      password_confirmation: input.passwordConfirmation,
+    },
+  });
+}
+
+export async function apiDeleteAccount(
+  token: string,
+  password: string
+): Promise<{ message: string }> {
+  return apiRequest<{ message: string }>('/auth/account', {
+    method: 'DELETE',
+    token,
+    body: { password },
   });
 }
 

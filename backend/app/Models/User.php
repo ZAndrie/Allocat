@@ -22,12 +22,19 @@ use Laravel\Sanctum\HasApiTokens;
     'password',
     'is_demo',
     'currency_code',
+    'tracker_preset',
+    'savings_target_percent',
+    'enabled_modules',
     'allowance_cycle',
     'next_allowance_date',
     'rollover_mode',
     'essential_daily_floor_cents',
     'sweep_prompt_hour',
+    'default_sweep_bucket_id',
     'simple_wallet_mode',
+    'cycle_base_daily_cents',
+    'yesterday_rollover_cents',
+    'last_rollover_date',
     'onboarding_completed',
 ])]
 #[Hidden(['password', 'remember_token'])]
@@ -64,9 +71,13 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_demo' => 'boolean',
+            'savings_target_percent' => 'integer',
+            'enabled_modules' => 'array',
             'essential_daily_floor_cents' => 'integer',
             'sweep_prompt_hour' => 'integer',
             'simple_wallet_mode' => 'boolean',
+            'cycle_base_daily_cents' => 'integer',
+            'yesterday_rollover_cents' => 'integer',
             'onboarding_completed' => 'boolean',
         ];
     }

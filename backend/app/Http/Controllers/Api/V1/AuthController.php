@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\Auth\ChangePasswordRequest;
 use App\Http\Requests\Api\V1\Auth\LoginRequest;
 use App\Http\Requests\Api\V1\Auth\RegisterRequest;
+use App\Http\Requests\Api\V1\Auth\UpdateProfileRequest;
 use App\Http\Resources\Api\V1\UserResource;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
@@ -101,6 +103,89 @@ class AuthController extends Controller
 
         return response()->json([
             'user' => (new UserResource($user))->resolve($request),
+        ]);
+    }
+
+    public function updateProfile(UpdateProfileRequest $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $validated = $request->validated();
+
+        $user->fill($validated);
+
+        if (
+            ! array_key_exists('display_name', $validated) &&
+            (
+                array_key_exists('first_name', $validated) ||
+                array_key_exists('middle_initial', $validated) ||
+                array_key_exists('last_name', $validated)
+            )
+        ) {
+            $user->display_name = User::composeDisplayName(
+                $user->first_name,
+                $user->middle_initial,
+                $user->last_name
+            );
+        }
+
+        $user->save();
+
+        return response()->json([
+            'user' => (new UserResource($user->refresh()))->resolve($request),
+        ]);
+    }
+
+    public function changePassword(ChangePasswordRequest $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $validated = $request->validated();
+
+        if ($user->is_demo) {
+            throw ValidationException::withMessages([
+                'current_password' => ['The built-in Demo Account password cannot be changed.'],
+            ]);
+        }
+
+        if (! Hash::check($validated['current_password'], $user->password)) {
+            throw ValidationException::withMessages([
+                'current_password' => ['Current password is incorrect.'],
+            ]);
+        }
+
+        $user->forceFill([
+            'password' => $validated['password'],
+        ])->save();
+
+        return response()->json([
+            'message' => 'Password updated successfully.',
+        ]);
+    }
+
+    public function deleteAccount(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        if ($user->is_demo) {
+            throw ValidationException::withMessages([
+                'password' => ['The built-in Demo Account cannot be deleted.'],
+            ]);
+        }
+
+        $password = (string) $request->input('password', '');
+        if ($password === '' || ! Hash::check($password, $user->password)) {
+            throw ValidationException::withMessages([
+                'password' => ['Please enter your current password to confirm account deletion.'],
+            ]);
+        }
+
+        $user->tokens()->delete();
+        $user->delete();
+
+        return response()->json([
+            'message' => 'Account deleted permanently.',
         ]);
     }
 

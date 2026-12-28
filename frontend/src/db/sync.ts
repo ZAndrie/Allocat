@@ -1,0 +1,250 @@
+import {
+  ApiHttpError,
+  ApiNetworkError,
+  apiSyncPull,
+  apiSyncPush,
+  isApiConfigured,
+  type SyncMutationDto,
+} from '../api';
+import { DEFAULT_TRACKER_MODULES, toLocalDateKey, type UserProfile } from '../core';
+import { db } from './database';
+
+export interface SyncResult {
+  status: 'synced' | 'offline' | 'unauthenticated' | 'error';
+  pushedCount: number;
+  pulledCount: number;
+  serverTime?: string;
+  message?: string;
+}
+
+let inFlightSync: Promise<SyncResult> | null = null;
+let syncDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * Schedules a quiet debounced background sync (1.2s) after local mutations.
+ * Never blocks UI writes and silently skips when offline or unauthenticated.
+ */
+export function scheduleBackgroundSync(): void {
+  if (typeof window === 'undefined' || !isApiConfigured()) return;
+  if (syncDebounceTimer !== null) {
+    clearTimeout(syncDebounceTimer);
+  }
+  syncDebounceTimer = setTimeout(() => {
+    syncDebounceTimer = null;
+    void syncNow();
+  }, 1200);
+}
+
+/**
+ * Runs an atomic Push → Pull delta sync against Laravel /api/v1/sync/*.
+ * Concurrent callers share the same in-flight promise.
+ */
+export async function syncNow(options: { forceFullPull?: boolean } = {}): Promise<SyncResult> {
+  if (inFlightSync) {
+    return inFlightSync;
+  }
+
+  inFlightSync = runSyncInternal(options).finally(() => {
+    inFlightSync = null;
+  });
+
+  return inFlightSync;
+}
+
+async function runSyncInternal(options: { forceFullPull?: boolean }): Promise<SyncResult> {
+  if (!isApiConfigured()) {
+    return { status: 'offline', pushedCount: 0, pulledCount: 0 };
+  }
+
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return { status: 'offline', pushedCount: 0, pulledCount: 0 };
+  }
+
+  const session = await db.authSession.get('current');
+  if (!session || !session.token) {
+    return { status: 'unauthenticated', pushedCount: 0, pulledCount: 0 };
+  }
+
+  const token = session.token;
+  let pushedCount = 0;
+
+  try {
+    // 1. PUSH pending local outbox mutations in strict FIFO seq order
+    while (true) {
+      const pending = await db.syncOutbox
+        .filter((item) => item.synced_at === null)
+        .limit(200)
+        .toArray();
+
+      if (pending.length === 0) break;
+
+      const mutations: SyncMutationDto[] = [];
+      for (const item of pending) {
+        try {
+          const parsed = JSON.parse(item.payload_json) as Record<string, unknown>;
+          mutations.push({
+            seq: item.seq,
+            entity_type: item.entity_type,
+            entity_id: item.entity_id,
+            operation: item.operation,
+            payload: parsed,
+          });
+        } catch {
+          // Malformed local payload — mark synced so it doesn't wedge the queue
+          if (item.seq !== undefined) {
+            await db.syncOutbox.update(item.seq, { synced_at: new Date().toISOString() });
+          }
+        }
+      }
+
+      if (mutations.length === 0) break;
+
+      const pushRes = await apiSyncPush(token, mutations);
+      const syncedAt = pushRes.server_time || new Date().toISOString();
+
+      await db.transaction('rw', [db.syncOutbox], async () => {
+        for (const seq of pushRes.accepted_seqs) {
+          await db.syncOutbox.update(seq, { synced_at: syncedAt });
+        }
+        // Also clear permanently rejected rows (e.g. cross-account stale demo rows)
+        for (const rej of pushRes.rejected) {
+          if (typeof rej.seq === 'number') {
+            await db.syncOutbox.update(rej.seq, { synced_at: syncedAt });
+          }
+        }
+      });
+
+      pushedCount += pushRes.accepted_seqs.length;
+
+      if (pending.length < 200) break;
+    }
+
+    // 2. PULL remote changes since last_synced_at (or full snapshot on first login)
+    const since = options.forceFullPull ? null : (session.last_synced_at ?? null);
+    const pullRes = await apiSyncPull(token, since);
+
+    const pulledCount =
+      pullRes.accounts.length +
+      pullRes.buckets.length +
+      pullRes.categories.length +
+      pullRes.transactions.length +
+      pullRes.split_rules.length +
+      pullRes.quick_log_presets.length +
+      pullRes.fixed_obligations.length +
+      pullRes.debts.length +
+      pullRes.streaks.length +
+      pullRes.daily_snapshots.length +
+      pullRes.shared_pot_contributors.length;
+
+    await db.transaction(
+      'rw',
+      [
+        db.authAccounts,
+        db.authSession,
+        db.userProfile,
+        db.accounts,
+        db.buckets,
+        db.categories,
+        db.transactions,
+        db.splitRules,
+        db.quickLogPresets,
+        db.fixedObligations,
+        db.debts,
+        db.streaks,
+        db.dailySnapshots,
+        db.sharedPotContributors,
+      ],
+      async () => {
+        // Sync authenticated account metadata
+        if (pullRes.user) {
+          const existingAcc = await db.authAccounts.get(pullRes.user.id);
+          await db.authAccounts.put({
+            id: pullRes.user.id,
+            email: pullRes.user.email,
+            first_name: pullRes.user.first_name,
+            middle_initial: pullRes.user.middle_initial,
+            last_name: pullRes.user.last_name,
+            contact_number: pullRes.user.contact_number,
+            display_name: pullRes.user.display_name,
+            password_hash: existingAcc?.password_hash ?? '',
+            is_demo: Boolean(pullRes.user.is_demo),
+            created_at: pullRes.user.created_at,
+            updated_at: pullRes.user.updated_at,
+          });
+        }
+
+        // Hydrate UserProfile only if server shows onboarding completed OR local profile doesn't exist yet
+        if (pullRes.user_profile) {
+          const localProfile = await db.userProfile.get(pullRes.user_profile.id);
+          const serverProfile: UserProfile = {
+            ...pullRes.user_profile,
+            next_allowance_date: pullRes.user_profile.next_allowance_date || toLocalDateKey(),
+            enabled_modules:
+              pullRes.user_profile.enabled_modules ??
+              localProfile?.enabled_modules ??
+              DEFAULT_TRACKER_MODULES,
+          };
+
+          if (
+            serverProfile.onboarding_completed ||
+            !localProfile ||
+            !localProfile.onboarding_completed
+          ) {
+            await db.userProfile.put(serverProfile);
+          }
+        }
+
+        if (pullRes.accounts.length > 0) await db.accounts.bulkPut(pullRes.accounts);
+        if (pullRes.buckets.length > 0) await db.buckets.bulkPut(pullRes.buckets);
+        if (pullRes.categories.length > 0) await db.categories.bulkPut(pullRes.categories);
+        if (pullRes.transactions.length > 0) await db.transactions.bulkPut(pullRes.transactions);
+        if (pullRes.split_rules.length > 0) await db.splitRules.bulkPut(pullRes.split_rules);
+        if (pullRes.quick_log_presets.length > 0) {
+          await db.quickLogPresets.bulkPut(pullRes.quick_log_presets);
+        }
+        if (pullRes.fixed_obligations.length > 0) {
+          await db.fixedObligations.bulkPut(pullRes.fixed_obligations);
+        }
+        if (pullRes.debts.length > 0) await db.debts.bulkPut(pullRes.debts);
+        if (pullRes.streaks.length > 0) await db.streaks.bulkPut(pullRes.streaks);
+        if (pullRes.daily_snapshots.length > 0) {
+          await db.dailySnapshots.bulkPut(pullRes.daily_snapshots);
+        }
+        if (pullRes.shared_pot_contributors.length > 0) {
+          await db.sharedPotContributors.bulkPut(pullRes.shared_pot_contributors);
+        }
+
+        await db.authSession.update('current', {
+          last_synced_at: pullRes.server_time,
+        });
+      }
+    );
+
+    return {
+      status: 'synced',
+      pushedCount,
+      pulledCount,
+      serverTime: pullRes.server_time,
+    };
+  } catch (err) {
+    if (err instanceof ApiNetworkError) {
+      return { status: 'offline', pushedCount, pulledCount: 0 };
+    }
+    if (err instanceof ApiHttpError && err.status === 401) {
+      // Token expired or revoked server-side — clear session cleanly
+      await db.authSession.delete('current');
+      return {
+        status: 'unauthenticated',
+        pushedCount,
+        pulledCount: 0,
+        message: 'Session expired. Please sign in again.',
+      };
+    }
+    return {
+      status: 'error',
+      pushedCount,
+      pulledCount: 0,
+      message: err instanceof Error ? err.message : 'Sync failed.',
+    };
+  }
+}

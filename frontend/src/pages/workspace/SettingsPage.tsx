@@ -5,8 +5,10 @@ import {
   CloudOff,
   Download,
   FileSpreadsheet,
+  KeyRound,
   LogOut,
   Plus,
+  RefreshCw,
   RotateCcw,
   Sliders,
   Sparkles,
@@ -27,6 +29,7 @@ import {
   type TrackerModulesConfig,
 } from '../../core';
 import {
+  changeAccountPassword,
   createCategory,
   createQuickLogPreset,
   deleteCategory,
@@ -37,6 +40,7 @@ import {
   logoutAccount,
   resetAllLocalData,
   seedFullDemoData,
+  syncNow,
   updateUserProfile,
   type AllocatState,
 } from '../../db';
@@ -100,9 +104,68 @@ export function SettingsPage({ state }: SettingsPageProps) {
   const [catDomain, setCatDomain] = useState<CategoryDomain>('PERSONAL_DISCRETIONARY');
   const [catNature, setCatNature] = useState<FinancialNature>('DISCRETIONARY');
 
+  // Cloud sync & password change
+  const [syncing, setSyncing] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [pwBusy, setPwBusy] = useState(false);
+
   if (!profile || !state.personalBucket) return null;
 
   const sym = getCurrencySymbol(currencyCode);
+
+  const handleSyncNow = async () => {
+    setSyncing(true);
+    try {
+      const res = await syncNow();
+      if (res.status === 'synced') {
+        showToast({
+          message: `Synced (${res.pushedCount} sent, ${res.pulledCount} updated)`,
+          tone: 'success',
+        });
+      } else if (res.status === 'offline') {
+        showToast({
+          message: 'Backend is offline — your changes remain safely saved on this device.',
+          tone: 'info',
+        });
+      } else {
+        showToast({
+          message: res.message || 'Sign in while online to sync with the cloud.',
+          tone: 'info',
+        });
+      }
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword !== confirmNewPassword) {
+      showToast({ message: 'New passwords do not match.', tone: 'error' });
+      return;
+    }
+    setPwBusy(true);
+    try {
+      await changeAccountPassword({
+        currentPassword,
+        password: newPassword,
+        passwordConfirmation: confirmNewPassword,
+      });
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmNewPassword('');
+      showToast({ message: 'Password updated successfully.', tone: 'success' });
+    } catch (err) {
+      showToast({
+        message: err instanceof Error ? err.message : 'Could not update password.',
+        tone: 'error',
+      });
+    } finally {
+      setPwBusy(false);
+    }
+  };
 
   const handleSavePreferences = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -423,14 +486,25 @@ export function SettingsPage({ state }: SettingsPageProps) {
 
           {/* Local Backup & Future Sync Status */}
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                Offline Data & Sync Queue
+                Cloud Sync &amp; Offline Backup
               </h2>
-              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
-                <CloudOff className="h-3 w-3" />
-                {state.pendingSyncCount} local changes
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
+                  <CloudOff className="h-3 w-3" />
+                  {state.pendingSyncCount} pending
+                </span>
+                <button
+                  type="button"
+                  disabled={syncing}
+                  onClick={handleSyncNow}
+                  className="inline-flex items-center gap-1 rounded-full bg-slate-900 px-3 py-1 text-[11px] font-bold text-white hover:bg-slate-800 transition cursor-pointer disabled:opacity-50"
+                >
+                  <RefreshCw className={`h-3 w-3 ${syncing ? 'animate-spin' : ''}`} />
+                  {syncing ? 'Syncing...' : 'Sync now'}
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
@@ -497,6 +571,59 @@ export function SettingsPage({ state }: SettingsPageProps) {
               Reset My Budget Data
             </button>
           </section>
+
+          {/* Account Password Security (hidden for built-in Demo Account) */}
+          {!state.authAccount?.is_demo && (
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-3">
+              <div className="flex items-center gap-1.5">
+                <KeyRound className="h-3.5 w-3.5 text-slate-500" />
+                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Change Account Password
+                </h2>
+              </div>
+
+              <form onSubmit={handleChangePassword} className="space-y-2.5">
+                <input
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  placeholder="Current password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    autoComplete="new-password"
+                    placeholder="New password (min. 6)"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                  />
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    autoComplete="new-password"
+                    placeholder="Confirm new password"
+                    value={confirmNewPassword}
+                    onChange={(e) => setConfirmNewPassword(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={pwBusy}
+                  className="w-full rounded-xl bg-slate-900 py-2.5 text-xs font-bold text-white hover:bg-slate-800 transition cursor-pointer disabled:opacity-50"
+                >
+                  {pwBusy ? 'Updating password...' : 'Update Password'}
+                </button>
+              </form>
+            </section>
+          )}
         </div>
 
         {/* Right Column: Quick-Log Chips & Full Category Customizer */}

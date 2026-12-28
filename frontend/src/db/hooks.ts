@@ -31,8 +31,9 @@ import {
   type UserProfile,
   type WeeklyBurnRateResult,
 } from '../core';
-import { ensureDemoAccountExists } from './auth';
+import { ensureDemoAccountExists, verifyRemoteSession } from './auth';
 import { db, type AuthAccountRecord } from './database';
+import { syncNow } from './sync';
 
 export interface AllocatState {
   isLoading: boolean;
@@ -70,6 +71,18 @@ export function useAllocatState(): AllocatState {
 
   useEffect(() => {
     void ensureDemoAccountExists();
+    void verifyRemoteSession().then((valid) => {
+      if (valid) void syncNow();
+    });
+
+    const onOnline = () => {
+      void verifyRemoteSession().then((valid) => {
+        if (valid) void syncNow();
+      });
+    };
+
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
   }, []);
 
   const raw = useLiveQuery(async () => {

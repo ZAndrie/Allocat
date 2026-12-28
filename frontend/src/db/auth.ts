@@ -1,8 +1,11 @@
 import {
+  ApiHttpError,
   ApiNetworkError,
+  apiChangePassword,
   apiDemoLogin,
   apiLogin,
   apiLogout,
+  apiMe,
   apiRegister,
   isApiConfigured,
   type ApiUser,
@@ -10,6 +13,7 @@ import {
 import { db, type AuthAccountRecord, type AuthSessionRecord } from './database';
 import { seedFullDemoData } from './demoSeed';
 import { newId } from './repository';
+import { syncNow } from './sync';
 
 export const DEMO_ACCOUNT = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -191,7 +195,9 @@ export async function registerAccount(input: {
         password: input.password,
         passwordConfirmation: input.passwordConfirmation ?? input.password,
       });
-      return await persistRemoteAuthSession(response.user, response.token, input.password);
+      const record = await persistRemoteAuthSession(response.user, response.token, input.password);
+      void syncNow({ forceFullPull: true });
+      return record;
     } catch (err) {
       if (!(err instanceof ApiNetworkError)) {
         throw err;
@@ -257,7 +263,9 @@ export async function loginAccount(input: {
         email: normalizedEmail,
         password: input.password,
       });
-      return await persistRemoteAuthSession(response.user, response.token, input.password);
+      const record = await persistRemoteAuthSession(response.user, response.token, input.password);
+      void syncNow({ forceFullPull: true });
+      return record;
     } catch (err) {
       if (!(err instanceof ApiNetworkError)) {
         throw err;
@@ -320,6 +328,80 @@ export async function loginAsDemoAccount(): Promise<AuthAccountRecord> {
     email: DEMO_ACCOUNT.email,
     password: DEMO_ACCOUNT.password,
   });
+}
+
+export async function verifyRemoteSession(): Promise<boolean> {
+  if (!isApiConfigured()) return true;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
+
+  const session = await db.authSession.get('current');
+  if (!session?.token) return Boolean(session);
+
+  try {
+    const { user } = await apiMe(session.token);
+    const existing = await db.authAccounts.get(user.id);
+    await db.authAccounts.put({
+      id: user.id,
+      email: user.email,
+      first_name: user.first_name,
+      middle_initial: user.middle_initial,
+      last_name: user.last_name,
+      contact_number: user.contact_number,
+      display_name: user.display_name,
+      password_hash: existing?.password_hash ?? '',
+      is_demo: Boolean(user.is_demo),
+      created_at: user.created_at,
+      updated_at: user.updated_at,
+    });
+    return true;
+  } catch (err) {
+    if (err instanceof ApiHttpError && err.status === 401) {
+      await db.authSession.delete('current');
+      return false;
+    }
+    return true;
+  }
+}
+
+export async function changeAccountPassword(input: {
+  currentPassword: string;
+  password: string;
+  passwordConfirmation: string;
+}): Promise<void> {
+  const session = await db.authSession.get('current');
+  if (!session) {
+    throw new Error('You must be signed in to change your password.');
+  }
+
+  if (session.token && isApiConfigured()) {
+    await apiChangePassword(session.token, input);
+  } else {
+    const account = await db.authAccounts.get(session.user_id);
+    if (!account) throw new Error('Account not found.');
+    if (account.is_demo) {
+      throw new Error('The built-in Demo Account password cannot be changed.');
+    }
+    const currentHash = await hashPassword(input.currentPassword, account.email);
+    if (currentHash !== account.password_hash) {
+      throw new Error('Current password is incorrect.');
+    }
+    if (input.password.length < 6) {
+      throw new Error('New password must be at least 6 characters.');
+    }
+    if (input.password !== input.passwordConfirmation) {
+      throw new Error('New passwords do not match.');
+    }
+  }
+
+  const account = await db.authAccounts.get(session.user_id);
+  if (account) {
+    const newHash = await hashPassword(input.password, account.email);
+    await db.authAccounts.put({
+      ...account,
+      password_hash: newHash,
+      updated_at: new Date().toISOString(),
+    });
+  }
 }
 
 export async function logoutAccount(): Promise<void> {

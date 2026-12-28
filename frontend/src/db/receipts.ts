@@ -1,3 +1,4 @@
+import { apiUploadReceipt, isApiConfigured } from '../api';
 import { formatPHP, toLocalDateKey, type Bucket, type SharedPotContributor, type Transaction } from '../core';
 import { db } from './database';
 import { newId } from './repository';
@@ -54,6 +55,30 @@ export async function saveCompressedReceipt(file: File): Promise<string> {
 export async function getReceiptDataUrl(receiptId: string): Promise<string | null> {
   const rec = await db.receiptBlobs.get(receiptId);
   return rec?.data_url ?? null;
+}
+
+/**
+ * Best-effort cloud upload of an already-compressed local receipt image.
+ * Returns the remote URL if the Laravel backend is reachable, or null when offline.
+ */
+export async function uploadReceiptIfOnline(localReceiptId: string): Promise<string | null> {
+  if (!isApiConfigured()) return null;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return null;
+
+  const session = await db.authSession.get('current');
+  if (!session?.token) return null;
+
+  const rec = await db.receiptBlobs.get(localReceiptId);
+  if (!rec) return null;
+
+  try {
+    const res = await fetch(rec.data_url);
+    const blob = await res.blob();
+    const uploaded = await apiUploadReceipt(session.token, blob, `${localReceiptId}.jpg`);
+    return uploaded.receipt_remote_url;
+  } catch {
+    return null;
+  }
 }
 
 function escapeHtml(text: string): string {
