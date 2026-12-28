@@ -4,6 +4,14 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v0.7.0-auth-redesign` — Editorial Login & Sign Up Redesign (2026-12-28)
+- **Summary**: Redesigned the **Login** (`/login`) and **Sign Up** (`/register`) pages to match Allocat's White ↔ Allocat Green (`#115E59`) editorial aesthetic and Times New Roman typography, removing the legacy dark-slate card layout, decorative badges, and technical jargon.
+- **Highlights**:
+  - Full-viewport two-column split layout with a deep Allocat Green brand & demo column on the left (featuring a subtle **Allocat** background watermark) and a crisp ledger-grid White form canvas on the right
+  - Plain, user-friendly copy with hairline-divided demo credentials (`Open demo account`, `Fill form`, `Copy`) and quiet `01` / `02` / `03` orientation cadence on Sign Up
+  - Responsive mobile-first ordering placing the form immediately above the fold alongside one-tap Demo access, plus preserved `?next=` redirect links across both pages
+  - Also includes the homepage hero **Install app** placeholder button and matching **Coming soon.** modal (`df1a7bd`)
+
 ## `v0.6.0-brand-logo` — Custom Architectural Allocat Brand Logo (2026-12-28)
 - **Summary**: Created a custom vector logo for **Allocat** tailored to the system's Times New Roman and White / Allocat Green identity, replacing placeholder currency-symbol badges across the entire application.
 - **Highlights**:
