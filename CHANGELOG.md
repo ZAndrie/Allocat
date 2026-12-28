@@ -4,6 +4,14 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v0.9.0-navy-sage-palette` — Deep Navy, Sage Mint, Soft Off-White & Charcoal Slate Palette (2026-12-28)
+- **Summary**: Applied the user's financial trust color scheme across the brand identity, homepage, Login, and Sign Up pages while preserving all restrained ledger-rule animations and typography.
+- **Highlights**:
+  - **Primary (Deep Navy `#1E3A5F`)**: Headers, dark editorial bands, primary buttons, headings, and the custom Allocat monogram seal
+  - **Accent (Sage Mint `#2E8B57` / `#68C792` on dark navy)**: Logo allocation bar, hero ink underline & corner ledger brackets, active navigation rules, italic keyword highlights, and feature hover accents
+  - **Background (Soft Off-White `#F8FAFC`)**: Main light canvas with subtle navy accounting-ledger grid and crisp white inputs/elevated cards
+  - **Neutral & Alert (Charcoal Slate `#334155` & Muted Coral `#E05A47`)**: Body copy in Charcoal Slate, with Muted Coral reserved strictly for validation alerts and overspending warnings
+
 ## `v0.8.0-banknote-ledger-theme` — Banknote Forest Green, Warm Ivory & Ledger Motion (2026-12-28)
 - **Summary**: Transitioned the brand identity from clinical teal/white (`#115E59` + `#5EEAD4` + `+` crosses) to a warm financial-ledger palette (**Banknote Forest Green `#14532D`**, **Warm Ivory Paper `#FAF9F5`**, and subtle **Brass/Champagne Gold `#C8A253` / `#DFC27D`**) paired with restrained scroll-triggered staggered reveals and drawing hairline ledger rules.
 - **Highlights**:

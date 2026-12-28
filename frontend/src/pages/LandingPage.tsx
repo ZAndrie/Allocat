@@ -132,8 +132,7 @@ function useScrollReveal(threshold = 0.12) {
 }
 
 /**
- * Quiet architectural corner ledger bracket (replaces clinical "+" crosshairs)
- * — draws delicately on mount like framed financial stationery.
+ * Quiet architectural corner ledger bracket — draws delicately on mount.
  */
 function CornerBracket({
   corner,
@@ -153,7 +152,7 @@ function CornerBracket({
     <svg
       viewBox="0 0 14 14"
       fill="none"
-      className={`pointer-events-none hidden md:block absolute h-3.5 w-3.5 text-[#C8A253]/65 ${className}`}
+      className={`pointer-events-none hidden md:block absolute h-3.5 w-3.5 text-[#2E8B57]/55 ${className}`}
       aria-hidden="true"
     >
       <path
@@ -195,21 +194,21 @@ function EditorialReveal({
  * Drawing horizontal ledger hairline rule that sweeps smoothly left-to-right on scroll.
  */
 function LedgerRule({
-  tone = 'ivory',
+  tone = 'light',
   delayMs = 0,
   className = '',
 }: {
-  tone?: 'ivory' | 'forest' | 'gold';
+  tone?: 'light' | 'navy' | 'sage';
   delayMs?: number;
   className?: string;
 }) {
   const { ref, shown } = useScrollReveal(0.05);
   const colorClass =
-    tone === 'forest'
-      ? 'bg-white/20'
-      : tone === 'gold'
-        ? 'bg-[#C8A253]/45'
-        : 'bg-[#E5E0D5]';
+    tone === 'navy'
+      ? 'bg-white/18'
+      : tone === 'sage'
+        ? 'bg-[#2E8B57]/40'
+        : 'bg-[#E2E8F0]';
 
   return (
     <div ref={ref} aria-hidden="true" className={`h-px w-full overflow-hidden ${className}`}>
@@ -303,13 +302,13 @@ export function LandingPage({ state }: LandingPageProps) {
   };
 
   return (
-    <div id="top" className="min-h-dvh bg-[#FAF9F5] text-[#1C1B18] flex flex-col">
-      {/* Clean Universal Header — Warm Ivory Paper */}
+    <div id="top" className="min-h-dvh bg-[#F8FAFC] text-[#334155] flex flex-col">
+      {/* Clean Universal Header — Soft Off-White with Deep Navy Primary Actions */}
       <header
         className={`sticky top-0 z-40 border-b transition-colors duration-200 ${
           hasScrolled
-            ? 'border-[#E5E0D5] bg-[#FAF9F5]/95 backdrop-blur-md'
-            : 'border-[#E5E0D5]/75 bg-[#FAF9F5]/90 backdrop-blur-sm'
+            ? 'border-[#E2E8F0] bg-[#F8FAFC]/95 backdrop-blur-md'
+            : 'border-[#E2E8F0]/80 bg-[#F8FAFC]/90 backdrop-blur-sm'
         }`}
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-5 sm:px-8 lg:px-12 h-[72px]">
@@ -320,7 +319,7 @@ export function LandingPage({ state }: LandingPageProps) {
             className="flex items-center gap-2.5 text-left cursor-pointer shrink-0"
           >
             <BrandMark size="sm" />
-            <span className="text-xl font-normal tracking-tight text-[#1C1B18] whitespace-nowrap">
+            <span className="text-xl font-normal tracking-tight text-[#1E3A5F] whitespace-nowrap">
               Allocat
             </span>
           </button>
@@ -328,7 +327,7 @@ export function LandingPage({ state }: LandingPageProps) {
           {/* Calm Navigation */}
           <nav
             aria-label="Primary"
-            className="hidden md:flex items-center gap-8 text-[15px] text-[#5C5950]"
+            className="hidden md:flex items-center gap-8 text-[15px] text-[#334155]"
           >
             {NAV_LINKS.map((item) => {
               const isActive = activeSection === item.id;
@@ -338,13 +337,13 @@ export function LandingPage({ state }: LandingPageProps) {
                   type="button"
                   onClick={() => scrollTo(item.id)}
                   className={`relative py-1 whitespace-nowrap transition-colors cursor-pointer ${
-                    isActive ? 'text-[#14532D]' : 'hover:text-[#14532D]'
+                    isActive ? 'text-[#1E3A5F]' : 'hover:text-[#1E3A5F]'
                   }`}
                 >
                   {item.label}
                   <span
                     aria-hidden="true"
-                    className={`absolute inset-x-0 -bottom-0.5 h-[1.5px] origin-left bg-[#C8A253] transition-transform duration-300 ease-out ${
+                    className={`absolute inset-x-0 -bottom-0.5 h-[1.5px] origin-left bg-[#2E8B57] transition-transform duration-300 ease-out ${
                       isActive ? 'scale-x-100' : 'scale-x-0'
                     }`}
                   />
@@ -359,7 +358,7 @@ export function LandingPage({ state }: LandingPageProps) {
               <button
                 type="button"
                 onClick={() => navigate('/dashboard')}
-                className="group inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#14532D] px-5 py-2.5 text-[15px] text-[#FAF9F5] hover:bg-[#0F3F22] transition cursor-pointer"
+                className="group inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#1E3A5F] px-5 py-2.5 text-[15px] text-[#F8FAFC] hover:bg-[#152B47] transition cursor-pointer"
               >
                 Open workspace
                 <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -369,14 +368,14 @@ export function LandingPage({ state }: LandingPageProps) {
                 <button
                   type="button"
                   onClick={() => navigate('/login')}
-                  className="hidden sm:inline-flex whitespace-nowrap px-3 py-2 text-[15px] text-[#45423B] hover:text-[#14532D] transition cursor-pointer"
+                  className="hidden sm:inline-flex whitespace-nowrap px-3 py-2 text-[15px] text-[#334155] hover:text-[#1E3A5F] transition cursor-pointer"
                 >
                   Log in
                 </button>
                 <button
                   type="button"
                   onClick={() => navigate('/register')}
-                  className="inline-flex items-center whitespace-nowrap rounded-full bg-[#14532D] px-5 py-2.5 text-[15px] text-[#FAF9F5] hover:bg-[#0F3F22] transition cursor-pointer"
+                  className="inline-flex items-center whitespace-nowrap rounded-full bg-[#1E3A5F] px-5 py-2.5 text-[15px] text-[#F8FAFC] hover:bg-[#152B47] transition cursor-pointer"
                 >
                   Get started
                 </button>
@@ -388,7 +387,7 @@ export function LandingPage({ state }: LandingPageProps) {
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-expanded={mobileMenuOpen}
               aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
-              className="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#DDD7C9] bg-white text-[#45423B] hover:bg-[#F3F0E7] transition cursor-pointer"
+              className="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#CBD5E1] bg-white text-[#334155] hover:bg-[#F1F5F9] transition cursor-pointer"
             >
               {mobileMenuOpen ? <X className="h-4.5 w-4.5" /> : <Menu className="h-4.5 w-4.5" />}
             </button>
@@ -397,21 +396,21 @@ export function LandingPage({ state }: LandingPageProps) {
 
         {/* Mobile Drawer */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-[#E5E0D5] bg-[#FAF9F5] px-5 py-4 space-y-4">
+          <div className="md:hidden border-t border-[#E2E8F0] bg-[#F8FAFC] px-5 py-4 space-y-4">
             <nav aria-label="Mobile" className="flex flex-col gap-1">
               {NAV_LINKS.map((item) => (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => scrollTo(item.id)}
-                  className="rounded-lg px-3 py-2.5 text-left text-base text-[#45423B] hover:bg-[#14532D]/[0.06] hover:text-[#14532D] transition cursor-pointer"
+                  className="rounded-lg px-3 py-2.5 text-left text-base text-[#334155] hover:bg-[#1E3A5F]/[0.06] hover:text-[#1E3A5F] transition cursor-pointer"
                 >
                   {item.label}
                 </button>
               ))}
             </nav>
 
-            <div className="pt-3 border-t border-[#E5E0D5] flex items-center gap-2.5">
+            <div className="pt-3 border-t border-[#E2E8F0] flex items-center gap-2.5">
               {isAuthenticated ? (
                 <button
                   type="button"
@@ -419,7 +418,7 @@ export function LandingPage({ state }: LandingPageProps) {
                     setMobileMenuOpen(false);
                     navigate('/dashboard');
                   }}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#14532D] px-4 py-2.5 text-[15px] text-[#FAF9F5] hover:bg-[#0F3F22] transition cursor-pointer"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#1E3A5F] px-4 py-2.5 text-[15px] text-[#F8FAFC] hover:bg-[#152B47] transition cursor-pointer"
                 >
                   Open workspace
                   <ArrowRight className="h-4 w-4" />
@@ -432,7 +431,7 @@ export function LandingPage({ state }: LandingPageProps) {
                       setMobileMenuOpen(false);
                       navigate('/login');
                     }}
-                    className="flex-1 whitespace-nowrap rounded-full border border-[#D8D2C4] bg-white px-4 py-2.5 text-[15px] text-[#1C1B18] hover:bg-[#F4F1E8] transition cursor-pointer"
+                    className="flex-1 whitespace-nowrap rounded-full border border-[#CBD5E1] bg-white px-4 py-2.5 text-[15px] text-[#1E3A5F] hover:bg-[#F1F5F9] transition cursor-pointer"
                   >
                     Log in
                   </button>
@@ -442,7 +441,7 @@ export function LandingPage({ state }: LandingPageProps) {
                       setMobileMenuOpen(false);
                       navigate('/register');
                     }}
-                    className="flex-1 whitespace-nowrap rounded-full bg-[#14532D] px-4 py-2.5 text-[15px] text-[#FAF9F5] hover:bg-[#0F3F22] transition cursor-pointer"
+                    className="flex-1 whitespace-nowrap rounded-full bg-[#1E3A5F] px-4 py-2.5 text-[15px] text-[#F8FAFC] hover:bg-[#152B47] transition cursor-pointer"
                   >
                     Get started
                   </button>
@@ -454,9 +453,9 @@ export function LandingPage({ state }: LandingPageProps) {
       </header>
 
       <main className="flex-1">
-        {/* Section 1 — Warm Ivory Paper: Full-Viewport Centered Editorial Hero */}
-        <section className="relative bg-[#FAF9F5] overflow-hidden min-h-[calc(100svh-72px)] flex items-center">
-          {/* Warm Archival Accounting-Ledger Paper Grid */}
+        {/* Section 1 — Soft Off-White: Full-Viewport Centered Editorial Hero */}
+        <section className="relative bg-[#F8FAFC] overflow-hidden min-h-[calc(100svh-72px)] flex items-center">
+          {/* Subtle Archival Accounting-Ledger Paper Grid */}
           <div
             className="pointer-events-none absolute inset-0 bg-editorial-grid"
             aria-hidden="true"
@@ -464,7 +463,7 @@ export function LandingPage({ state }: LandingPageProps) {
 
           {/* Framed Ledger Sheet Container */}
           <div className="relative mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12">
-            <div className="relative w-full border-x border-[#14532D]/12 py-20 sm:py-28 lg:py-32 px-5 sm:px-10 text-center">
+            <div className="relative w-full border-x border-[#1E3A5F]/12 py-20 sm:py-28 lg:py-32 px-5 sm:px-10 text-center">
               {/* Architectural Ledger Corner Brackets (Drawing on Mount) */}
               <CornerBracket corner="tl" className="top-5 left-5" />
               <CornerBracket corner="tr" className="top-5 right-5" />
@@ -474,11 +473,11 @@ export function LandingPage({ state }: LandingPageProps) {
               <div className="mx-auto max-w-4xl space-y-6">
                 <h1
                   style={{ animationDelay: '60ms' }}
-                  className="anim-editorial-rise mx-auto max-w-4xl text-5xl sm:text-6xl lg:text-[4.5rem] font-normal tracking-[-0.025em] text-[#1C1B18] leading-[1.06]"
+                  className="anim-editorial-rise mx-auto max-w-4xl text-5xl sm:text-6xl lg:text-[4.5rem] font-normal tracking-[-0.025em] text-[#1E3A5F] leading-[1.06]"
                 >
                   Give your money a{' '}
                   <span className="relative inline-block">
-                    <em className="italic text-[#14532D]">clear</em>
+                    <em className="italic text-[#2E8B57]">clear</em>
                     <svg
                       viewBox="0 0 120 12"
                       fill="none"
@@ -487,8 +486,8 @@ export function LandingPage({ state }: LandingPageProps) {
                     >
                       <path
                         d="M 2 9 Q 58 2 118 7"
-                        stroke="#C8A253"
-                        strokeWidth="1.9"
+                        stroke="#2E8B57"
+                        strokeWidth="1.8"
                         strokeLinecap="round"
                         className="anim-ink-draw"
                       />
@@ -499,7 +498,7 @@ export function LandingPage({ state }: LandingPageProps) {
 
                 <p
                   style={{ animationDelay: '160ms' }}
-                  className="anim-editorial-rise mx-auto max-w-xl text-lg sm:text-xl font-normal text-[#5C5950] leading-relaxed"
+                  className="anim-editorial-rise mx-auto max-w-xl text-lg sm:text-xl font-normal text-[#334155] leading-relaxed"
                 >
                   Separate your savings, bills, everyday spending, and shared group funds in
                   one calm workspace—so you always know where things stand.
@@ -514,7 +513,7 @@ export function LandingPage({ state }: LandingPageProps) {
                       <button
                         type="button"
                         onClick={() => navigate('/dashboard')}
-                        className="group inline-flex items-center gap-2 rounded-full bg-[#14532D] px-7 py-3 text-base text-[#FAF9F5] hover:bg-[#0F3F22] transition cursor-pointer"
+                        className="group inline-flex items-center gap-2 rounded-full bg-[#1E3A5F] px-7 py-3 text-base text-[#F8FAFC] hover:bg-[#152B47] transition cursor-pointer"
                       >
                         Open your workspace
                         <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -522,7 +521,7 @@ export function LandingPage({ state }: LandingPageProps) {
                       <button
                         type="button"
                         onClick={() => scrollTo('how-it-works')}
-                        className="inline-flex items-center rounded-full border border-[#14532D]/25 bg-white px-7 py-3 text-base text-[#14532D] hover:border-[#14532D]/50 hover:bg-[#14532D]/[0.04] transition cursor-pointer"
+                        className="inline-flex items-center rounded-full border border-[#1E3A5F]/25 bg-white px-7 py-3 text-base text-[#1E3A5F] hover:border-[#1E3A5F]/50 hover:bg-[#1E3A5F]/[0.04] transition cursor-pointer"
                       >
                         How it works
                       </button>
@@ -532,7 +531,7 @@ export function LandingPage({ state }: LandingPageProps) {
                       <button
                         type="button"
                         onClick={() => navigate('/register')}
-                        className="group inline-flex items-center gap-2 rounded-full bg-[#14532D] px-7 py-3 text-base text-[#FAF9F5] hover:bg-[#0F3F22] transition cursor-pointer"
+                        className="group inline-flex items-center gap-2 rounded-full bg-[#1E3A5F] px-7 py-3 text-base text-[#F8FAFC] hover:bg-[#152B47] transition cursor-pointer"
                       >
                         Get started free
                         <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -540,7 +539,7 @@ export function LandingPage({ state }: LandingPageProps) {
                       <button
                         type="button"
                         onClick={() => navigate('/login')}
-                        className="inline-flex items-center rounded-full border border-[#14532D]/25 bg-white px-7 py-3 text-base text-[#14532D] hover:border-[#14532D]/50 hover:bg-[#14532D]/[0.04] transition cursor-pointer"
+                        className="inline-flex items-center rounded-full border border-[#1E3A5F]/25 bg-white px-7 py-3 text-base text-[#1E3A5F] hover:border-[#1E3A5F]/50 hover:bg-[#1E3A5F]/[0.04] transition cursor-pointer"
                       >
                         Try the demo
                       </button>
@@ -549,23 +548,23 @@ export function LandingPage({ state }: LandingPageProps) {
                   <button
                     type="button"
                     onClick={() => setInstallModalOpen(true)}
-                    className="group inline-flex items-center gap-2 rounded-full border border-[#14532D]/25 bg-white px-7 py-3 text-base text-[#14532D] hover:border-[#14532D]/50 hover:bg-[#14532D]/[0.04] transition cursor-pointer"
+                    className="group inline-flex items-center gap-2 rounded-full border border-[#1E3A5F]/25 bg-white px-7 py-3 text-base text-[#1E3A5F] hover:border-[#2E8B57]/55 hover:bg-[#2E8B57]/[0.04] transition cursor-pointer"
                   >
-                    <Download className="h-4 w-4 text-[#967128] transition-transform duration-200 group-hover:translate-y-0.5" />
+                    <Download className="h-4 w-4 text-[#2E8B57] transition-transform duration-200 group-hover:translate-y-0.5" />
                     Install app
                   </button>
                 </div>
 
-                {/* Drawing Gold-Tinted Ledger Hairline & Footnote */}
+                {/* Drawing Sage-Tinted Ledger Hairline & Footnote */}
                 <div className="mx-auto max-w-md pt-4 space-y-3">
                   <div
                     aria-hidden="true"
                     style={{ animationDelay: '360ms' }}
-                    className="anim-rule-draw h-px w-full bg-gradient-to-r from-transparent via-[#C8A253]/55 to-transparent"
+                    className="anim-rule-draw h-px w-full bg-gradient-to-r from-transparent via-[#2E8B57]/45 to-transparent"
                   />
                   <p
                     style={{ animationDelay: '400ms' }}
-                    className="anim-editorial-rise text-sm text-[#6B675D]"
+                    className="anim-editorial-rise text-sm text-[#64748B]"
                   >
                     Free personal accounts · Private on your device · No bank connection needed
                   </p>
@@ -575,10 +574,10 @@ export function LandingPage({ state }: LandingPageProps) {
           </div>
         </section>
 
-        {/* Section 2 — Banknote Forest Green: Editorial Typographic How It Works */}
+        {/* Section 2 — Deep Navy: Editorial Typographic How It Works */}
         <section
           id="how-it-works"
-          className="scroll-mt-20 bg-[#14532D] text-[#FAF9F5] py-20 lg:py-28"
+          className="scroll-mt-20 bg-[#1E3A5F] text-[#F8FAFC] py-20 lg:py-28"
         >
           <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12 space-y-14 lg:space-y-16">
             {/* Asymmetric Magazine Header */}
@@ -586,7 +585,7 @@ export function LandingPage({ state }: LandingPageProps) {
               <h2 className="lg:col-span-7 text-4xl sm:text-5xl lg:text-[3.25rem] font-normal tracking-[-0.025em] text-white leading-[1.08]">
                 Your bank balance doesn’t tell the whole story.
               </h2>
-              <p className="lg:col-span-5 text-lg text-[#E6EFE8]/85 leading-relaxed lg:pb-1">
+              <p className="lg:col-span-5 text-lg text-[#CBD5E1] leading-relaxed lg:pb-1">
                 Looking at one big number makes it easy to accidentally spend money already
                 meant for rent, savings, or a friend’s share. Allocat keeps it clear in
                 three quiet steps.
@@ -595,32 +594,32 @@ export function LandingPage({ state }: LandingPageProps) {
 
             {/* Sweeping Horizontal Editorial Rows with Drawing Ledger Hairlines & Staggered Reveals */}
             <div>
-              <LedgerRule tone="forest" />
+              <LedgerRule tone="navy" />
               <ol>
                 {STEPS.map((step, idx) => (
                   <li key={step.number} className="group relative">
-                    {/* Subtle Gold Top Highlight Sweep on Hover */}
+                    {/* Subtle Sage Mint Top Highlight Sweep on Hover */}
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 top-0 h-px origin-left scale-x-0 bg-[#DFC27D]/80 transition-transform duration-500 ease-out group-hover:scale-x-100"
+                      className="pointer-events-none absolute inset-x-0 top-0 h-px origin-left scale-x-0 bg-[#68C792]/80 transition-transform duration-500 ease-out group-hover:scale-x-100"
                     />
                     <EditorialReveal
                       delayMs={idx * 90}
                       className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-8 items-baseline py-9 sm:py-11"
                     >
-                      <div className="md:col-span-2 text-5xl sm:text-6xl lg:text-[4.5rem] font-normal italic leading-none text-[#DFC27D]/30 group-hover:text-[#DFC27D]/75 transition-colors duration-300 tabular-nums select-none">
+                      <div className="md:col-span-2 text-5xl sm:text-6xl lg:text-[4.5rem] font-normal italic leading-none text-[#68C792]/35 group-hover:text-[#68C792]/80 transition-colors duration-300 tabular-nums select-none">
                         {step.number}
                       </div>
                       <h3 className="md:col-span-5 text-2xl sm:text-3xl lg:text-[2.1rem] font-normal tracking-[-0.015em] text-white leading-[1.15]">
                         {step.titleStart}
-                        <em className="italic text-[#DFC27D]">{step.titleEmphasis}</em>
+                        <em className="italic text-[#68C792]">{step.titleEmphasis}</em>
                         {step.titleEnd}
                       </h3>
-                      <p className="md:col-span-5 text-base sm:text-[17px] text-[#E6EFE8]/85 leading-relaxed">
+                      <p className="md:col-span-5 text-base sm:text-[17px] text-[#CBD5E1] leading-relaxed">
                         {step.body}
                       </p>
                     </EditorialReveal>
-                    <LedgerRule tone="forest" delayMs={80 + idx * 80} />
+                    <LedgerRule tone="navy" delayMs={80 + idx * 80} />
                   </li>
                 ))}
               </ol>
@@ -628,19 +627,19 @@ export function LandingPage({ state }: LandingPageProps) {
           </div>
         </section>
 
-        {/* Section 3 — Warm Ivory Paper: Everyday Features */}
+        {/* Section 3 — Soft Off-White: Everyday Features */}
         <section
           id="features"
-          className="scroll-mt-20 bg-[#FAF9F5] text-[#1C1B18] py-20 lg:py-28"
+          className="scroll-mt-20 bg-[#F8FAFC] text-[#334155] py-20 lg:py-28"
         >
           <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12 space-y-14">
             {/* Balanced Top Band: Headline + Routine Fit Ledger */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-end">
               <EditorialReveal className="lg:col-span-7 space-y-4">
-                <h2 className="text-4xl sm:text-5xl lg:text-[3.25rem] font-normal tracking-[-0.025em] text-[#1C1B18] leading-[1.08]">
+                <h2 className="text-4xl sm:text-5xl lg:text-[3.25rem] font-normal tracking-[-0.025em] text-[#1E3A5F] leading-[1.08]">
                   Made for how people actually spend.
                 </h2>
-                <p className="max-w-2xl text-lg text-[#5C5950] leading-relaxed">
+                <p className="max-w-2xl text-lg text-[#334155] leading-relaxed">
                   Whether you receive a monthly salary, freelance payouts, shared household
                   bills, or a weekly allowance, Allocat adjusts to your routine without
                   getting in the way.
@@ -648,57 +647,57 @@ export function LandingPage({ state }: LandingPageProps) {
               </EditorialReveal>
 
               <EditorialReveal delayMs={100} className="lg:col-span-5">
-                <LedgerRule tone="ivory" />
+                <LedgerRule tone="light" />
                 <dl className="text-[15px]">
                   <div className="py-3.5 flex items-baseline justify-between gap-4">
-                    <dt className="text-[#6B675D]">Currencies</dt>
-                    <dd className="text-right text-[#1C1B18]">
+                    <dt className="text-[#64748B]">Currencies</dt>
+                    <dd className="text-right text-[#1E3A5F]">
                       PHP, USD, EUR, GBP, SGD, AUD, JPY
                     </dd>
                   </div>
-                  <LedgerRule tone="ivory" delayMs={80} />
+                  <LedgerRule tone="light" delayMs={80} />
                   <div className="py-3.5 flex items-baseline justify-between gap-4">
-                    <dt className="text-[#6B675D]">Payday cycles</dt>
-                    <dd className="text-right text-[#1C1B18]">
+                    <dt className="text-[#64748B]">Payday cycles</dt>
+                    <dd className="text-right text-[#1E3A5F]">
                       Daily, weekly, bi-weekly, monthly, irregular
                     </dd>
                   </div>
-                  <LedgerRule tone="ivory" delayMs={160} />
+                  <LedgerRule tone="light" delayMs={160} />
                   <div className="py-3.5 flex items-baseline justify-between gap-4">
-                    <dt className="text-[#6B675D]">Starter setups</dt>
-                    <dd className="text-right text-[#1C1B18]">
+                    <dt className="text-[#64748B]">Starter setups</dt>
+                    <dd className="text-right text-[#1E3A5F]">
                       Everyday, Salaried, Freelance, Student, Minimal
                     </dd>
                   </div>
                 </dl>
-                <LedgerRule tone="ivory" delayMs={220} />
+                <LedgerRule tone="light" delayMs={220} />
               </EditorialReveal>
             </div>
 
-            {/* Balanced 3x2 Unboxed Editorial Feature Columns with Staggered Reveal & Warm Hover */}
+            {/* Balanced 3x2 Unboxed Editorial Feature Columns with Staggered Reveal & Clean Elevation */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 lg:gap-x-8 gap-y-6">
               {FEATURES.map((feature, idx) => (
                 <EditorialReveal key={feature.title} delayMs={(idx % 3) * 80}>
-                  <div className="group relative h-full rounded-xl p-6 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_14px_34px_rgba(20,83,45,0.09)] hover:ring-1 hover:ring-[#14532D]/18 cursor-default">
+                  <div className="group relative h-full rounded-xl p-6 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_14px_34px_rgba(30,58,95,0.09)] hover:ring-1 hover:ring-[#1E3A5F]/15 cursor-default">
                     {/* Resting Drawing Ledger Top Rule */}
                     <div className="absolute inset-x-0 top-0 transition-opacity duration-300 group-hover:opacity-0">
-                      <LedgerRule tone="ivory" delayMs={idx * 60} />
+                      <LedgerRule tone="light" delayMs={idx * 60} />
                     </div>
 
-                    {/* Expanding Gold-to-Forest Top Accent Bar on Hover */}
+                    {/* Expanding Sage Mint-to-Navy Top Accent Bar on Hover */}
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 top-0 h-[2px] origin-left scale-x-0 rounded-t-xl bg-gradient-to-r from-[#C8A253] to-[#14532D] transition-transform duration-300 ease-out group-hover:scale-x-100"
+                      className="pointer-events-none absolute inset-x-0 top-0 h-[2px] origin-left scale-x-0 rounded-t-xl bg-gradient-to-r from-[#2E8B57] to-[#1E3A5F] transition-transform duration-300 ease-out group-hover:scale-x-100"
                     />
 
                     <div className="space-y-2.5">
-                      <div className="text-xs italic text-[#967128] transition-colors duration-300 group-hover:text-[#14532D] tabular-nums">
+                      <div className="text-xs italic text-[#2E8B57] transition-colors duration-300 group-hover:text-[#1E3A5F] tabular-nums">
                         0{idx + 1}
                       </div>
-                      <h3 className="text-2xl font-normal tracking-[-0.015em] text-[#1C1B18] leading-snug transition-colors duration-300 group-hover:text-[#14532D]">
+                      <h3 className="text-2xl font-normal tracking-[-0.015em] text-[#1E3A5F] leading-snug">
                         {feature.title}
                       </h3>
-                      <p className="text-base text-[#5C5950] leading-relaxed transition-colors duration-300 group-hover:text-[#2F2D27]">
+                      <p className="text-base text-[#334155] leading-relaxed">
                         {feature.body}
                       </p>
                     </div>
@@ -709,10 +708,10 @@ export function LandingPage({ state }: LandingPageProps) {
           </div>
         </section>
 
-        {/* Section 4 — Banknote Forest Green: Common Questions */}
+        {/* Section 4 — Deep Navy: Common Questions */}
         <section
           id="questions"
-          className="scroll-mt-20 bg-[#14532D] text-[#FAF9F5] py-20 lg:py-28"
+          className="scroll-mt-20 bg-[#1E3A5F] text-[#F8FAFC] py-20 lg:py-28"
         >
           <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-stretch">
@@ -721,25 +720,25 @@ export function LandingPage({ state }: LandingPageProps) {
                   <h2 className="text-4xl sm:text-5xl font-normal tracking-[-0.025em] text-white leading-[1.1]">
                     Common questions
                   </h2>
-                  <p className="max-w-md text-lg text-[#E6EFE8]/85 leading-relaxed">
+                  <p className="max-w-md text-lg text-[#CBD5E1] leading-relaxed">
                     Straight answers before you get started.
                   </p>
                 </div>
 
                 <div className="space-y-4 max-w-md">
-                  <LedgerRule tone="forest" delayMs={120} />
+                  <LedgerRule tone="navy" delayMs={120} />
                   <div className="pt-2 space-y-3">
                     <div className="text-xl font-normal text-white">
                       Prefer to look around first?
                     </div>
-                    <p className="text-base text-[#E6EFE8]/80 leading-relaxed">
+                    <p className="text-base text-[#CBD5E1] leading-relaxed">
                       Open the built-in Demo Account on the login page to explore sample
                       wallets, savings goals, and shared pots—no sign-up needed.
                     </p>
                     <button
                       type="button"
                       onClick={() => navigate(isAuthenticated ? '/dashboard' : '/login')}
-                      className="group inline-flex items-center gap-1.5 pt-1 text-base text-[#DFC27D] hover:text-white transition-colors cursor-pointer"
+                      className="group inline-flex items-center gap-1.5 pt-1 text-base text-[#68C792] hover:text-white transition-colors cursor-pointer"
                     >
                       {isAuthenticated ? 'Open your workspace' : 'Try the demo account'}
                       <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -749,7 +748,7 @@ export function LandingPage({ state }: LandingPageProps) {
               </EditorialReveal>
 
               <EditorialReveal delayMs={100} className="lg:col-span-7">
-                <LedgerRule tone="forest" />
+                <LedgerRule tone="navy" />
                 <div>
                   {FAQS.map((item, idx) => {
                     const isOpen = openFaq === idx;
@@ -777,8 +776,8 @@ export function LandingPage({ state }: LandingPageProps) {
                               {item.question}
                             </span>
                             <ChevronDown
-                              className={`h-4 w-4 shrink-0 text-[#DFC27D]/85 transition-transform duration-300 ${
-                                isOpen ? 'rotate-180 text-[#DFC27D]' : ''
+                              className={`h-4 w-4 shrink-0 text-[#68C792]/85 transition-transform duration-300 ${
+                                isOpen ? 'rotate-180 text-[#68C792]' : ''
                               }`}
                             />
                           </button>
@@ -793,13 +792,13 @@ export function LandingPage({ state }: LandingPageProps) {
                             }`}
                           >
                             <div className="overflow-hidden">
-                              <div className="pb-5 pr-8 text-base text-[#E6EFE8]/90 leading-relaxed">
+                              <div className="pb-5 pr-8 text-base text-[#E2E8F0] leading-relaxed">
                                 {item.answer}
                               </div>
                             </div>
                           </div>
                         </div>
-                        <LedgerRule tone="forest" delayMs={60 + idx * 50} />
+                        <LedgerRule tone="navy" delayMs={60 + idx * 50} />
                       </div>
                     );
                   })}
@@ -810,15 +809,15 @@ export function LandingPage({ state }: LandingPageProps) {
         </section>
       </main>
 
-      {/* Compact Editorial Footer — Warm Ivory Paper with Left-Anchored Allocat Watermark */}
-      <footer className="relative overflow-hidden bg-[#FAF9F5] text-[#1C1B18] border-t border-[#E5E0D5] py-14 lg:py-16">
+      {/* Compact Editorial Footer — Soft Off-White with Left-Anchored Allocat Watermark */}
+      <footer className="relative overflow-hidden bg-[#F8FAFC] text-[#334155] border-t border-[#E2E8F0] py-14 lg:py-16">
         {/* True Background Allocat Watermark — Anchored on the Left */}
         <div
           aria-hidden="true"
           className="pointer-events-none select-none absolute inset-0 overflow-hidden"
         >
           <div className="mx-auto flex h-full max-w-7xl items-center justify-start px-5 sm:px-8 lg:px-12">
-            <span className="text-[clamp(6.5rem,20vw,16rem)] font-normal tracking-[-0.04em] leading-none text-[#14532D]/[0.055] whitespace-nowrap -ml-2">
+            <span className="text-[clamp(6.5rem,20vw,16rem)] font-normal tracking-[-0.04em] leading-none text-[#1E3A5F]/[0.05] whitespace-nowrap -ml-2">
               Allocat
             </span>
           </div>
@@ -829,8 +828,8 @@ export function LandingPage({ state }: LandingPageProps) {
           <EditorialReveal className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 pb-10">
             {/* Left Statement + Direct Actions */}
             <div className="lg:col-span-5 space-y-5">
-              <h2 className="max-w-md text-3xl sm:text-4xl font-normal tracking-[-0.025em] text-[#1C1B18] leading-[1.12]">
-                A <em className="italic text-[#14532D]">calmer</em> way to manage your
+              <h2 className="max-w-md text-3xl sm:text-4xl font-normal tracking-[-0.025em] text-[#1E3A5F] leading-[1.12]">
+                A <em className="italic text-[#2E8B57]">calmer</em> way to manage your
                 money.
               </h2>
 
@@ -839,7 +838,7 @@ export function LandingPage({ state }: LandingPageProps) {
                   <button
                     type="button"
                     onClick={() => navigate('/dashboard')}
-                    className="group inline-flex items-center gap-2 rounded-full bg-[#14532D] px-6 py-2.5 text-[15px] text-[#FAF9F5] hover:bg-[#0F3F22] transition cursor-pointer"
+                    className="group inline-flex items-center gap-2 rounded-full bg-[#1E3A5F] px-6 py-2.5 text-[15px] text-[#F8FAFC] hover:bg-[#152B47] transition cursor-pointer"
                   >
                     Open your workspace
                     <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -849,7 +848,7 @@ export function LandingPage({ state }: LandingPageProps) {
                     <button
                       type="button"
                       onClick={() => navigate('/register')}
-                      className="group inline-flex items-center gap-2 rounded-full bg-[#14532D] px-6 py-2.5 text-[15px] text-[#FAF9F5] hover:bg-[#0F3F22] transition cursor-pointer"
+                      className="group inline-flex items-center gap-2 rounded-full bg-[#1E3A5F] px-6 py-2.5 text-[15px] text-[#F8FAFC] hover:bg-[#152B47] transition cursor-pointer"
                     >
                       Get started free
                       <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -857,7 +856,7 @@ export function LandingPage({ state }: LandingPageProps) {
                     <button
                       type="button"
                       onClick={() => navigate('/login')}
-                      className="inline-flex items-center rounded-full border border-[#14532D]/25 bg-white/85 px-6 py-2.5 text-[15px] text-[#14532D] hover:border-[#14532D]/50 hover:bg-[#14532D]/[0.04] transition cursor-pointer"
+                      className="inline-flex items-center rounded-full border border-[#1E3A5F]/25 bg-white/85 px-6 py-2.5 text-[15px] text-[#1E3A5F] hover:border-[#1E3A5F]/50 hover:bg-[#1E3A5F]/[0.04] transition cursor-pointer"
                     >
                       Try the demo
                     </button>
@@ -870,13 +869,13 @@ export function LandingPage({ state }: LandingPageProps) {
             <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-8">
               {/* Explore */}
               <div className="space-y-3.5">
-                <h3 className="text-sm italic text-[#967128]">Explore</h3>
-                <ul className="space-y-2.5 text-[15px] text-[#5C5950]">
+                <h3 className="text-sm italic text-[#2E8B57]">Explore</h3>
+                <ul className="space-y-2.5 text-[15px] text-[#334155]">
                   <li>
                     <button
                       type="button"
                       onClick={() => scrollTo('top')}
-                      className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-[#14532D] cursor-pointer"
+                      className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-[#1E3A5F] cursor-pointer"
                     >
                       Overview
                     </button>
@@ -886,7 +885,7 @@ export function LandingPage({ state }: LandingPageProps) {
                       <button
                         type="button"
                         onClick={() => scrollTo(item.id)}
-                        className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-[#14532D] cursor-pointer"
+                        className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-[#1E3A5F] cursor-pointer"
                       >
                         {item.label}
                       </button>
@@ -897,15 +896,15 @@ export function LandingPage({ state }: LandingPageProps) {
 
               {/* Account */}
               <div className="space-y-3.5">
-                <h3 className="text-sm italic text-[#967128]">Account</h3>
-                <ul className="space-y-2.5 text-[15px] text-[#5C5950]">
+                <h3 className="text-sm italic text-[#2E8B57]">Account</h3>
+                <ul className="space-y-2.5 text-[15px] text-[#334155]">
                   {isAuthenticated ? (
                     <>
                       <li>
                         <button
                           type="button"
                           onClick={() => navigate('/dashboard')}
-                          className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-[#14532D] cursor-pointer"
+                          className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-[#1E3A5F] cursor-pointer"
                         >
                           Daily dashboard
                         </button>
@@ -914,7 +913,7 @@ export function LandingPage({ state }: LandingPageProps) {
                         <button
                           type="button"
                           onClick={() => navigate('/analytics')}
-                          className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-[#14532D] cursor-pointer"
+                          className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-[#1E3A5F] cursor-pointer"
                         >
                           Spending pace
                         </button>
@@ -923,7 +922,7 @@ export function LandingPage({ state }: LandingPageProps) {
                         <button
                           type="button"
                           onClick={() => navigate('/wallets')}
-                          className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-[#14532D] cursor-pointer"
+                          className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-[#1E3A5F] cursor-pointer"
                         >
                           Wallets &amp; pots
                         </button>
@@ -932,7 +931,7 @@ export function LandingPage({ state }: LandingPageProps) {
                         <button
                           type="button"
                           onClick={() => navigate('/settings')}
-                          className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-[#14532D] cursor-pointer"
+                          className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-[#1E3A5F] cursor-pointer"
                         >
                           Settings
                         </button>
@@ -944,7 +943,7 @@ export function LandingPage({ state }: LandingPageProps) {
                         <button
                           type="button"
                           onClick={() => navigate('/register')}
-                          className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-[#14532D] cursor-pointer"
+                          className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-[#1E3A5F] cursor-pointer"
                         >
                           Create free account
                         </button>
@@ -953,7 +952,7 @@ export function LandingPage({ state }: LandingPageProps) {
                         <button
                           type="button"
                           onClick={() => navigate('/login')}
-                          className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-[#14532D] cursor-pointer"
+                          className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-[#1E3A5F] cursor-pointer"
                         >
                           Sign in
                         </button>
@@ -962,7 +961,7 @@ export function LandingPage({ state }: LandingPageProps) {
                         <button
                           type="button"
                           onClick={() => navigate('/login')}
-                          className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-[#14532D] cursor-pointer"
+                          className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-[#1E3A5F] cursor-pointer"
                         >
                           Try the demo
                         </button>
@@ -974,7 +973,7 @@ export function LandingPage({ state }: LandingPageProps) {
                             setOpenFaq(0);
                             scrollTo('questions');
                           }}
-                          className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-[#14532D] cursor-pointer"
+                          className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-[#1E3A5F] cursor-pointer"
                         >
                           Your privacy
                         </button>
@@ -986,8 +985,8 @@ export function LandingPage({ state }: LandingPageProps) {
 
               {/* Everyday Promise */}
               <div className="col-span-2 sm:col-span-1 space-y-3.5">
-                <h3 className="text-sm italic text-[#967128]">Our promise</h3>
-                <ul className="space-y-2.5 text-[15px] text-[#5C5950]">
+                <h3 className="text-sm italic text-[#2E8B57]">Our promise</h3>
+                <ul className="space-y-2.5 text-[15px] text-[#334155]">
                   {FOOTER_PROMISES.map((line) => (
                     <li key={line}>{line}</li>
                   ))}
@@ -996,20 +995,20 @@ export function LandingPage({ state }: LandingPageProps) {
             </div>
           </EditorialReveal>
 
-          <LedgerRule tone="ivory" />
+          <LedgerRule tone="light" />
 
           {/* Bottom Legal & Back-to-Top Row */}
-          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-[#6B675D]">
+          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-[#64748B]">
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1">
               <span>© {new Date().getFullYear()} Allocat.</span>
-              <span className="hidden sm:inline text-[#D5CFC2]">·</span>
+              <span className="hidden sm:inline text-[#CBD5E1]">·</span>
               <span>Give your money a clear place.</span>
             </div>
 
             <button
               type="button"
               onClick={() => scrollTo('top')}
-              className="group inline-flex items-center gap-1.5 text-[#5C5950] hover:text-[#14532D] transition-colors cursor-pointer shrink-0"
+              className="group inline-flex items-center gap-1.5 text-[#334155] hover:text-[#1E3A5F] transition-colors cursor-pointer shrink-0"
             >
               Back to top
               <ArrowUp className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-y-0.5" />
@@ -1025,18 +1024,18 @@ export function LandingPage({ state }: LandingPageProps) {
           aria-modal="true"
           aria-labelledby="install-modal-title"
           onClick={() => setInstallModalOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C1B18]/45 backdrop-blur-[2px] p-5"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/45 backdrop-blur-[2px] p-5"
         >
           <div
             onClick={(e) => e.stopPropagation()}
             style={{ animationDuration: '240ms' }}
-            className="anim-editorial-rise relative w-full max-w-md rounded-2xl border border-[#E5E0D5] bg-[#FAF9F5] px-7 py-9 sm:px-9 sm:py-10 text-center shadow-[0_24px_64px_rgba(20,83,45,0.2)]"
+            className="anim-editorial-rise relative w-full max-w-md rounded-2xl border border-[#E2E8F0] bg-white px-7 py-9 sm:px-9 sm:py-10 text-center shadow-[0_24px_64px_rgba(30,58,95,0.2)]"
           >
             <button
               type="button"
               onClick={() => setInstallModalOpen(false)}
               aria-label="Close modal"
-              className="absolute top-4 right-4 inline-flex h-9 w-9 items-center justify-center rounded-full text-[#8B8579] hover:bg-[#ECE8DD] hover:text-[#1C1B18] transition cursor-pointer"
+              className="absolute top-4 right-4 inline-flex h-9 w-9 items-center justify-center rounded-full text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#1E3A5F] transition cursor-pointer"
             >
               <X className="h-4.5 w-4.5" />
             </button>
@@ -1044,16 +1043,16 @@ export function LandingPage({ state }: LandingPageProps) {
             <div className="flex flex-col items-center">
               <BrandMark size="lg" />
 
-              <p className="mt-5 text-sm italic text-[#967128]">App installation</p>
+              <p className="mt-5 text-sm italic text-[#2E8B57]">App installation</p>
 
               <h2
                 id="install-modal-title"
-                className="mt-1.5 text-3xl sm:text-4xl font-normal tracking-[-0.02em] text-[#1C1B18] leading-tight"
+                className="mt-1.5 text-3xl sm:text-4xl font-normal tracking-[-0.02em] text-[#1E3A5F] leading-tight"
               >
                 Coming soon.
               </h2>
 
-              <p className="mt-3.5 max-w-sm text-base text-[#5C5950] leading-relaxed">
+              <p className="mt-3.5 max-w-sm text-base text-[#334155] leading-relaxed">
                 A dedicated way to install Allocat right on your phone and desktop is on
                 the way. For now, you can use everything right here in your browser.
               </p>
@@ -1062,7 +1061,7 @@ export function LandingPage({ state }: LandingPageProps) {
                 <button
                   type="button"
                   onClick={() => setInstallModalOpen(false)}
-                  className="inline-flex items-center rounded-full bg-[#14532D] px-8 py-2.5 text-[15px] text-[#FAF9F5] hover:bg-[#0F3F22] transition cursor-pointer"
+                  className="inline-flex items-center rounded-full bg-[#1E3A5F] px-8 py-2.5 text-[15px] text-[#F8FAFC] hover:bg-[#152B47] transition cursor-pointer"
                 >
                   Got it
                 </button>

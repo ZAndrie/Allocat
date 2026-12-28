@@ -58,44 +58,44 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="min-h-dvh bg-[#FAF9F5] text-[#1C1B18] grid grid-cols-1 lg:grid-cols-12">
-      {/* Left Banknote Forest Green Brand Panel — Quiet & Minimal */}
-      <aside className="hidden lg:flex lg:col-span-5 relative overflow-hidden bg-[#14532D] text-[#FAF9F5] px-12 xl:px-14 py-10 flex-col justify-between">
+    <div className="min-h-dvh bg-[#F8FAFC] text-[#334155] grid grid-cols-1 lg:grid-cols-12">
+      {/* Left Deep Navy Brand Panel — Quiet & Minimal */}
+      <aside className="hidden lg:flex lg:col-span-5 relative overflow-hidden bg-[#1E3A5F] text-[#F8FAFC] px-12 xl:px-14 py-10 flex-col justify-between">
         <div
           aria-hidden="true"
           className="pointer-events-none select-none absolute -bottom-6 -left-3 overflow-hidden"
         >
-          <span className="text-[clamp(6rem,15vw,11.5rem)] font-normal tracking-[-0.04em] leading-none text-[#FAF9F5]/[0.05] whitespace-nowrap">
+          <span className="text-[clamp(6rem,15vw,11.5rem)] font-normal tracking-[-0.04em] leading-none text-[#F8FAFC]/[0.05] whitespace-nowrap">
             Allocat
           </span>
         </div>
 
         <Link to="/" className="relative z-10 inline-flex items-center gap-3 w-fit">
           <AllocatLogo size="md" variant="inverted" />
-          <span className="text-xl font-normal tracking-tight text-[#FAF9F5]">Allocat</span>
+          <span className="text-xl font-normal tracking-tight text-[#F8FAFC]">Allocat</span>
         </Link>
 
         <div className="relative z-10 max-w-sm space-y-5">
           <div
             aria-hidden="true"
             style={{ animationDelay: '120ms' }}
-            className="anim-rule-draw h-px w-14 bg-[#DFC27D]/75"
+            className="anim-rule-draw h-px w-14 bg-[#68C792]/80"
           />
           <h1
             style={{ animationDelay: '80ms' }}
             className="anim-editorial-rise text-4xl xl:text-[2.85rem] font-normal tracking-[-0.025em] text-white leading-[1.1]"
           >
-            Give your money a <em className="italic text-[#DFC27D]">clear</em> place.
+            Give your money a <em className="italic text-[#68C792]">clear</em> place.
           </h1>
         </div>
 
-        <p className="relative z-10 text-sm text-[#E6EFE8]/60">
+        <p className="relative z-10 text-sm text-[#CBD5E1]/65">
           © {new Date().getFullYear()} Allocat
         </p>
       </aside>
 
-      {/* Right Warm Ivory Paper Form Canvas */}
-      <main className="lg:col-span-7 relative overflow-hidden bg-[#FAF9F5] flex flex-col min-h-dvh">
+      {/* Right Soft Off-White Form Canvas */}
+      <main className="lg:col-span-7 relative overflow-hidden bg-[#F8FAFC] flex flex-col min-h-dvh">
         <div
           className="pointer-events-none absolute inset-0 bg-editorial-grid opacity-80"
           aria-hidden="true"
@@ -105,14 +105,14 @@ export function RegisterPage() {
         <div className="relative z-10 flex items-center justify-between px-6 sm:px-10 lg:px-12 pt-6 sm:pt-7">
           <Link to="/" className="inline-flex lg:hidden items-center gap-2.5">
             <AllocatLogo size="sm" />
-            <span className="text-lg font-normal tracking-tight text-[#1C1B18]">
+            <span className="text-lg font-normal tracking-tight text-[#1E3A5F]">
               Allocat
             </span>
           </Link>
 
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 text-[15px] text-[#5C5950] hover:text-[#14532D] transition-colors"
+            className="inline-flex items-center gap-1.5 text-[15px] text-[#334155] hover:text-[#1E3A5F] transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />
             Back to homepage
@@ -124,7 +124,7 @@ export function RegisterPage() {
           <div className="w-full max-w-[29rem]">
             <h2
               style={{ animationDelay: '40ms' }}
-              className="anim-editorial-rise text-4xl font-normal tracking-[-0.025em] text-[#1C1B18] leading-tight"
+              className="anim-editorial-rise text-4xl font-normal tracking-[-0.025em] text-[#1E3A5F] leading-tight"
             >
               Create account
             </h2>
@@ -132,9 +132,9 @@ export function RegisterPage() {
             {error && (
               <div
                 role="alert"
-                className="mt-4 flex items-start gap-2.5 border-l-2 border-rose-700 bg-rose-50 px-4 py-2.5 text-[15px] text-rose-900"
+                className="mt-4 flex items-start gap-2.5 border-l-2 border-[#E05A47] bg-[#FDF2F0] px-4 py-2.5 text-[15px] text-[#9A2F21]"
               >
-                <AlertTriangle className="h-4 w-4 shrink-0 text-rose-700 mt-1" />
+                <AlertTriangle className="h-4 w-4 shrink-0 text-[#E05A47] mt-1" />
                 <span>{error}</span>
               </div>
             )}
@@ -149,7 +149,7 @@ export function RegisterPage() {
                 <div className="sm:col-span-5">
                   <label
                     htmlFor="reg-last-name"
-                    className="block text-[15px] font-normal text-[#45423B] mb-1.5"
+                    className="block text-[15px] font-normal text-[#334155] mb-1.5"
                   >
                     Last name
                   </label>
@@ -161,14 +161,14 @@ export function RegisterPage() {
                     placeholder="Dela Cruz"
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
-                    className="w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2.5 text-base text-[#1C1B18] placeholder:text-[#9A9488] focus:border-[#14532D] focus:ring-2 focus:ring-[#14532D]/12 focus:outline-none transition"
+                    className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-base text-[#1E3A5F] placeholder:text-[#94A3B8] focus:border-[#1E3A5F] focus:ring-2 focus:ring-[#1E3A5F]/15 focus:outline-none transition"
                   />
                 </div>
 
                 <div className="sm:col-span-4">
                   <label
                     htmlFor="reg-first-name"
-                    className="block text-[15px] font-normal text-[#45423B] mb-1.5"
+                    className="block text-[15px] font-normal text-[#334155] mb-1.5"
                   >
                     First name
                   </label>
@@ -180,14 +180,14 @@ export function RegisterPage() {
                     placeholder="Juan"
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
-                    className="w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2.5 text-base text-[#1C1B18] placeholder:text-[#9A9488] focus:border-[#14532D] focus:ring-2 focus:ring-[#14532D]/12 focus:outline-none transition"
+                    className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-base text-[#1E3A5F] placeholder:text-[#94A3B8] focus:border-[#1E3A5F] focus:ring-2 focus:ring-[#1E3A5F]/15 focus:outline-none transition"
                   />
                 </div>
 
                 <div className="sm:col-span-3">
                   <label
                     htmlFor="reg-middle-initial"
-                    className="block text-[15px] font-normal text-[#45423B] mb-1.5 whitespace-nowrap"
+                    className="block text-[15px] font-normal text-[#334155] mb-1.5 whitespace-nowrap"
                   >
                     Middle initial
                   </label>
@@ -203,7 +203,7 @@ export function RegisterPage() {
                         e.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase()
                       )
                     }
-                    className="w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2.5 text-base text-[#1C1B18] placeholder:text-[#9A9488] focus:border-[#14532D] focus:ring-2 focus:ring-[#14532D]/12 focus:outline-none transition"
+                    className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-base text-[#1E3A5F] placeholder:text-[#94A3B8] focus:border-[#1E3A5F] focus:ring-2 focus:ring-[#1E3A5F]/15 focus:outline-none transition"
                   />
                 </div>
               </div>
@@ -213,11 +213,11 @@ export function RegisterPage() {
                 <div className="flex items-baseline justify-between gap-2 mb-1.5">
                   <label
                     htmlFor="reg-email"
-                    className="block text-[15px] font-normal text-[#45423B]"
+                    className="block text-[15px] font-normal text-[#334155]"
                   >
                     Email
                   </label>
-                  <span className="text-xs italic text-[#967128]">Used to sign in</span>
+                  <span className="text-xs italic text-[#2E8B57]">Used to sign in</span>
                 </div>
                 <input
                   id="reg-email"
@@ -227,7 +227,7 @@ export function RegisterPage() {
                   placeholder="you@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2.5 text-base text-[#1C1B18] placeholder:text-[#9A9488] focus:border-[#14532D] focus:ring-2 focus:ring-[#14532D]/12 focus:outline-none transition"
+                  className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-base text-[#1E3A5F] placeholder:text-[#94A3B8] focus:border-[#1E3A5F] focus:ring-2 focus:ring-[#1E3A5F]/15 focus:outline-none transition"
                 />
               </div>
 
@@ -235,7 +235,7 @@ export function RegisterPage() {
               <div>
                 <label
                   htmlFor="reg-contact"
-                  className="block text-[15px] font-normal text-[#45423B] mb-1.5"
+                  className="block text-[15px] font-normal text-[#334155] mb-1.5"
                 >
                   Contact number
                 </label>
@@ -248,7 +248,7 @@ export function RegisterPage() {
                   placeholder="0917 123 4567"
                   value={contactNumber}
                   onChange={(e) => setContactNumber(e.target.value)}
-                  className="w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2.5 text-base text-[#1C1B18] placeholder:text-[#9A9488] focus:border-[#14532D] focus:ring-2 focus:ring-[#14532D]/12 focus:outline-none transition"
+                  className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-base text-[#1E3A5F] placeholder:text-[#94A3B8] focus:border-[#1E3A5F] focus:ring-2 focus:ring-[#1E3A5F]/15 focus:outline-none transition"
                 />
               </div>
 
@@ -257,7 +257,7 @@ export function RegisterPage() {
                 <div>
                   <label
                     htmlFor="reg-password"
-                    className="block text-[15px] font-normal text-[#45423B] mb-1.5"
+                    className="block text-[15px] font-normal text-[#334155] mb-1.5"
                   >
                     Password
                   </label>
@@ -271,13 +271,13 @@ export function RegisterPage() {
                       placeholder="Min. 6 characters"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="w-full rounded-xl border border-[#DDD7C9] bg-white py-2.5 pl-3.5 pr-10 text-base text-[#1C1B18] placeholder:text-[#9A9488] focus:border-[#14532D] focus:ring-2 focus:ring-[#14532D]/12 focus:outline-none transition"
+                      className="w-full rounded-xl border border-[#CBD5E1] bg-white py-2.5 pl-3.5 pr-10 text-base text-[#1E3A5F] placeholder:text-[#94A3B8] focus:border-[#1E3A5F] focus:ring-2 focus:ring-[#1E3A5F]/15 focus:outline-none transition"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPw((v) => !v)}
                       aria-label={showPw ? 'Hide password' : 'Show password'}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-[#8B8579] hover:text-[#1C1B18] transition cursor-pointer"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-[#64748B] hover:text-[#1E3A5F] transition cursor-pointer"
                     >
                       {showPw ? (
                         <EyeOff className="h-4 w-4" />
@@ -291,7 +291,7 @@ export function RegisterPage() {
                 <div>
                   <label
                     htmlFor="reg-confirm"
-                    className="block text-[15px] font-normal text-[#45423B] mb-1.5"
+                    className="block text-[15px] font-normal text-[#334155] mb-1.5"
                   >
                     Confirm password
                   </label>
@@ -304,7 +304,7 @@ export function RegisterPage() {
                     placeholder="Repeat password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2.5 text-base text-[#1C1B18] placeholder:text-[#9A9488] focus:border-[#14532D] focus:ring-2 focus:ring-[#14532D]/12 focus:outline-none transition"
+                    className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-base text-[#1E3A5F] placeholder:text-[#94A3B8] focus:border-[#1E3A5F] focus:ring-2 focus:ring-[#1E3A5F]/15 focus:outline-none transition"
                   />
                 </div>
               </div>
@@ -313,7 +313,7 @@ export function RegisterPage() {
                 <button
                   type="submit"
                   disabled={busy}
-                  className="w-full rounded-full bg-[#14532D] px-6 py-3 text-base text-[#FAF9F5] hover:bg-[#0F3F22] transition cursor-pointer disabled:opacity-50"
+                  className="w-full rounded-full bg-[#1E3A5F] px-6 py-3 text-base text-[#F8FAFC] hover:bg-[#152B47] transition cursor-pointer disabled:opacity-50"
                 >
                   {busy ? 'Creating account...' : 'Create account'}
                 </button>
@@ -322,12 +322,12 @@ export function RegisterPage() {
 
             <p
               style={{ animationDelay: '180ms' }}
-              className="anim-editorial-rise mt-6 text-center text-[15px] text-[#5C5950]"
+              className="anim-editorial-rise mt-6 text-center text-[15px] text-[#334155]"
             >
               Already have an account?{' '}
               <Link
                 to={loginHref}
-                className="text-[#14532D] underline underline-offset-4 decoration-[#C8A253]/70 hover:decoration-[#14532D] transition"
+                className="text-[#1E3A5F] underline underline-offset-4 decoration-[#2E8B57]/70 hover:text-[#2E8B57] transition"
               >
                 Sign in
               </Link>
