@@ -4,6 +4,15 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v0.5.2-public-homepage` — Refined Informational Public Homepage & Auth Gate (2026-12-28)
+- **Summary**: Redesigned the public Homepage into a polished, purely informational auth-gated landing experience with interactive read-only previews so visitors learn about Allocat first and authenticate via `/login` or `/register` before entering internal workspace routes.
+- **Highlights**:
+  - Scroll-spy sticky navbar (**Overview**, **Preview**, **Features**, **How It Works**, **Who It’s For**, **FAQ**), currency-neutral SVG brand emblem, and responsive mobile navigation drawer
+  - Upgraded Safe-to-Spend & Isolation Simulator with live 7-currency switcher (`PHP`, `USD`, `EUR`, `GBP`, `SGD`, `AUD`, `JPY`), 4 lifestyle presets, mini radial gauge, and visual isolation breakdown bar
+  - Interactive 4-tab Read-Only Workspace Preview (**Daily Cashflow**, **Burn-Rate & Radar**, **Auto-Splits & Debts**, **Isolated Shared Pots**) synced with the selected preview currency
+  - 6-card core system showcase, connected 3-step walkthrough, audience preset cards, Privacy & Local-First Architecture pillars, interactive FAQ accordion, and structured multi-column footer
+  - Clear auth-gated CTAs (**Create Free Account** / **Log In / Demo Account**) and signed-in controls (**Open Workspace** / **Sign Out**)
+
 ## `v0.5.1-repo-rename` — GitHub Repo Rename & Universal README Sync (2026-12-28)
 - **Summary**: Switched GitHub remote to `ZAndrie/Allocat` and aligned root `README.md` and `CHANGELOG.md` with the universal Allocat brand.
 

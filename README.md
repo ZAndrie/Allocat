@@ -47,7 +47,7 @@ Read these before making architectural, schema, or production changes:
 
 ## Built-In Demo Testing Account
 
-For testing all system features without creating a new account, sign in on `/login` (or click **1-Click Demo Login** on the Homepage) using:
+For testing all system features without creating a new account, sign in on `/login` (using **1-Click Demo →** or **Auto-Fill Form**) with:
 
 - **Email**: `demo@allocat.ph`
 - **Password**: `demo1234`
