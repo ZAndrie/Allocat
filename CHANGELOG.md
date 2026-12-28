@@ -7,8 +7,9 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 ## `v0.5.7-editorial-how-it-works` — Pure Typographic How It Works Layout (2026-12-28)
 - **Summary**: Replaced the square step boxes and removed all sample-data mockup cards in **How it works**, using pure editorial typography—an asymmetric two-column header and sweeping horizontal rows anchored by oversized Times New Roman numerals.
 - **Highlights**:
-  - Asymmetric broadsheet header pairing a large display headline with right-aligned intro prose
-  - Full-width horizontal step rows (`01` / `02` / `03`) with oversized sculptural numerals, italic-accented display titles, and hairline dividers—zero boxed cards or fake UI widgets
+  - Widened landing layout container (`max-w-7xl`) for fuller, better-proportioned wide desktop framing
+  - Asymmetric broadsheet header and full-width horizontal step rows (`01` / `02` / `03`) with oversized sculptural numerals in **How it works**
+  - Rebalanced **Everyday Features** into a full-width header + balanced `3 × 2` unboxed editorial layout (eliminating the empty lower-left space) and anchored a Demo callout in the **Common questions** left column
 
 ## `v0.5.6-white-green-bands` — Alternating White & Brand Green Section Scheme (2026-12-28)
 - **Summary**: Divided the landing page into crisp alternating **White** and **Allocat Green (`teal-800`)** sections with high-contrast Times New Roman typography and hairline dividers.

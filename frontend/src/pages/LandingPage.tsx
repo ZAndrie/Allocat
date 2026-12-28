@@ -61,6 +61,10 @@ const FEATURES = [
     title: 'Keep only what you actually use',
     body: 'Just want a daily budget and savings jars? Hide debts, streaks, or shared pots anytime so your workspace stays calm and focused.',
   },
+  {
+    title: 'Your records, always portable',
+    body: 'Save a personal backup copy, export your spending history to a spreadsheet, or print a clean PDF summary whenever you need one.',
+  },
 ];
 
 const FAQS = [
@@ -224,7 +228,7 @@ export function LandingPage({ state }: LandingPageProps) {
             : 'border-stone-200/70 bg-white/90 backdrop-blur-sm'
         }`}
       >
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-5 sm:px-6 lg:px-8 h-[72px]">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-5 sm:px-8 lg:px-12 h-[72px]">
           {/* Brand */}
           <button
             type="button"
@@ -371,7 +375,7 @@ export function LandingPage({ state }: LandingPageProps) {
           />
 
           {/* Framed Ledger Sheet Container */}
-          <div className="relative mx-auto w-full max-w-6xl px-5 sm:px-6 lg:px-8">
+          <div className="relative mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12">
             <div className="relative w-full border-x border-teal-700/15 py-20 sm:py-28 lg:py-32 px-5 sm:px-10 text-center">
               {/* Quiet Architectural Registration Marks */}
               <RegistrationMark className="top-5 left-5" />
@@ -472,7 +476,7 @@ export function LandingPage({ state }: LandingPageProps) {
           id="how-it-works"
           className="scroll-mt-20 bg-teal-800 text-white py-20 lg:py-28"
         >
-          <EditorialReveal className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8 space-y-14 lg:space-y-16">
+          <EditorialReveal className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12 space-y-14 lg:space-y-16">
             {/* Asymmetric Magazine Header */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-end">
               <h2 className="lg:col-span-7 text-4xl sm:text-5xl lg:text-[3.25rem] font-normal tracking-[-0.025em] text-white leading-[1.08]">
@@ -509,61 +513,65 @@ export function LandingPage({ state }: LandingPageProps) {
           </EditorialReveal>
         </section>
 
-        {/* Section 3 — White: Everyday Features */}
+        {/* Section 3 — White: Everyday Features (Balanced Full-Width Editorial Layout) */}
         <section
           id="features"
-          className="scroll-mt-20 bg-white text-stone-900 py-20 lg:py-24"
+          className="scroll-mt-20 bg-white text-stone-900 py-20 lg:py-28"
         >
-          <EditorialReveal className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
-              {/* Left Narrative + Plain Fit Summary */}
-              <div className="lg:col-span-5 space-y-8">
-                <div className="space-y-3.5">
-                  <h2 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-normal tracking-[-0.02em] text-stone-900 leading-[1.12]">
-                    Made for how people actually spend.
-                  </h2>
-                  <p className="text-lg text-stone-600 leading-relaxed">
-                    Whether you receive a monthly salary, freelance payouts, shared household
-                    bills, or a weekly allowance, Allocat adjusts to your routine without
-                    getting in the way.
+          <EditorialReveal className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12 space-y-14">
+            {/* Balanced Top Band: Headline + Routine Fit Summary */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-end">
+              <div className="lg:col-span-7 space-y-4">
+                <h2 className="text-4xl sm:text-5xl lg:text-[3.25rem] font-normal tracking-[-0.025em] text-stone-900 leading-[1.08]">
+                  Made for how people actually spend.
+                </h2>
+                <p className="max-w-2xl text-lg text-stone-600 leading-relaxed">
+                  Whether you receive a monthly salary, freelance payouts, shared household
+                  bills, or a weekly allowance, Allocat adjusts to your routine without
+                  getting in the way.
+                </p>
+              </div>
+
+              <dl className="lg:col-span-5 divide-y divide-stone-200 border-y border-stone-200 text-[15px]">
+                <div className="py-3.5 flex items-baseline justify-between gap-4">
+                  <dt className="text-stone-500">Currencies</dt>
+                  <dd className="text-right text-stone-900">
+                    PHP, USD, EUR, GBP, SGD, AUD, JPY
+                  </dd>
+                </div>
+                <div className="py-3.5 flex items-baseline justify-between gap-4">
+                  <dt className="text-stone-500">Payday cycles</dt>
+                  <dd className="text-right text-stone-900">
+                    Daily, weekly, bi-weekly, monthly, irregular
+                  </dd>
+                </div>
+                <div className="py-3.5 flex items-baseline justify-between gap-4">
+                  <dt className="text-stone-500">Starter setups</dt>
+                  <dd className="text-right text-stone-900">
+                    Everyday, Salaried, Freelance, Student, Minimal
+                  </dd>
+                </div>
+              </dl>
+            </div>
+
+            {/* Balanced 3x2 Unboxed Editorial Feature Columns */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-10 lg:gap-x-12 gap-y-10">
+              {FEATURES.map((feature, idx) => (
+                <div
+                  key={feature.title}
+                  className="border-t border-stone-200 pt-6 space-y-2.5"
+                >
+                  <div className="text-xs italic text-teal-800/80 tabular-nums">
+                    0{idx + 1}
+                  </div>
+                  <h3 className="text-2xl font-normal tracking-[-0.015em] text-stone-900 leading-snug">
+                    {feature.title}
+                  </h3>
+                  <p className="text-base text-stone-600 leading-relaxed">
+                    {feature.body}
                   </p>
                 </div>
-
-                <dl className="divide-y divide-stone-200 border-y border-stone-200 text-[15px]">
-                  <div className="py-3.5 flex items-baseline justify-between gap-4">
-                    <dt className="text-stone-500">Currencies</dt>
-                    <dd className="text-right text-stone-900">
-                      PHP, USD, EUR, GBP, SGD, AUD, JPY
-                    </dd>
-                  </div>
-                  <div className="py-3.5 flex items-baseline justify-between gap-4">
-                    <dt className="text-stone-500">Payday cycles</dt>
-                    <dd className="text-right text-stone-900">
-                      Daily, weekly, bi-weekly, monthly, irregular
-                    </dd>
-                  </div>
-                  <div className="py-3.5 flex items-baseline justify-between gap-4">
-                    <dt className="text-stone-500">Starter setups</dt>
-                    <dd className="text-right text-stone-900">
-                      Everyday, Salaried, Freelance, Student, Minimal
-                    </dd>
-                  </div>
-                </dl>
-              </div>
-
-              {/* Right Hairline Feature List */}
-              <div className="lg:col-span-7 divide-y divide-stone-200 border-y border-stone-200">
-                {FEATURES.map((feature) => (
-                  <div key={feature.title} className="py-6 space-y-2">
-                    <h3 className="text-2xl font-normal text-stone-900 leading-snug">
-                      {feature.title}
-                    </h3>
-                    <p className="text-base text-stone-600 leading-relaxed">
-                      {feature.body}
-                    </p>
-                  </div>
-                ))}
-              </div>
+              ))}
             </div>
           </EditorialReveal>
         </section>
@@ -571,20 +579,40 @@ export function LandingPage({ state }: LandingPageProps) {
         {/* Section 4 — Allocat Green: Common Questions */}
         <section
           id="questions"
-          className="scroll-mt-20 bg-teal-800 text-white py-20 lg:py-24"
+          className="scroll-mt-20 bg-teal-800 text-white py-20 lg:py-28"
         >
-          <EditorialReveal className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
-              <div className="lg:col-span-4 space-y-3">
-                <h2 className="text-3xl sm:text-4xl font-normal tracking-[-0.02em] text-white">
-                  Common questions
-                </h2>
-                <p className="text-lg text-teal-50/85 leading-relaxed">
-                  Straight answers before you get started.
-                </p>
+          <EditorialReveal className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-stretch">
+              <div className="lg:col-span-5 flex flex-col justify-between gap-10">
+                <div className="space-y-3.5">
+                  <h2 className="text-4xl sm:text-5xl font-normal tracking-[-0.025em] text-white leading-[1.1]">
+                    Common questions
+                  </h2>
+                  <p className="max-w-md text-lg text-teal-50/85 leading-relaxed">
+                    Straight answers before you get started.
+                  </p>
+                </div>
+
+                <div className="border-t border-white/20 pt-6 space-y-3 max-w-md">
+                  <div className="text-xl font-normal text-white">
+                    Prefer to look around first?
+                  </div>
+                  <p className="text-base text-teal-50/80 leading-relaxed">
+                    Open the built-in Demo Account on the login page to explore sample
+                    wallets, savings goals, and shared pots—no sign-up needed.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => navigate(isAuthenticated ? '/dashboard' : '/login')}
+                    className="group inline-flex items-center gap-1.5 pt-1 text-base text-teal-200 hover:text-white transition-colors cursor-pointer"
+                  >
+                    {isAuthenticated ? 'Open your workspace' : 'Try the demo account'}
+                    <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                  </button>
+                </div>
               </div>
 
-              <div className="lg:col-span-8 divide-y divide-white/20 border-y border-white/20">
+              <div className="lg:col-span-7 divide-y divide-white/20 border-y border-white/20">
                 {FAQS.map((item, idx) => {
                   const isOpen = openFaq === idx;
                   const panelId = `faq-answer-${idx}`;
@@ -623,12 +651,12 @@ export function LandingPage({ state }: LandingPageProps) {
         </section>
 
         {/* Section 5 — White: Calm Editorial Closing CTA */}
-        <section className="bg-white text-stone-900 py-20 lg:py-24">
-          <EditorialReveal className="mx-auto max-w-2xl px-5 sm:px-6 text-center space-y-5">
+        <section className="bg-white text-stone-900 py-20 lg:py-28">
+          <EditorialReveal className="mx-auto max-w-3xl px-5 sm:px-8 text-center space-y-5">
             <h2 className="text-4xl sm:text-5xl font-normal tracking-[-0.025em] text-stone-900">
               Spend with a clearer head.
             </h2>
-            <p className="text-lg text-stone-600 leading-relaxed">
+            <p className="mx-auto max-w-xl text-lg text-stone-600 leading-relaxed">
               Create your free personal account in under a minute, or look around inside the
               built-in demo first.
             </p>
@@ -668,7 +696,7 @@ export function LandingPage({ state }: LandingPageProps) {
 
       {/* Footer — Allocat Green */}
       <footer className="bg-teal-800 text-white py-9">
-        <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 text-teal-100/80">
             <BrandMark size="sm" />
             <span className="text-lg text-white">Allocat</span>
