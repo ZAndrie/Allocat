@@ -24,7 +24,11 @@ export interface ReceiptBlobRecord {
 
 export interface AuthAccountRecord {
   id: string; // UUID — matches UserProfile.id and user_id across all tables
-  email: string; // Lowercased unique email
+  email: string; // Lowercased unique email used to sign in
+  first_name?: string;
+  middle_initial?: string; // Optional middle initial
+  last_name?: string;
+  contact_number?: string;
   display_name: string;
   password_hash: string; // Salted SHA-256 hex
   is_demo: boolean;

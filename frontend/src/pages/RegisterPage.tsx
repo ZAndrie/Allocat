@@ -15,8 +15,11 @@ export function RegisterPage() {
     nextPath !== '/dashboard' ? `?next=${encodeURIComponent(nextPath)}` : ''
   }`;
 
-  const [displayName, setDisplayName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [middleInitial, setMiddleInitial] = useState('');
   const [email, setEmail] = useState('');
+  const [contactNumber, setContactNumber] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
@@ -34,7 +37,14 @@ export function RegisterPage() {
 
     setBusy(true);
     try {
-      const account = await registerAccount({ displayName, email, password });
+      const account = await registerAccount({
+        lastName,
+        firstName,
+        middleInitial,
+        email,
+        contactNumber,
+        password,
+      });
       showToast({
         message: `Welcome, ${account.display_name}!`,
         tone: 'success',
@@ -84,7 +94,7 @@ export function RegisterPage() {
         />
 
         {/* Minimal Top Navigation */}
-        <div className="relative z-10 flex items-center justify-between px-6 sm:px-10 lg:px-12 pt-6 sm:pt-8">
+        <div className="relative z-10 flex items-center justify-between px-6 sm:px-10 lg:px-12 pt-6 sm:pt-7">
           <Link to="/" className="inline-flex lg:hidden items-center gap-2.5">
             <AllocatLogo size="sm" />
             <span className="text-lg font-normal tracking-tight text-stone-900">
@@ -102,8 +112,8 @@ export function RegisterPage() {
         </div>
 
         {/* Centered Clean Sign-Up Form */}
-        <div className="relative z-10 flex-1 flex items-center justify-center px-6 sm:px-10 py-8">
-          <div className="anim-editorial-rise w-full max-w-sm">
+        <div className="relative z-10 flex-1 flex items-center justify-center px-6 sm:px-10 py-6">
+          <div className="anim-editorial-rise w-full max-w-[29rem]">
             <h2 className="text-4xl font-normal tracking-[-0.025em] text-stone-900 leading-tight">
               Create account
             </h2>
@@ -111,40 +121,89 @@ export function RegisterPage() {
             {error && (
               <div
                 role="alert"
-                className="mt-5 flex items-start gap-2.5 border-l-2 border-rose-600 bg-rose-50 px-4 py-2.5 text-[15px] text-rose-900"
+                className="mt-4 flex items-start gap-2.5 border-l-2 border-rose-600 bg-rose-50 px-4 py-2.5 text-[15px] text-rose-900"
               >
                 <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600 mt-1" />
                 <span>{error}</span>
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="mt-7 space-y-4">
-              <div>
-                <label
-                  htmlFor="reg-name"
-                  className="block text-[15px] font-normal text-stone-700 mb-1.5"
-                >
-                  Name
-                </label>
-                <input
-                  id="reg-name"
-                  type="text"
-                  required
-                  autoComplete="name"
-                  placeholder="Your name"
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  className="w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-base text-stone-900 placeholder:text-stone-400 focus:border-teal-800 focus:ring-2 focus:ring-teal-800/12 focus:outline-none transition"
-                />
+            <form onSubmit={handleSubmit} className="mt-6 space-y-3.5">
+              {/* Name Row: Last Name, First Name, Middle Initial (Optional) */}
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                <div className="sm:col-span-5">
+                  <label
+                    htmlFor="reg-last-name"
+                    className="block text-[15px] font-normal text-stone-700 mb-1.5"
+                  >
+                    Last name
+                  </label>
+                  <input
+                    id="reg-last-name"
+                    type="text"
+                    required
+                    autoComplete="family-name"
+                    placeholder="Dela Cruz"
+                    value={lastName}
+                    onChange={(e) => setLastName(e.target.value)}
+                    className="w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-base text-stone-900 placeholder:text-stone-400 focus:border-teal-800 focus:ring-2 focus:ring-teal-800/12 focus:outline-none transition"
+                  />
+                </div>
+
+                <div className="sm:col-span-4">
+                  <label
+                    htmlFor="reg-first-name"
+                    className="block text-[15px] font-normal text-stone-700 mb-1.5"
+                  >
+                    First name
+                  </label>
+                  <input
+                    id="reg-first-name"
+                    type="text"
+                    required
+                    autoComplete="given-name"
+                    placeholder="Juan"
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                    className="w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-base text-stone-900 placeholder:text-stone-400 focus:border-teal-800 focus:ring-2 focus:ring-teal-800/12 focus:outline-none transition"
+                  />
+                </div>
+
+                <div className="sm:col-span-3">
+                  <label
+                    htmlFor="reg-middle-initial"
+                    className="block text-[15px] font-normal text-stone-700 mb-1.5 whitespace-nowrap"
+                  >
+                    Middle initial
+                  </label>
+                  <input
+                    id="reg-middle-initial"
+                    type="text"
+                    maxLength={2}
+                    autoComplete="additional-name"
+                    placeholder="Optional"
+                    value={middleInitial}
+                    onChange={(e) =>
+                      setMiddleInitial(
+                        e.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase()
+                      )
+                    }
+                    className="w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-base text-stone-900 placeholder:text-stone-400 focus:border-teal-800 focus:ring-2 focus:ring-teal-800/12 focus:outline-none transition"
+                  />
+                </div>
               </div>
 
+              {/* Email (Used to sign in) */}
               <div>
-                <label
-                  htmlFor="reg-email"
-                  className="block text-[15px] font-normal text-stone-700 mb-1.5"
-                >
-                  Email
-                </label>
+                <div className="flex items-baseline justify-between gap-2 mb-1.5">
+                  <label
+                    htmlFor="reg-email"
+                    className="block text-[15px] font-normal text-stone-700"
+                  >
+                    Email
+                  </label>
+                  <span className="text-xs text-stone-400">Used to sign in</span>
+                </div>
                 <input
                   id="reg-email"
                   type="email"
@@ -153,11 +212,33 @@ export function RegisterPage() {
                   placeholder="you@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-base text-stone-900 placeholder:text-stone-400 focus:border-teal-800 focus:ring-2 focus:ring-teal-800/12 focus:outline-none transition"
+                  className="w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-base text-stone-900 placeholder:text-stone-400 focus:border-teal-800 focus:ring-2 focus:ring-teal-800/12 focus:outline-none transition"
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              {/* Contact Number */}
+              <div>
+                <label
+                  htmlFor="reg-contact"
+                  className="block text-[15px] font-normal text-stone-700 mb-1.5"
+                >
+                  Contact number
+                </label>
+                <input
+                  id="reg-contact"
+                  type="tel"
+                  inputMode="tel"
+                  required
+                  autoComplete="tel"
+                  placeholder="0917 123 4567"
+                  value={contactNumber}
+                  onChange={(e) => setContactNumber(e.target.value)}
+                  className="w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-base text-stone-900 placeholder:text-stone-400 focus:border-teal-800 focus:ring-2 focus:ring-teal-800/12 focus:outline-none transition"
+                />
+              </div>
+
+              {/* Password & Confirm Password */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label
                     htmlFor="reg-password"
@@ -172,10 +253,10 @@ export function RegisterPage() {
                       required
                       minLength={6}
                       autoComplete="new-password"
-                      placeholder="Min. 6 chars"
+                      placeholder="Min. 6 characters"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="w-full rounded-xl border border-stone-300 bg-white py-3 pl-4 pr-10 text-base text-stone-900 placeholder:text-stone-400 focus:border-teal-800 focus:ring-2 focus:ring-teal-800/12 focus:outline-none transition"
+                      className="w-full rounded-xl border border-stone-300 bg-white py-2.5 pl-3.5 pr-10 text-base text-stone-900 placeholder:text-stone-400 focus:border-teal-800 focus:ring-2 focus:ring-teal-800/12 focus:outline-none transition"
                     />
                     <button
                       type="button"
@@ -205,10 +286,10 @@ export function RegisterPage() {
                     required
                     minLength={6}
                     autoComplete="new-password"
-                    placeholder="Repeat"
+                    placeholder="Repeat password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-base text-stone-900 placeholder:text-stone-400 focus:border-teal-800 focus:ring-2 focus:ring-teal-800/12 focus:outline-none transition"
+                    className="w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-base text-stone-900 placeholder:text-stone-400 focus:border-teal-800 focus:ring-2 focus:ring-teal-800/12 focus:outline-none transition"
                   />
                 </div>
               </div>
@@ -224,7 +305,7 @@ export function RegisterPage() {
               </div>
             </form>
 
-            <p className="mt-7 text-center text-[15px] text-stone-600">
+            <p className="mt-6 text-center text-[15px] text-stone-600">
               Already have an account?{' '}
               <Link
                 to={loginHref}

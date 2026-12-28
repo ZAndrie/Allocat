@@ -6,6 +6,10 @@ export const DEMO_ACCOUNT = {
   id: '11111111-1111-4111-8111-111111111111',
   email: 'demo@allocat.ph',
   password: 'demo1234',
+  firstName: 'Alex',
+  middleInitial: '',
+  lastName: 'Reyes',
+  contactNumber: '0917 123 4567',
   displayName: 'Alex Reyes',
 } as const;
 
@@ -46,6 +50,10 @@ export async function ensureDemoAccountExists(): Promise<AuthAccountRecord> {
   const record: AuthAccountRecord = {
     id: DEMO_ACCOUNT.id,
     email: DEMO_ACCOUNT.email,
+    first_name: DEMO_ACCOUNT.firstName,
+    middle_initial: DEMO_ACCOUNT.middleInitial,
+    last_name: DEMO_ACCOUNT.lastName,
+    contact_number: DEMO_ACCOUNT.contactNumber,
     display_name: DEMO_ACCOUNT.displayName,
     password_hash: passwordHash,
     is_demo: true,
@@ -62,20 +70,44 @@ export async function getActiveSession(): Promise<AuthSessionRecord | null> {
 }
 
 export async function registerAccount(input: {
-  displayName: string;
+  lastName: string;
+  firstName: string;
+  middleInitial?: string;
   email: string;
+  contactNumber: string;
   password: string;
 }): Promise<AuthAccountRecord> {
   await ensureDemoAccountExists();
 
+  const lastName = input.lastName.trim();
+  const firstName = input.firstName.trim();
+  const middleInitial = (input.middleInitial ?? '')
+    .replace(/\./g, '')
+    .trim()
+    .toUpperCase();
   const normalizedEmail = input.email.trim().toLowerCase();
-  const displayName = input.displayName.trim();
+  const contactNumber = input.contactNumber.trim();
+  const contactDigits = contactNumber.replace(/\D/g, '');
 
-  if (!displayName) {
-    throw new Error('Please enter your name.');
+  if (!lastName) {
+    throw new Error('Please enter your last name.');
+  }
+  if (!firstName) {
+    throw new Error('Please enter your first name.');
+  }
+  if (middleInitial && !/^[A-Z]{1,2}$/.test(middleInitial)) {
+    throw new Error('Middle initial should contain letters only (e.g., M).');
   }
   if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
     throw new Error('Please enter a valid email address.');
+  }
+  if (
+    !contactNumber ||
+    !/^[\d+\-\s()]+$/.test(contactNumber) ||
+    contactDigits.length < 7 ||
+    contactDigits.length > 15
+  ) {
+    throw new Error('Please enter a valid contact number.');
   }
   if (input.password.length < 6) {
     throw new Error('Password must be at least 6 characters.');
@@ -89,11 +121,19 @@ export async function registerAccount(input: {
     throw new Error('An account with this email already exists. Try signing in instead.');
   }
 
+  const displayName = middleInitial
+    ? `${firstName} ${middleInitial}. ${lastName}`
+    : `${firstName} ${lastName}`;
+
   const ts = new Date().toISOString();
   const passwordHash = await hashPassword(input.password, normalizedEmail);
   const account: AuthAccountRecord = {
     id: newId(),
     email: normalizedEmail,
+    first_name: firstName,
+    middle_initial: middleInitial,
+    last_name: lastName,
+    contact_number: contactNumber,
     display_name: displayName,
     password_hash: passwordHash,
     is_demo: false,
