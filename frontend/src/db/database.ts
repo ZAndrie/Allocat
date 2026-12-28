@@ -40,6 +40,7 @@ export interface AuthSessionRecord {
   key: 'current';
   user_id: string;
   email: string;
+  token?: string | null; // Laravel Sanctum Bearer token (null in pure offline mode)
   signed_in_at: string;
 }
 

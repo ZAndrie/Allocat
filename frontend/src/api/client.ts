@@ -1,0 +1,119 @@
+/**
+ * Lightweight HTTP client for the Allocat Laravel headless API (/api/v1/*).
+ *
+ * Resolution rules:
+ * - If VITE_API_URL is set (e.g. https://api.allocat.ph or http://127.0.0.1:8000),
+ *   requests target `${VITE_API_URL}/api/v1/...`.
+ * - In Vite local dev (`import.meta.env.DEV`) with no VITE_API_URL, requests use
+ *   the relative `/api/v1/...` path proxied to http://127.0.0.1:8000.
+ * - In static production builds without VITE_API_URL configured yet, `isApiConfigured()`
+ *   returns false so the app runs cleanly in offline-first local mode.
+ */
+
+export class ApiHttpError extends Error {
+  readonly status: number;
+  readonly errors: Record<string, string[]>;
+
+  constructor(status: number, message: string, errors: Record<string, string[]> = {}) {
+    super(message);
+    this.name = 'ApiHttpError';
+    this.status = status;
+    this.errors = errors;
+  }
+}
+
+export class ApiNetworkError extends Error {
+  constructor(message = 'Backend server is unreachable.') {
+    super(message);
+    this.name = 'ApiNetworkError';
+  }
+}
+
+const configuredBase = (import.meta.env.VITE_API_URL ?? '').trim().replace(/\/+$/, '');
+
+export function isApiConfigured(): boolean {
+  return configuredBase.length > 0 || import.meta.env.DEV;
+}
+
+function buildUrl(path: string): string {
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return configuredBase ? `${configuredBase}/api/v1${normalized}` : `/api/v1${normalized}`;
+}
+
+function extractErrorMessage(payload: unknown, fallback: string): {
+  message: string;
+  errors: Record<string, string[]>;
+} {
+  if (payload && typeof payload === 'object') {
+    const data = payload as { message?: unknown; errors?: Record<string, string[]> };
+    const errors = data.errors && typeof data.errors === 'object' ? data.errors : {};
+    const firstFieldError = Object.values(errors)
+      .flat()
+      .find((entry): entry is string => typeof entry === 'string' && entry.length > 0);
+
+    if (firstFieldError) {
+      return { message: firstFieldError, errors };
+    }
+    if (typeof data.message === 'string' && data.message.trim().length > 0) {
+      return { message: data.message, errors };
+    }
+  }
+  return { message: fallback, errors: {} };
+}
+
+export async function apiRequest<T>(
+  path: string,
+  options: {
+    method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+    body?: Record<string, unknown>;
+    token?: string | null;
+  } = {}
+): Promise<T> {
+  if (!isApiConfigured()) {
+    throw new ApiNetworkError('API URL is not configured.');
+  }
+
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+  };
+
+  if (options.body) {
+    headers['Content-Type'] = 'application/json';
+  }
+  if (options.token) {
+    headers.Authorization = `Bearer ${options.token}`;
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(buildUrl(path), {
+      method: options.method ?? 'GET',
+      headers,
+      body: options.body ? JSON.stringify(options.body) : undefined,
+    });
+  } catch {
+    throw new ApiNetworkError();
+  }
+
+  // If a reverse proxy or static host returns HTML (e.g. SPA fallback or 502 page),
+  // treat the API backend as unreachable rather than throwing a JSON parse error.
+  const contentType = response.headers.get('content-type') ?? '';
+  if (!contentType.includes('application/json')) {
+    throw new ApiNetworkError('Unexpected non-JSON response from API.');
+  }
+
+  const payload: unknown = await response.json();
+
+  if (!response.ok) {
+    if (response.status >= 502 && response.status <= 504) {
+      throw new ApiNetworkError('API server unavailable.');
+    }
+    const { message, errors } = extractErrorMessage(
+      payload,
+      `Request failed with status ${response.status}.`
+    );
+    throw new ApiHttpError(response.status, message, errors);
+  }
+
+  return payload as T;
+}

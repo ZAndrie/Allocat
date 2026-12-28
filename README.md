@@ -11,6 +11,7 @@ Allocat/
 ├── docs/                          # Reference architecture, financial rules, schema & Neon prod guide
 ├── frontend/                      # React + Vite + TypeScript + Tailwind + Dexie (IndexedDB) + PWA
 │   └── src/
+│       ├── api/                   # Headless Laravel /api/v1 HTTP client & Sanctum auth helpers
 │       ├── app/                   # App root, router, and shared layouts
 │       │   ├── App.tsx
 │       │   └── layouts/           # WorkspaceLayout (auth guard, sidebar, mobile nav)
@@ -30,7 +31,14 @@ Allocat/
 │       │   └── workspace/         # DashboardPage, AnalyticsPage, WalletsPage, PlanPage, LedgerPage, SettingsPage
 │       ├── styles/                # Global Tailwind theme & editorial motion (index.css)
 │       └── main.tsx               # React entry point
-└── backend/                       # Laravel REST API + Sanctum (added after offline-first MVP)
+└── backend/                       # Laravel 13 Headless REST API + Sanctum (SQLite dev → Neon Postgres prod)
+    ├── app/Http/Controllers/Api/V1/  # AuthController (/api/v1/auth/*)
+    ├── app/Http/Requests/Api/V1/     # RegisterRequest, LoginRequest
+    ├── app/Http/Resources/Api/V1/    # UserResource
+    ├── app/Models/                   # UUID User model with Sanctum HasApiTokens
+    ├── database/migrations/          # PostgreSQL-safe UUID migrations
+    ├── routes/api.php                # Versioned /api/v1/* endpoints
+    └── tests/Feature/Api/V1/         # PHPUnit auth feature suite
 ```
 
 ## Reference Documentation

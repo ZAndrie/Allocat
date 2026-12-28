@@ -44,6 +44,7 @@ export function RegisterPage() {
         email,
         contactNumber,
         password,
+        passwordConfirmation: confirmPassword,
       });
       showToast({
         message: `Welcome, ${account.display_name}!`,

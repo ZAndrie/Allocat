@@ -1,3 +1,12 @@
+import {
+  ApiNetworkError,
+  apiDemoLogin,
+  apiLogin,
+  apiLogout,
+  apiRegister,
+  isApiConfigured,
+  type ApiUser,
+} from '../api';
 import { db, type AuthAccountRecord, type AuthSessionRecord } from './database';
 import { seedFullDemoData } from './demoSeed';
 import { newId } from './repository';
@@ -29,6 +38,57 @@ async function hashPassword(password: string, salt: string): Promise<string> {
     hash = Math.imul(hash, 16777619);
   }
   return (hash >>> 0).toString(16).padStart(8, '0');
+}
+
+/**
+ * Mirrors an authenticated Laravel API user + Sanctum Bearer token into Dexie
+ * so the offline-first local workspace runs immediately with zero latency.
+ */
+async function persistRemoteAuthSession(
+  user: ApiUser,
+  token: string,
+  plainPassword?: string
+): Promise<AuthAccountRecord> {
+  const ts = new Date().toISOString();
+  const normalizedEmail = user.email.trim().toLowerCase();
+  const existing = await db.authAccounts.get(user.id);
+  const passwordHash = plainPassword
+    ? await hashPassword(plainPassword, normalizedEmail)
+    : (existing?.password_hash ?? '');
+
+  const record: AuthAccountRecord = {
+    id: user.id,
+    email: normalizedEmail,
+    first_name: user.first_name,
+    middle_initial: user.middle_initial ?? '',
+    last_name: user.last_name,
+    contact_number: user.contact_number,
+    display_name: user.display_name,
+    password_hash: passwordHash,
+    is_demo: Boolean(user.is_demo),
+    created_at: user.created_at || existing?.created_at || ts,
+    updated_at: user.updated_at || ts,
+  };
+
+  await db.transaction('rw', [db.authAccounts, db.authSession], async () => {
+    await db.authAccounts.put(record);
+    await db.authSession.put({
+      key: 'current',
+      user_id: record.id,
+      email: record.email,
+      token,
+      signed_in_at: ts,
+    });
+  });
+
+  if (record.is_demo) {
+    const demoProfile = await db.userProfile.get(record.id);
+    if (!demoProfile || !demoProfile.onboarding_completed) {
+      await seedFullDemoData(record.id);
+    }
+  }
+
+  return record;
 }
 
 /**
@@ -69,6 +129,11 @@ export async function getActiveSession(): Promise<AuthSessionRecord | null> {
   return session ?? null;
 }
 
+export async function getAuthToken(): Promise<string | null> {
+  const session = await db.authSession.get('current');
+  return session?.token ?? null;
+}
+
 export async function registerAccount(input: {
   lastName: string;
   firstName: string;
@@ -76,6 +141,7 @@ export async function registerAccount(input: {
   email: string;
   contactNumber: string;
   password: string;
+  passwordConfirmation?: string;
 }): Promise<AuthAccountRecord> {
   await ensureDemoAccountExists();
 
@@ -113,6 +179,27 @@ export async function registerAccount(input: {
     throw new Error('Password must be at least 6 characters.');
   }
 
+  // Primary path: authenticate & register via Laravel 13 Sanctum API when reachable
+  if (isApiConfigured()) {
+    try {
+      const response = await apiRegister({
+        lastName,
+        firstName,
+        middleInitial,
+        email: normalizedEmail,
+        contactNumber,
+        password: input.password,
+        passwordConfirmation: input.passwordConfirmation ?? input.password,
+      });
+      return await persistRemoteAuthSession(response.user, response.token, input.password);
+    } catch (err) {
+      if (!(err instanceof ApiNetworkError)) {
+        throw err;
+      }
+      // Backend unreachable / offline: fall back gracefully to local IndexedDB auth
+    }
+  }
+
   const existing = await db.authAccounts
     .where('email')
     .equals(normalizedEmail)
@@ -147,6 +234,7 @@ export async function registerAccount(input: {
       key: 'current',
       user_id: account.id,
       email: account.email,
+      token: null,
       signed_in_at: ts,
     });
   });
@@ -161,6 +249,23 @@ export async function loginAccount(input: {
   await ensureDemoAccountExists();
 
   const normalizedEmail = input.email.trim().toLowerCase();
+
+  // Primary path: verify credentials against Laravel 13 Sanctum API when reachable
+  if (isApiConfigured()) {
+    try {
+      const response = await apiLogin({
+        email: normalizedEmail,
+        password: input.password,
+      });
+      return await persistRemoteAuthSession(response.user, response.token, input.password);
+    } catch (err) {
+      if (!(err instanceof ApiNetworkError)) {
+        throw err;
+      }
+      // Backend unreachable / offline: fall back gracefully to local IndexedDB auth
+    }
+  }
+
   const account = await db.authAccounts
     .where('email')
     .equals(normalizedEmail)
@@ -180,6 +285,7 @@ export async function loginAccount(input: {
     key: 'current',
     user_id: account.id,
     email: account.email,
+    token: null,
     signed_in_at: ts,
   });
 
@@ -195,6 +301,21 @@ export async function loginAccount(input: {
 }
 
 export async function loginAsDemoAccount(): Promise<AuthAccountRecord> {
+  if (isApiConfigured()) {
+    try {
+      const response = await apiDemoLogin();
+      return await persistRemoteAuthSession(
+        response.user,
+        response.token,
+        DEMO_ACCOUNT.password
+      );
+    } catch (err) {
+      if (!(err instanceof ApiNetworkError)) {
+        throw err;
+      }
+    }
+  }
+
   return loginAccount({
     email: DEMO_ACCOUNT.email,
     password: DEMO_ACCOUNT.password,
@@ -202,5 +323,13 @@ export async function loginAsDemoAccount(): Promise<AuthAccountRecord> {
 }
 
 export async function logoutAccount(): Promise<void> {
+  const session = await db.authSession.get('current');
+  if (session?.token && isApiConfigured()) {
+    try {
+      await apiLogout(session.token);
+    } catch {
+      // Best-effort token revocation; always clear local session even if offline
+    }
+  }
   await db.authSession.delete('current');
 }

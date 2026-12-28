@@ -4,6 +4,14 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v0.10.0-laravel-auth-api` — Laravel 13 Headless Auth API & Frontend Integration (2026-12-28)
+- **Summary**: Scaffolded the **Laravel 13 (`v13.49.0`) + Sanctum (`v4.5.0`)** headless REST API in `backend/` and wired the frontend's registration, email login, demo login, and logout flows to authenticate against `/api/v1/auth/*` while preserving offline-first local fallback.
+- **Highlights**:
+  - UUID-native, Neon PostgreSQL-compatible migrations (`users` with `first_name`, optional `middle_initial`, `last_name`, `display_name`, `email`, `contact_number`, and integer-centavo profile fields; `personal_access_tokens` using `uuidMorphs('tokenable')`)
+  - Versioned `/api/v1` endpoints: `GET /health`, `POST /auth/register`, `POST /auth/login`, `POST /auth/demo`, `GET /auth/me`, and `POST /auth/logout` with FormRequest validation, `UserResource`, rate limiting (`throttle:auth`), and configurable CORS (`config/cors.php`)
+  - Added `frontend/src/api/` (`client.ts`, `authApi.ts`) + Vite dev `/api` proxy (`vite.config.ts`) and persisted Sanctum Bearer tokens cleanly in Dexie `authSession`
+  - Added PHPUnit feature test suite (`backend/tests/Feature/Api/V1/AuthTest.php`) covering registration, validation, email login, Bearer token `/me`, token revocation on logout, and idempotent demo auth
+
 ## `v0.9.2-codebase-reorg` — Feature-Oriented Frontend Codebase Organization (2026-12-28)
 - **Summary**: Reorganized `frontend/src/` into clear, navigable domain folders with barrel exports, extracted `WorkspaceLayout` out of `App.tsx`, and aligned page filenames with their actual routes.
 - **Highlights**:
