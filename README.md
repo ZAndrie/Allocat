@@ -10,6 +10,7 @@ Root directory: `D:\Projects\Allocat` (intentionally stored outside OneDrive for
 Allocat/
 ├── docker-compose.yml             # Full-stack Docker setup (PostgreSQL 16 + Laravel 13 + Nginx React PWA)
 ├── docker-compose.dev.yml         # Hot-reload Docker override (Vite + live Laravel bind mounts)
+├── docker-compose.scale.yml       # Load-balanced 2-replica backend overlay behind Nginx least_conn
 ├── .env.docker.example            # Optional Docker Compose environment overrides
 ├── docs/                          # Reference architecture, financial rules, schema & Neon prod guide
 ├── frontend/                      # React + Vite + TypeScript + Tailwind + Dexie (IndexedDB) + PWA
@@ -76,6 +77,9 @@ Run the entire stack (**PostgreSQL 16 + Laravel 13 API + Nginx React PWA**) with
 ```powershell
 # Production-like local stack → open http://localhost:8080 (API at http://localhost:8000)
 docker compose up --build
+
+# Load-balanced 2-replica API mode (requires APP_KEY in root .env) → http://localhost:8080
+docker compose -f docker-compose.yml -f docker-compose.scale.yml up --build
 
 # Or hot-reload development mode → open http://localhost:5173
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build

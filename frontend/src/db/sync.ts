@@ -3,6 +3,7 @@ import {
   ApiNetworkError,
   apiSyncPull,
   apiSyncPush,
+  apiUploadReceipt,
   isApiConfigured,
   type SyncMutationDto,
 } from '../api';
@@ -69,6 +70,46 @@ async function runSyncInternal(options: { forceFullPull?: boolean }): Promise<Sy
   let pushedCount = 0;
 
   try {
+    // 0. Upload any offline receipt images waiting for a cloud URL before pushing outbox
+    const pendingReceiptTxs = await db.transactions
+      .where('user_id')
+      .equals(session.user_id)
+      .filter(
+        (tx) => !tx.deleted_at && Boolean(tx.receipt_local_id) && !tx.receipt_remote_url
+      )
+      .limit(10)
+      .toArray();
+
+    for (const tx of pendingReceiptTxs) {
+      if (!tx.receipt_local_id) continue;
+      const blobRec = await db.receiptBlobs.get(tx.receipt_local_id);
+      if (!blobRec) continue;
+      try {
+        const res = await fetch(blobRec.data_url);
+        const blob = await res.blob();
+        const uploaded = await apiUploadReceipt(token, blob, `${tx.receipt_local_id}.jpg`);
+        const updatedAt = new Date().toISOString();
+        const updatedTx = {
+          ...tx,
+          receipt_remote_url: uploaded.receipt_remote_url,
+          updated_at: updatedAt,
+        };
+        await db.transaction('rw', [db.transactions, db.syncOutbox], async () => {
+          await db.transactions.put(updatedTx);
+          await db.syncOutbox.add({
+            entity_type: 'transactions',
+            entity_id: updatedTx.id,
+            operation: 'UPSERT',
+            payload_json: JSON.stringify(updatedTx),
+            created_at: updatedAt,
+            synced_at: null,
+          });
+        });
+      } catch {
+        // Best-effort upload; leave local receipt intact to retry on next sync
+      }
+    }
+
     // 1. PUSH pending local outbox mutations in strict FIFO seq order
     while (true) {
       const pending = await db.syncOutbox
@@ -119,112 +160,128 @@ async function runSyncInternal(options: { forceFullPull?: boolean }): Promise<Sy
       if (pending.length < 200) break;
     }
 
-    // 2. PULL remote changes since last_synced_at (or full snapshot on first login)
+    // 2. PULL remote changes in paginated chunks since last_synced_at (or full snapshot on first login)
     const since = options.forceFullPull ? null : (session.last_synced_at ?? null);
-    const pullRes = await apiSyncPull(token, since);
+    let pulledCount = 0;
+    let page = 1;
+    let finalServerTime: string | undefined;
 
-    const pulledCount =
-      pullRes.accounts.length +
-      pullRes.buckets.length +
-      pullRes.categories.length +
-      pullRes.transactions.length +
-      pullRes.split_rules.length +
-      pullRes.quick_log_presets.length +
-      pullRes.fixed_obligations.length +
-      pullRes.debts.length +
-      pullRes.streaks.length +
-      pullRes.daily_snapshots.length +
-      pullRes.shared_pot_contributors.length;
+    while (page <= 50) {
+      const pullRes = await apiSyncPull(token, since, { page, limit: 500 });
+      finalServerTime = pullRes.server_time;
 
-    await db.transaction(
-      'rw',
-      [
-        db.authAccounts,
-        db.authSession,
-        db.userProfile,
-        db.accounts,
-        db.buckets,
-        db.categories,
-        db.transactions,
-        db.splitRules,
-        db.quickLogPresets,
-        db.fixedObligations,
-        db.debts,
-        db.streaks,
-        db.dailySnapshots,
-        db.sharedPotContributors,
-      ],
-      async () => {
-        // Sync authenticated account metadata
-        if (pullRes.user) {
-          const existingAcc = await db.authAccounts.get(pullRes.user.id);
-          await db.authAccounts.put({
-            id: pullRes.user.id,
-            email: pullRes.user.email,
-            first_name: pullRes.user.first_name,
-            middle_initial: pullRes.user.middle_initial,
-            last_name: pullRes.user.last_name,
-            contact_number: pullRes.user.contact_number,
-            display_name: pullRes.user.display_name,
-            password_hash: existingAcc?.password_hash ?? '',
-            is_demo: Boolean(pullRes.user.is_demo),
-            created_at: pullRes.user.created_at,
-            updated_at: pullRes.user.updated_at,
-          });
-        }
+      const pagePulledCount =
+        pullRes.accounts.length +
+        pullRes.buckets.length +
+        pullRes.categories.length +
+        pullRes.transactions.length +
+        pullRes.split_rules.length +
+        pullRes.quick_log_presets.length +
+        pullRes.fixed_obligations.length +
+        pullRes.debts.length +
+        pullRes.streaks.length +
+        pullRes.daily_snapshots.length +
+        pullRes.shared_pot_contributors.length;
 
-        // Hydrate UserProfile only if server shows onboarding completed OR local profile doesn't exist yet
-        if (pullRes.user_profile) {
-          const localProfile = await db.userProfile.get(pullRes.user_profile.id);
-          const serverProfile: UserProfile = {
-            ...pullRes.user_profile,
-            next_allowance_date: pullRes.user_profile.next_allowance_date || toLocalDateKey(),
-            enabled_modules:
-              pullRes.user_profile.enabled_modules ??
-              localProfile?.enabled_modules ??
-              DEFAULT_TRACKER_MODULES,
-          };
+      pulledCount += pagePulledCount;
+      const hasMore = Boolean(pullRes.pagination?.has_more);
 
-          if (
-            serverProfile.onboarding_completed ||
-            !localProfile ||
-            !localProfile.onboarding_completed
-          ) {
-            await db.userProfile.put(serverProfile);
+      await db.transaction(
+        'rw',
+        [
+          db.authAccounts,
+          db.authSession,
+          db.userProfile,
+          db.accounts,
+          db.buckets,
+          db.categories,
+          db.transactions,
+          db.splitRules,
+          db.quickLogPresets,
+          db.fixedObligations,
+          db.debts,
+          db.streaks,
+          db.dailySnapshots,
+          db.sharedPotContributors,
+        ],
+        async () => {
+          // Sync authenticated account metadata on first page
+          if (page === 1 && pullRes.user) {
+            const existingAcc = await db.authAccounts.get(pullRes.user.id);
+            await db.authAccounts.put({
+              id: pullRes.user.id,
+              email: pullRes.user.email,
+              first_name: pullRes.user.first_name,
+              middle_initial: pullRes.user.middle_initial,
+              last_name: pullRes.user.last_name,
+              contact_number: pullRes.user.contact_number,
+              display_name: pullRes.user.display_name,
+              password_hash: existingAcc?.password_hash ?? '',
+              is_demo: Boolean(pullRes.user.is_demo),
+              created_at: pullRes.user.created_at,
+              updated_at: pullRes.user.updated_at,
+            });
+          }
+
+          // Hydrate UserProfile on first page
+          if (page === 1 && pullRes.user_profile) {
+            const localProfile = await db.userProfile.get(pullRes.user_profile.id);
+            const serverProfile: UserProfile = {
+              ...pullRes.user_profile,
+              next_allowance_date: pullRes.user_profile.next_allowance_date || toLocalDateKey(),
+              enabled_modules:
+                pullRes.user_profile.enabled_modules ??
+                localProfile?.enabled_modules ??
+                DEFAULT_TRACKER_MODULES,
+            };
+
+            if (
+              serverProfile.onboarding_completed ||
+              !localProfile ||
+              !localProfile.onboarding_completed
+            ) {
+              await db.userProfile.put(serverProfile);
+            }
+          }
+
+          if (pullRes.accounts.length > 0) await db.accounts.bulkPut(pullRes.accounts);
+          if (pullRes.buckets.length > 0) await db.buckets.bulkPut(pullRes.buckets);
+          if (pullRes.categories.length > 0) await db.categories.bulkPut(pullRes.categories);
+          if (pullRes.transactions.length > 0) await db.transactions.bulkPut(pullRes.transactions);
+          if (pullRes.split_rules.length > 0) await db.splitRules.bulkPut(pullRes.split_rules);
+          if (pullRes.quick_log_presets.length > 0) {
+            await db.quickLogPresets.bulkPut(pullRes.quick_log_presets);
+          }
+          if (pullRes.fixed_obligations.length > 0) {
+            await db.fixedObligations.bulkPut(pullRes.fixed_obligations);
+          }
+          if (pullRes.debts.length > 0) await db.debts.bulkPut(pullRes.debts);
+          if (pullRes.streaks.length > 0) await db.streaks.bulkPut(pullRes.streaks);
+          if (pullRes.daily_snapshots.length > 0) {
+            await db.dailySnapshots.bulkPut(pullRes.daily_snapshots);
+          }
+          if (pullRes.shared_pot_contributors.length > 0) {
+            await db.sharedPotContributors.bulkPut(pullRes.shared_pot_contributors);
+          }
+
+          // Advance cursor once all pages are drained
+          if (!hasMore) {
+            await db.authSession.update('current', {
+              last_synced_at: pullRes.server_time,
+            });
           }
         }
+      );
 
-        if (pullRes.accounts.length > 0) await db.accounts.bulkPut(pullRes.accounts);
-        if (pullRes.buckets.length > 0) await db.buckets.bulkPut(pullRes.buckets);
-        if (pullRes.categories.length > 0) await db.categories.bulkPut(pullRes.categories);
-        if (pullRes.transactions.length > 0) await db.transactions.bulkPut(pullRes.transactions);
-        if (pullRes.split_rules.length > 0) await db.splitRules.bulkPut(pullRes.split_rules);
-        if (pullRes.quick_log_presets.length > 0) {
-          await db.quickLogPresets.bulkPut(pullRes.quick_log_presets);
-        }
-        if (pullRes.fixed_obligations.length > 0) {
-          await db.fixedObligations.bulkPut(pullRes.fixed_obligations);
-        }
-        if (pullRes.debts.length > 0) await db.debts.bulkPut(pullRes.debts);
-        if (pullRes.streaks.length > 0) await db.streaks.bulkPut(pullRes.streaks);
-        if (pullRes.daily_snapshots.length > 0) {
-          await db.dailySnapshots.bulkPut(pullRes.daily_snapshots);
-        }
-        if (pullRes.shared_pot_contributors.length > 0) {
-          await db.sharedPotContributors.bulkPut(pullRes.shared_pot_contributors);
-        }
-
-        await db.authSession.update('current', {
-          last_synced_at: pullRes.server_time,
-        });
-      }
-    );
+      if (!hasMore) break;
+      page += 1;
+    }
 
     return {
       status: 'synced',
       pushedCount,
       pulledCount,
-      serverTime: pullRes.server_time,
+      serverTime: finalServerTime,
     };
   } catch (err) {
     if (err instanceof ApiNetworkError) {

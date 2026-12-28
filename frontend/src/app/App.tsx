@@ -1,21 +1,43 @@
-import type { ReactElement } from 'react';
+import { lazy, Suspense, type ReactElement } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { useAllocatState, type AllocatState } from '../db';
 import { ToastProvider } from '../context/ToastContext';
 import { AllocatLogo } from '../components';
-import {
-  AnalyticsPage,
-  DashboardPage,
-  LandingPage,
-  LedgerPage,
-  LoginPage,
-  PlanPage,
-  RegisterPage,
-  SettingsPage,
-  SharedPotPublicPage,
-  WalletsPage,
-} from '../pages';
 import { WorkspaceLayout } from './layouts/WorkspaceLayout';
+
+// Route-level code splitting so visitors only download the bundle for the screen they open
+const LandingPage = lazy(() =>
+  import('../pages/public/LandingPage').then((m) => ({ default: m.LandingPage }))
+);
+const SharedPotPublicPage = lazy(() =>
+  import('../pages/public/SharedPotPublicPage').then((m) => ({
+    default: m.SharedPotPublicPage,
+  }))
+);
+const LoginPage = lazy(() =>
+  import('../pages/auth/LoginPage').then((m) => ({ default: m.LoginPage }))
+);
+const RegisterPage = lazy(() =>
+  import('../pages/auth/RegisterPage').then((m) => ({ default: m.RegisterPage }))
+);
+const DashboardPage = lazy(() =>
+  import('../pages/workspace/DashboardPage').then((m) => ({ default: m.DashboardPage }))
+);
+const AnalyticsPage = lazy(() =>
+  import('../pages/workspace/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage }))
+);
+const WalletsPage = lazy(() =>
+  import('../pages/workspace/WalletsPage').then((m) => ({ default: m.WalletsPage }))
+);
+const PlanPage = lazy(() =>
+  import('../pages/workspace/PlanPage').then((m) => ({ default: m.PlanPage }))
+);
+const LedgerPage = lazy(() =>
+  import('../pages/workspace/LedgerPage').then((m) => ({ default: m.LedgerPage }))
+);
+const SettingsPage = lazy(() =>
+  import('../pages/workspace/SettingsPage').then((m) => ({ default: m.SettingsPage }))
+);
 
 /** Signed-in screens, each rendered inside the workspace layout. */
 const WORKSPACE_ROUTES: Array<{
@@ -50,26 +72,32 @@ function AppRoutes() {
     state.isAuthenticated ? <Navigate to="/dashboard" replace /> : page;
 
   return (
-    <Routes>
-      {/* Public homepage, shared pot links & authentication */}
-      <Route path="/" element={<LandingPage state={state} />} />
-      <Route path="/shared/:shareToken" element={<SharedPotPublicPage />} />
-      <Route path="/login" element={guestOnly(<LoginPage />)} />
-      <Route path="/register" element={guestOnly(<RegisterPage />)} />
+    <Suspense fallback={<LoadingScreen />}>
+      <Routes>
+        {/* Public homepage, shared pot links & authentication */}
+        <Route path="/" element={<LandingPage state={state} />} />
+        <Route path="/shared/:shareToken" element={<SharedPotPublicPage />} />
+        <Route path="/login" element={guestOnly(<LoginPage />)} />
+        <Route path="/register" element={guestOnly(<RegisterPage />)} />
 
-      {/* Protected workspace */}
-      {WORKSPACE_ROUTES.map(({ path, render }) => (
-        <Route
-          key={path}
-          path={path}
-          element={<WorkspaceLayout state={state}>{render(state)}</WorkspaceLayout>}
-        />
-      ))}
+        {/* Protected workspace */}
+        {WORKSPACE_ROUTES.map(({ path, render }) => (
+          <Route
+            key={path}
+            path={path}
+            element={
+              <WorkspaceLayout state={state}>
+                <Suspense fallback={<LoadingScreen />}>{render(state)}</Suspense>
+              </WorkspaceLayout>
+            }
+          />
+        ))}
 
-      {/* Legacy redirects & fallback */}
-      <Route path="/insights" element={<Navigate to="/analytics" replace />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+        {/* Legacy redirects & fallback */}
+        <Route path="/insights" element={<Navigate to="/analytics" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
   );
 }
 

@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ReceiptController;
 use App\Http\Controllers\Api\V1\SharedPotPublicController;
 use App\Http\Controllers\Api\V1\SyncController;
+use App\Http\Controllers\Api\V1\TransactionController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
@@ -37,6 +38,9 @@ Route::prefix('v1')->group(function (): void {
         // Offline-first delta sync engine
         Route::post('/sync/push', [SyncController::class, 'push'])->middleware('throttle:120,1');
         Route::get('/sync/pull', [SyncController::class, 'pull'])->middleware('throttle:120,1');
+
+        // Paginated ledger query endpoint
+        Route::get('/transactions', [TransactionController::class, 'index'])->middleware('throttle:120,1');
 
         // Cloud receipt image upload (local public disk in dev → R2/S3 in production)
         Route::post('/receipts', [ReceiptController::class, 'store'])->middleware('throttle:30,1');

@@ -33,6 +33,14 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v1.1.0-scale-pagination-fixes` — Phase 4 Gap Fixes, Pagination, Load Optimization & Load Balancing (2026-12-28)
+- **Summary**: Closed the remaining Phase 4 UX/sync gaps and added full-stack pagination, frontend/backend load optimization, and stateless multi-replica Nginx load balancing.
+- **Highlights**:
+  - **Phase 4 Gap Fixes**: Automatic upload of offline receipt images on reconnect in `frontend/src/db/sync.ts`, cross-device receipt fallback (`resolveReceiptUrl`) in `SharedPotDetailSheet`, `LedgerPage`, and PDF proof exports, accurate **Synced / Pending / Local only** + last-synced timestamp badge in `SettingsPage`, plus **Personal Account Details** edit and **Delete Account Permanently** UI cards wired to Laravel
+  - **Pagination**: Added client-side Ledger pagination (`20 / 50 / 100` rows per page, numbered controls, auto-reset on search/filter), authenticated backend `GET /api/v1/transactions` with filtering & pagination metadata (`TransactionController`), and chunked pagination (`page`, `limit`, `has_more`) on `GET /api/v1/sync/pull`
+  - **Load Optimization**: Route-level `React.lazy()` + `<Suspense>` code splitting in `frontend/src/app/App.tsx`, `loading="lazy" decoding="async"` on receipt previews, PostgreSQL-safe composite DB indexes (`2026_12_28_090000_add_performance_indexes.php`), tuned PHP 8.4 OPcache (`backend/docker/php-opcache.ini`), 4 concurrent PHP server workers per container, and `Cache-Control: public, max-age=30, stale-while-revalidate=60` on public shared pot links
+  - **Load Balancing**: Enabled trusted proxy headers (`$middleware->trustProxies(at: '*')`) in `backend/bootstrap/app.php`, configured `upstream allocat_backend` with `least_conn`, keepalive pooling, and automatic failover in `frontend/docker/nginx.conf` & `nginx.lb.conf`, and added `docker-compose.scale.yml` for 2 stateless Laravel replicas behind Nginx
+
 ## `v1.0.1-docker-fullstack` — Full-Stack Docker & Docker Compose Setup (2026-12-28)
 - **Summary**: Added complete containerization for the entire **Allocat** system—multi-stage React/Nginx frontend image, hardened Laravel 13 backend container, PostgreSQL 16 service, one-command `docker-compose.yml`, hot-reload `docker-compose.dev.yml`, and root `.env.docker.example`.
 - **Highlights**:

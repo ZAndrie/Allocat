@@ -335,5 +335,75 @@ class SyncAndReceiptsTest extends TestCase
             ->assertJsonPath('transactions.0.receipt_remote_url', (string) $upload->json('receipt_remote_url'));
 
         $this->assertStringNotContainsString('My Personal Secret Wallet', $public->getContent());
+        $this->assertStringContainsString('max-age=30', (string) $public->headers->get('Cache-Control'));
+    }
+
+    public function test_paginated_transactions_and_sync_pull_pagination(): void
+    {
+        $user = User::factory()->create();
+        $token = $user->createToken('test')->plainTextToken;
+
+        $mutations = [];
+        for ($i = 1; $i <= 5; $i++) {
+            $ts = sprintf('2026-12-28T0%d:00:00.000Z', $i);
+            $mutations[] = [
+                'seq' => $i,
+                'entity_type' => 'transactions',
+                'entity_id' => (string) Str::uuid(),
+                'operation' => 'UPSERT',
+                'payload' => [
+                    'transaction_type' => $i % 2 === 0 ? 'INCOME' : 'EXPENSE',
+                    'amount_cents' => $i * 1000,
+                    'is_shared_pot' => false,
+                    'note' => $i === 3 ? 'Special Coffee Run' : "Entry {$i}",
+                    'occurred_at' => $ts,
+                    'created_at' => $ts,
+                    'updated_at' => $ts,
+                ],
+            ];
+        }
+
+        $this->withToken($token)->postJson('/api/v1/sync/push', [
+            'mutations' => $mutations,
+        ])->assertOk();
+
+        // Paginated transactions page 1 & page 2
+        $page1 = $this->withToken($token)
+            ->getJson('/api/v1/transactions?per_page=2&page=1')
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('meta.current_page', 1)
+            ->assertJsonPath('meta.last_page', 3)
+            ->assertJsonPath('meta.total', 5)
+            ->assertJsonPath('meta.has_more', true);
+
+        $this->assertSame('Entry 5', $page1->json('data.0.note'));
+
+        $this->withToken($token)
+            ->getJson('/api/v1/transactions?per_page=2&page=3')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('meta.has_more', false);
+
+        // Case-insensitive search + type filtering
+        $this->withToken($token)
+            ->getJson('/api/v1/transactions?search=coffee&type=PERSONAL')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.note', 'Special Coffee Run');
+
+        $this->withToken($token)
+            ->getJson('/api/v1/transactions?type=INCOME')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 2);
+
+        // Sync pull pagination metadata
+        $this->withToken($token)
+            ->getJson('/api/v1/sync/pull?limit=50&page=1')
+            ->assertOk()
+            ->assertJsonPath('pagination.page', 1)
+            ->assertJsonPath('pagination.limit', 50)
+            ->assertJsonPath('pagination.has_more', false)
+            ->assertJsonCount(5, 'transactions');
     }
 }

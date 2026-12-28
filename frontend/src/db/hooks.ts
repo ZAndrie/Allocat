@@ -50,6 +50,8 @@ export interface AllocatState {
   debts: Debt[];
   sharedPotContributors: SharedPotContributor[];
   pendingSyncCount: number;
+  lastSyncedAt: string | null;
+  hasRemoteSession: boolean;
   todayDateKey: string;
   safeToSpend: SafeToSpendResult | null;
   streaks: StreakSummary | null;
@@ -102,6 +104,8 @@ export function useAllocatState(): AllocatState {
         debts: [] as Debt[],
         sharedPotContributors: [] as SharedPotContributor[],
         pendingSyncCount: 0,
+        lastSyncedAt: null as string | null,
+        hasRemoteSession: false,
       };
     }
 
@@ -172,6 +176,8 @@ export function useAllocatState(): AllocatState {
         .sort((a, b) => (a.status === b.status ? 0 : a.status === 'ACTIVE' ? -1 : 1)),
       sharedPotContributors,
       pendingSyncCount,
+      lastSyncedAt: session.last_synced_at ?? null,
+      hasRemoteSession: Boolean(session.token),
     };
   }, []);
 
@@ -283,6 +289,8 @@ export function useAllocatState(): AllocatState {
       debts: [],
       sharedPotContributors: [],
       pendingSyncCount: 0,
+      lastSyncedAt: null,
+      hasRemoteSession: false,
       todayDateKey,
       ...derived,
       defaultAccount: null,

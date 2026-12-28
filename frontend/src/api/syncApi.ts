@@ -30,8 +30,15 @@ export interface SyncPushResponse {
   server_time: string;
 }
 
+export interface SyncPullPagination {
+  page: number;
+  limit: number;
+  has_more: boolean;
+}
+
 export interface SyncPullResponse {
   server_time: string;
+  pagination?: SyncPullPagination;
   user_profile: UserProfile;
   user: ApiUser;
   accounts: Account[];
@@ -60,9 +67,14 @@ export async function apiSyncPush(
 
 export async function apiSyncPull(
   token: string,
-  since?: string | null
+  since?: string | null,
+  options: { page?: number; limit?: number } = {}
 ): Promise<SyncPullResponse> {
-  const qs = since ? `?since=${encodeURIComponent(since)}` : '';
+  const params = new URLSearchParams();
+  if (since) params.set('since', since);
+  if (options.page && options.page > 1) params.set('page', String(options.page));
+  if (options.limit) params.set('limit', String(options.limit));
+  const qs = params.toString() ? `?${params.toString()}` : '';
   return apiRequest<SyncPullResponse>(`/sync/pull${qs}`, {
     method: 'GET',
     token,

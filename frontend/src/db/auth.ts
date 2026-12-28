@@ -2,11 +2,13 @@ import {
   ApiHttpError,
   ApiNetworkError,
   apiChangePassword,
+  apiDeleteAccount,
   apiDemoLogin,
   apiLogin,
   apiLogout,
   apiMe,
   apiRegister,
+  apiUpdateProfile,
   isApiConfigured,
   type ApiUser,
 } from '../api';
@@ -402,6 +404,156 @@ export async function changeAccountPassword(input: {
       updated_at: new Date().toISOString(),
     });
   }
+}
+
+export async function updateAccountDetails(input: {
+  firstName: string;
+  middleInitial?: string;
+  lastName: string;
+  contactNumber: string;
+}): Promise<AuthAccountRecord> {
+  const session = await db.authSession.get('current');
+  if (!session) {
+    throw new Error('You must be signed in to update your account details.');
+  }
+  const existing = await db.authAccounts.get(session.user_id);
+  if (!existing) {
+    throw new Error('Account not found.');
+  }
+  if (existing.is_demo) {
+    throw new Error('The built-in Demo Account identity cannot be changed.');
+  }
+
+  const firstName = input.firstName.trim();
+  const lastName = input.lastName.trim();
+  const middleInitial = (input.middleInitial ?? '')
+    .replace(/\./g, '')
+    .trim()
+    .toUpperCase();
+  const contactNumber = input.contactNumber.trim();
+  const contactDigits = contactNumber.replace(/\D/g, '');
+
+  if (!firstName || !lastName) {
+    throw new Error('Please enter both your first name and last name.');
+  }
+  if (middleInitial && !/^[A-Z]{1,2}$/.test(middleInitial)) {
+    throw new Error('Middle initial should contain letters only (e.g., M).');
+  }
+  if (
+    !contactNumber ||
+    !/^[\d+\-\s()]+$/.test(contactNumber) ||
+    contactDigits.length < 7 ||
+    contactDigits.length > 15
+  ) {
+    throw new Error('Please enter a valid contact number.');
+  }
+
+  let displayName = middleInitial
+    ? `${firstName} ${middleInitial}. ${lastName}`
+    : `${firstName} ${lastName}`;
+
+  if (session.token && isApiConfigured()) {
+    try {
+      const res = await apiUpdateProfile(session.token, {
+        first_name: firstName,
+        middle_initial: middleInitial,
+        last_name: lastName,
+        contact_number: contactNumber,
+        display_name: displayName,
+      });
+      displayName = res.user.display_name;
+    } catch (err) {
+      if (!(err instanceof ApiNetworkError)) {
+        throw err;
+      }
+    }
+  }
+
+  const ts = new Date().toISOString();
+  const updated: AuthAccountRecord = {
+    ...existing,
+    first_name: firstName,
+    middle_initial: middleInitial,
+    last_name: lastName,
+    contact_number: contactNumber,
+    display_name: displayName,
+    updated_at: ts,
+  };
+
+  await db.transaction('rw', [db.authAccounts, db.userProfile], async () => {
+    await db.authAccounts.put(updated);
+    const prof = await db.userProfile.get(existing.id);
+    if (prof) {
+      await db.userProfile.put({ ...prof, display_name: displayName, updated_at: ts });
+    }
+  });
+
+  return updated;
+}
+
+export async function deleteCurrentAccount(input: { password: string }): Promise<void> {
+  const session = await db.authSession.get('current');
+  if (!session) {
+    throw new Error('You must be signed in to delete your account.');
+  }
+  const existing = await db.authAccounts.get(session.user_id);
+  if (existing?.is_demo) {
+    throw new Error('The built-in Demo Account cannot be deleted.');
+  }
+
+  if (session.token && isApiConfigured()) {
+    await apiDeleteAccount(session.token, input.password);
+  } else if (existing) {
+    const attemptedHash = await hashPassword(input.password, existing.email);
+    if (attemptedHash !== existing.password_hash) {
+      throw new Error('Incorrect password. Please try again.');
+    }
+  }
+
+  const uid = session.user_id;
+  await db.transaction(
+    'rw',
+    [
+      db.authAccounts,
+      db.authSession,
+      db.userProfile,
+      db.accounts,
+      db.buckets,
+      db.categories,
+      db.transactions,
+      db.splitRules,
+      db.quickLogPresets,
+      db.fixedObligations,
+      db.debts,
+      db.streaks,
+      db.dailySnapshots,
+      db.sharedPotContributors,
+      db.syncOutbox,
+    ],
+    async () => {
+      const userBuckets = await db.buckets.where('user_id').equals(uid).toArray();
+      const bucketIds = userBuckets.map((b) => b.id);
+      if (bucketIds.length > 0) {
+        await db.sharedPotContributors.where('bucket_id').anyOf(bucketIds).delete();
+      }
+      await Promise.all([
+        db.userProfile.delete(uid),
+        db.authAccounts.delete(uid),
+        db.accounts.where('user_id').equals(uid).delete(),
+        db.buckets.where('user_id').equals(uid).delete(),
+        db.categories.where('user_id').equals(uid).delete(),
+        db.transactions.where('user_id').equals(uid).delete(),
+        db.splitRules.where('user_id').equals(uid).delete(),
+        db.quickLogPresets.where('user_id').equals(uid).delete(),
+        db.fixedObligations.where('user_id').equals(uid).delete(),
+        db.debts.where('user_id').equals(uid).delete(),
+        db.streaks.where('user_id').equals(uid).delete(),
+        db.dailySnapshots.where('user_id').equals(uid).delete(),
+        db.syncOutbox.clear(),
+        db.authSession.delete('current'),
+      ]);
+    }
+  );
 }
 
 export async function logoutAccount(): Promise<void> {

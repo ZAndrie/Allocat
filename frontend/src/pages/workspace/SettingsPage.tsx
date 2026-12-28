@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  AlertTriangle,
   ArrowLeft,
+  CheckCircle2,
   CloudOff,
   Download,
   FileSpreadsheet,
@@ -14,6 +16,7 @@ import {
   Sparkles,
   Trash2,
   Upload,
+  UserRound,
 } from 'lucide-react';
 import {
   CATEGORY_DOMAIN_LABELS,
@@ -33,6 +36,7 @@ import {
   createCategory,
   createQuickLogPreset,
   deleteCategory,
+  deleteCurrentAccount,
   deleteQuickLogPreset,
   exportBackupJson,
   exportTransactionsCsv,
@@ -41,6 +45,7 @@ import {
   resetAllLocalData,
   seedFullDemoData,
   syncNow,
+  updateAccountDetails,
   updateUserProfile,
   type AllocatState,
 } from '../../db';
@@ -104,12 +109,21 @@ export function SettingsPage({ state }: SettingsPageProps) {
   const [catDomain, setCatDomain] = useState<CategoryDomain>('PERSONAL_DISCRETIONARY');
   const [catNature, setCatNature] = useState<FinancialNature>('DISCRETIONARY');
 
-  // Cloud sync & password change
+  // Cloud sync, account identity, password & deletion
   const [syncing, setSyncing] = useState(false);
+  const [firstName, setFirstName] = useState(state.authAccount?.first_name ?? '');
+  const [middleInitial, setMiddleInitial] = useState(state.authAccount?.middle_initial ?? '');
+  const [lastName, setLastName] = useState(state.authAccount?.last_name ?? '');
+  const [contactNumber, setContactNumber] = useState(state.authAccount?.contact_number ?? '');
+  const [identityBusy, setIdentityBusy] = useState(false);
+
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
   const [pwBusy, setPwBusy] = useState(false);
+
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteBusy, setDeleteBusy] = useState(false);
 
   if (!profile || !state.personalBucket) return null;
 
@@ -137,6 +151,52 @@ export function SettingsPage({ state }: SettingsPageProps) {
       }
     } finally {
       setSyncing(false);
+    }
+  };
+
+  const handleUpdateIdentity = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIdentityBusy(true);
+    try {
+      const updated = await updateAccountDetails({
+        firstName,
+        middleInitial,
+        lastName,
+        contactNumber,
+      });
+      setDisplayName(updated.display_name);
+      showToast({ message: 'Personal account details updated.', tone: 'success' });
+    } catch (err) {
+      showToast({
+        message: err instanceof Error ? err.message : 'Could not update account details.',
+        tone: 'error',
+      });
+    } finally {
+      setIdentityBusy(false);
+    }
+  };
+
+  const handleDeleteAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (
+      !window.confirm(
+        'Permanently delete your Allocat account and all synced budgets, wallets, and transactions? This cannot be undone.'
+      )
+    ) {
+      return;
+    }
+    setDeleteBusy(true);
+    try {
+      await deleteCurrentAccount({ password: deletePassword });
+      showToast({ message: 'Your account has been permanently deleted.', tone: 'info' });
+      navigate('/', { replace: true });
+    } catch (err) {
+      showToast({
+        message: err instanceof Error ? err.message : 'Could not delete account.',
+        tone: 'error',
+      });
+    } finally {
+      setDeleteBusy(false);
     }
   };
 
@@ -487,14 +547,37 @@ export function SettingsPage({ state }: SettingsPageProps) {
           {/* Local Backup & Future Sync Status */}
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                Cloud Sync &amp; Offline Backup
-              </h2>
+              <div>
+                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Cloud Sync &amp; Offline Backup
+                </h2>
+                {state.lastSyncedAt && (
+                  <p className="mt-0.5 text-[11px] text-slate-400">
+                    Last synced{' '}
+                    {new Date(state.lastSyncedAt).toLocaleTimeString([], {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </p>
+                )}
+              </div>
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
-                  <CloudOff className="h-3 w-3" />
-                  {state.pendingSyncCount} pending
-                </span>
+                {state.hasRemoteSession && state.pendingSyncCount === 0 ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                    <CheckCircle2 className="h-3 w-3" />
+                    Synced
+                  </span>
+                ) : state.pendingSyncCount > 0 ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                    <RefreshCw className="h-3 w-3" />
+                    {state.pendingSyncCount} pending
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
+                    <CloudOff className="h-3 w-3" />
+                    Local only
+                  </span>
+                )}
                 <button
                   type="button"
                   disabled={syncing}
@@ -572,57 +655,142 @@ export function SettingsPage({ state }: SettingsPageProps) {
             </button>
           </section>
 
-          {/* Account Password Security (hidden for built-in Demo Account) */}
+          {/* Account Identity, Password & Deletion (hidden for built-in Demo Account) */}
           {!state.authAccount?.is_demo && (
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-3">
-              <div className="flex items-center gap-1.5">
-                <KeyRound className="h-3.5 w-3.5 text-slate-500" />
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Change Account Password
-                </h2>
-              </div>
-
-              <form onSubmit={handleChangePassword} className="space-y-2.5">
-                <input
-                  type="password"
-                  required
-                  autoComplete="current-password"
-                  placeholder="Current password"
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
-                />
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <input
-                    type="password"
-                    required
-                    minLength={6}
-                    autoComplete="new-password"
-                    placeholder="New password (min. 6)"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
-                  />
-                  <input
-                    type="password"
-                    required
-                    minLength={6}
-                    autoComplete="new-password"
-                    placeholder="Confirm new password"
-                    value={confirmNewPassword}
-                    onChange={(e) => setConfirmNewPassword(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
-                  />
+            <>
+              <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-3">
+                <div className="flex items-center gap-1.5">
+                  <UserRound className="h-3.5 w-3.5 text-slate-500" />
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    Personal Account Details
+                  </h2>
                 </div>
-                <button
-                  type="submit"
-                  disabled={pwBusy}
-                  className="w-full rounded-xl bg-slate-900 py-2.5 text-xs font-bold text-white hover:bg-slate-800 transition cursor-pointer disabled:opacity-50"
-                >
-                  {pwBusy ? 'Updating password...' : 'Update Password'}
-                </button>
-              </form>
-            </section>
+
+                <form onSubmit={handleUpdateIdentity} className="space-y-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <input
+                      type="text"
+                      required
+                      placeholder="First name"
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                    />
+                    <input
+                      type="text"
+                      maxLength={2}
+                      placeholder="M.I. (opt.)"
+                      value={middleInitial}
+                      onChange={(e) => setMiddleInitial(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                    />
+                    <input
+                      type="text"
+                      required
+                      placeholder="Last name"
+                      value={lastName}
+                      onChange={(e) => setLastName(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <input
+                    type="tel"
+                    required
+                    placeholder="Contact number"
+                    value={contactNumber}
+                    onChange={(e) => setContactNumber(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                  />
+                  <button
+                    type="submit"
+                    disabled={identityBusy}
+                    className="w-full rounded-xl bg-slate-900 py-2.5 text-xs font-bold text-white hover:bg-slate-800 transition cursor-pointer disabled:opacity-50"
+                  >
+                    {identityBusy ? 'Saving details...' : 'Save Account Details'}
+                  </button>
+                </form>
+              </section>
+
+              <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-3">
+                <div className="flex items-center gap-1.5">
+                  <KeyRound className="h-3.5 w-3.5 text-slate-500" />
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    Change Account Password
+                  </h2>
+                </div>
+
+                <form onSubmit={handleChangePassword} className="space-y-2.5">
+                  <input
+                    type="password"
+                    required
+                    autoComplete="current-password"
+                    placeholder="Current password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input
+                      type="password"
+                      required
+                      minLength={6}
+                      autoComplete="new-password"
+                      placeholder="New password (min. 6)"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                    />
+                    <input
+                      type="password"
+                      required
+                      minLength={6}
+                      autoComplete="new-password"
+                      placeholder="Confirm new password"
+                      value={confirmNewPassword}
+                      onChange={(e) => setConfirmNewPassword(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={pwBusy}
+                    className="w-full rounded-xl bg-slate-900 py-2.5 text-xs font-bold text-white hover:bg-slate-800 transition cursor-pointer disabled:opacity-50"
+                  >
+                    {pwBusy ? 'Updating password...' : 'Update Password'}
+                  </button>
+                </form>
+              </section>
+
+              <section className="rounded-2xl border border-rose-200 bg-rose-50/40 p-5 space-y-3">
+                <div className="flex items-center gap-1.5">
+                  <AlertTriangle className="h-3.5 w-3.5 text-rose-600" />
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-rose-700">
+                    Delete Account Permanently
+                  </h2>
+                </div>
+                <p className="text-xs text-slate-600">
+                  Removes your login, synced cloud ledger, and local device records permanently.
+                </p>
+                <form onSubmit={handleDeleteAccount} className="space-y-2.5">
+                  <input
+                    type="password"
+                    required
+                    autoComplete="current-password"
+                    placeholder="Enter your password to confirm"
+                    value={deletePassword}
+                    onChange={(e) => setDeletePassword(e.target.value)}
+                    className="w-full rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs"
+                  />
+                  <button
+                    type="submit"
+                    disabled={deleteBusy}
+                    className="w-full rounded-xl bg-rose-600 py-2.5 text-xs font-bold text-white hover:bg-rose-700 transition cursor-pointer disabled:opacity-50"
+                  >
+                    {deleteBusy ? 'Deleting account...' : 'Delete My Account'}
+                  </button>
+                </form>
+              </section>
+            </>
           )}
         </div>
 

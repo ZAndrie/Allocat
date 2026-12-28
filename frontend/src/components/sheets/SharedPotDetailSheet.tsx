@@ -28,10 +28,10 @@ import {
   deleteSharedPotContributor,
   deleteTransaction,
   getAuthToken,
-  getReceiptDataUrl,
   logExpense,
   openPrintableSharedPotReport,
   recordContributorPayment,
+  resolveReceiptUrl,
   saveCompressedReceipt,
   setBucketShareToken,
   syncNow,
@@ -240,10 +240,10 @@ export function SharedPotDetailSheet({
     }
   };
 
-  const handleViewReceipt = async (receiptId: string) => {
-    const url = await getReceiptDataUrl(receiptId);
+  const handleViewReceipt = async (tx: Transaction) => {
+    const url = await resolveReceiptUrl(tx);
     if (url) setPreviewReceiptUrl(url);
-    else showToast({ message: 'Receipt image not found locally.', tone: 'error' });
+    else showToast({ message: 'Receipt image not available.', tone: 'error' });
   };
 
   return (
@@ -535,10 +535,10 @@ export function SharedPotDetailSheet({
                         </div>
                         <div className="flex items-center gap-2 text-[11px] text-slate-400">
                           <span>{toLocalDateKey(tx.occurred_at)}</span>
-                          {tx.receipt_local_id && (
+                          {(tx.receipt_local_id || tx.receipt_remote_url) && (
                             <button
                               type="button"
-                              onClick={() => handleViewReceipt(tx.receipt_local_id!)}
+                              onClick={() => handleViewReceipt(tx)}
                               className="inline-flex items-center gap-1 font-bold text-violet-700 hover:underline"
                             >
                               <ImageIcon className="h-3 w-3" />
@@ -586,6 +586,8 @@ export function SharedPotDetailSheet({
             <img
               src={previewReceiptUrl}
               alt="Receipt proof"
+              loading="lazy"
+              decoding="async"
               className="max-h-[75dvh] rounded-2xl border border-white/20 shadow-2xl"
             />
             <p className="text-xs font-semibold text-white/80">Tap anywhere to close</p>

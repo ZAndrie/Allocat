@@ -58,6 +58,21 @@ export async function getReceiptDataUrl(receiptId: string): Promise<string | nul
 }
 
 /**
+ * Resolves a receipt preview source from local IndexedDB first, falling back
+ * to the cloud-synced remote URL so receipts remain viewable across devices.
+ */
+export async function resolveReceiptUrl(tx: {
+  receipt_local_id?: string | null;
+  receipt_remote_url?: string | null;
+}): Promise<string | null> {
+  if (tx.receipt_local_id) {
+    const localUrl = await getReceiptDataUrl(tx.receipt_local_id);
+    if (localUrl) return localUrl;
+  }
+  return tx.receipt_remote_url ?? null;
+}
+
+/**
  * Best-effort cloud upload of an already-compressed local receipt image.
  * Returns the remote URL if the Laravel backend is reachable, or null when offline.
  */
@@ -157,15 +172,15 @@ export async function openPrintableSharedPotReport(input: {
 
   const receiptsHtml: string[] = [];
   for (const tx of input.transactions) {
-    if (!tx.receipt_local_id) continue;
-    const url = await getReceiptDataUrl(tx.receipt_local_id);
+    if (!tx.receipt_local_id && !tx.receipt_remote_url) continue;
+    const url = await resolveReceiptUrl(tx);
     if (url) {
       receiptsHtml.push(`
         <div style="border:1px solid #e2e8f0;border-radius:12px;padding:12px;break-inside:avoid;">
           <div style="font-size:12px;font-weight:700;margin-bottom:6px;">
             ${escapeHtml(tx.note || 'Group Expense')} — ${formatPHP(tx.amount_cents)} (${toLocalDateKey(tx.occurred_at)})
           </div>
-          <img src="${url}" style="max-width:100%;max-height:300px;border-radius:8px;object-fit:contain;" />
+          <img src="${url}" loading="lazy" decoding="async" style="max-width:100%;max-height:300px;border-radius:8px;object-fit:contain;" />
         </div>
       `);
     }

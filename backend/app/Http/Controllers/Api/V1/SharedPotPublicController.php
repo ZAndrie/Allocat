@@ -66,6 +66,7 @@ class SharedPotPublicController extends Controller
         }
 
         $contributors = SharedPotContributor::query()
+            ->select(['id', 'member_name', 'expected_cents', 'paid_cents', 'status'])
             ->where('bucket_id', $pot->id)
             ->where('user_id', $pot->user_id)
             ->orderBy('member_name')
@@ -79,19 +80,23 @@ class SharedPotPublicController extends Controller
             ])
             ->values();
 
-        $transactions = Transaction::query()
+        $baseTxQuery = Transaction::query()
             ->where('user_id', $pot->user_id)
             ->where('bucket_id', $pot->id)
-            ->where('is_shared_pot', true)
-            ->orderByDesc('occurred_at')
-            ->get();
+            ->where('is_shared_pot', true);
 
-        $totalCollectedCents = (int) $transactions
+        $totalCollectedCents = (int) (clone $baseTxQuery)
             ->where('transaction_type', 'INCOME')
             ->sum('amount_cents');
-        $totalSpentCents = (int) $transactions
+        $totalSpentCents = (int) (clone $baseTxQuery)
             ->where('transaction_type', 'EXPENSE')
             ->sum('amount_cents');
+
+        $transactions = (clone $baseTxQuery)
+            ->select(['id', 'transaction_type', 'amount_cents', 'note', 'receipt_remote_url', 'occurred_at'])
+            ->orderByDesc('occurred_at')
+            ->limit(150)
+            ->get();
 
         return response()->json([
             'pot' => [
@@ -118,6 +123,6 @@ class SharedPotPublicController extends Controller
                 'receipt_remote_url' => $tx->receipt_remote_url,
                 'occurred_at' => $tx->occurred_at?->toISOString(),
             ])->values(),
-        ]);
+        ])->header('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
     }
 }

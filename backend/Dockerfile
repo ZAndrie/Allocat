@@ -31,8 +31,9 @@ RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoload
 
 COPY . .
 
-# Strip any Windows CRLF line endings from start.sh so container startup works from any OS checkout
-RUN sed -i 's/\r$//' docker/start.sh \
+# Install production OPcache tuning & strip any Windows CRLF line endings from start.sh
+RUN cp docker/php-opcache.ini /usr/local/etc/php/conf.d/99-allocat-opcache.ini \
+    && sed -i 's/\r$//' docker/start.sh \
     && chmod +x docker/start.sh \
     && mkdir -p storage/app/public storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
     && composer dump-autoload --optimize --no-dev

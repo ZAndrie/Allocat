@@ -62,5 +62,6 @@ else
 fi
 
 PORT_TO_USE="${PORT:-8000}"
-echo "Starting Allocat Laravel 13 API on 0.0.0.0:${PORT_TO_USE}"
+export PHP_CLI_SERVER_WORKERS="${PHP_CLI_SERVER_WORKERS:-4}"
+echo "Starting Allocat Laravel 13 API on 0.0.0.0:${PORT_TO_USE} (${PHP_CLI_SERVER_WORKERS} workers)"
 exec php artisan serve --host=0.0.0.0 --port="${PORT_TO_USE}"

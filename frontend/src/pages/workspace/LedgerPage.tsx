@@ -1,5 +1,13 @@
 import { useMemo, useState } from 'react';
-import { Image as ImageIcon, Pencil, Search, Trash2, X } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Image as ImageIcon,
+  Pencil,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react';
 import {
   formatShortDate,
   toLocalDateKey,
@@ -7,7 +15,7 @@ import {
 } from '../../core';
 import {
   deleteTransaction,
-  getReceiptDataUrl,
+  resolveReceiptUrl,
   updateTransactionMeta,
   type AllocatState,
 } from '../../db';
@@ -20,11 +28,15 @@ interface LedgerPageProps {
 
 type FilterTab = 'ALL' | 'PERSONAL' | 'SHARED' | 'INCOME' | 'TRANSFERS';
 
+const PAGE_SIZE_OPTIONS = [20, 50, 100] as const;
+
 export function LedgerPage({ state }: LedgerPageProps) {
   const { showToast } = useToast();
   const { fmt } = state;
   const [filter, setFilter] = useState<FilterTab>('ALL');
   const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(20);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [editNote, setEditNote] = useState('');
   const [editDate, setEditDate] = useState('');
@@ -67,14 +79,34 @@ export function LedgerPage({ state }: LedgerPageProps) {
     });
   }, [state.transactions, filter, query, categoryMap, bucketMap]);
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const startIndex = (currentPage - 1) * pageSize;
+  const paginated = useMemo(
+    () => filtered.slice(startIndex, startIndex + pageSize),
+    [filtered, startIndex, pageSize]
+  );
+
+  const visiblePageNumbers = useMemo(() => {
+    const pages: number[] = [];
+    const maxButtons = 5;
+    let start = Math.max(1, currentPage - 2);
+    const end = Math.min(totalPages, start + maxButtons - 1);
+    start = Math.max(1, end - maxButtons + 1);
+    for (let p = start; p <= end; p += 1) {
+      pages.push(p);
+    }
+    return pages;
+  }, [currentPage, totalPages]);
+
   const openEdit = async (tx: Transaction) => {
     setEditingTx(tx);
     setEditNote(tx.note ?? '');
     setEditDate(toLocalDateKey(tx.occurred_at));
     setEditCatId(tx.category_id ?? '');
     setReceiptUrl(null);
-    if (tx.receipt_local_id) {
-      const url = await getReceiptDataUrl(tx.receipt_local_id);
+    if (tx.receipt_local_id || tx.receipt_remote_url) {
+      const url = await resolveReceiptUrl(tx);
       setReceiptUrl(url);
     }
   };
@@ -119,7 +151,10 @@ export function LedgerPage({ state }: LedgerPageProps) {
             type="search"
             placeholder="Search notes, categories, buckets..."
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
             className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-10 pr-4 text-xs font-medium text-slate-800 focus:border-teal-500 focus:bg-white focus:outline-none"
           />
         </div>
@@ -137,7 +172,10 @@ export function LedgerPage({ state }: LedgerPageProps) {
             <button
               key={tab.id}
               type="button"
-              onClick={() => setFilter(tab.id)}
+              onClick={() => {
+                setFilter(tab.id);
+                setPage(1);
+              }}
               className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
                 filter === tab.id
                   ? 'bg-slate-900 text-white'
@@ -170,7 +208,7 @@ export function LedgerPage({ state }: LedgerPageProps) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs">
-                {filtered.map((tx) => {
+                {paginated.map((tx) => {
                   const cat = tx.category_id ? categoryMap.get(tx.category_id) : null;
                   const bkt = tx.bucket_id ? bucketMap.get(tx.bucket_id) : null;
                   const acc = tx.account_id ? accountMap.get(tx.account_id) : null;
@@ -215,7 +253,7 @@ export function LedgerPage({ state }: LedgerPageProps) {
                                   SHARED
                                 </span>
                               )}
-                              {tx.receipt_local_id && (
+                              {(tx.receipt_local_id || tx.receipt_remote_url) && (
                                 <ImageIcon className="h-3.5 w-3.5 shrink-0 text-violet-500" />
                               )}
                             </div>
@@ -260,6 +298,75 @@ export function LedgerPage({ state }: LedgerPageProps) {
                 })}
               </tbody>
             </table>
+          </div>
+
+          {/* Pagination Bar */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/60 px-4 py-3 text-xs">
+            <div className="flex items-center gap-3 text-slate-500">
+              <span>
+                Showing{' '}
+                <strong className="text-slate-800">
+                  {startIndex + 1}–{Math.min(startIndex + pageSize, filtered.length)}
+                </strong>{' '}
+                of <strong className="text-slate-800">{filtered.length}</strong> entries
+              </span>
+              <label className="inline-flex items-center gap-1.5">
+                <span>Rows:</span>
+                <select
+                  value={pageSize}
+                  onChange={(e) => {
+                    setPageSize(Number(e.target.value));
+                    setPage(1);
+                  }}
+                  className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-700"
+                >
+                  {PAGE_SIZE_OPTIONS.map((size) => (
+                    <option key={size} value={size}>
+                      {size}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            {totalPages > 1 && (
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  disabled={currentPage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                  Prev
+                </button>
+
+                {visiblePageNumbers.map((pageNum) => (
+                  <button
+                    key={pageNum}
+                    type="button"
+                    onClick={() => setPage(pageNum)}
+                    className={`min-w-[30px] rounded-lg px-2 py-1.5 font-semibold transition cursor-pointer ${
+                      pageNum === currentPage
+                        ? 'bg-slate-900 text-white'
+                        : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {pageNum}
+                  </button>
+                ))}
+
+                <button
+                  type="button"
+                  disabled={currentPage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  Next
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -333,6 +440,8 @@ export function LedgerPage({ state }: LedgerPageProps) {
                 <img
                   src={receiptUrl}
                   alt="Attached receipt"
+                  loading="lazy"
+                  decoding="async"
                   className="max-h-52 w-full rounded-xl border border-slate-200 object-contain bg-slate-50"
                 />
               </div>

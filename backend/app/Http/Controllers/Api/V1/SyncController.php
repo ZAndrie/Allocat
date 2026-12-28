@@ -248,6 +248,11 @@ class SyncController extends Controller
             }
         }
 
+        $page = max(1, (int) $request->query('page', 1));
+        $limit = max(50, min(1000, (int) $request->query('limit', 500)));
+        $offset = ($page - 1) * $limit;
+        $hasMore = false;
+
         $data = [
             'server_time' => CarbonImmutable::now('UTC')->toISOString(),
             'user_profile' => $this->serializeUserProfile($user),
@@ -263,9 +268,26 @@ class SyncController extends Controller
                 $query->withTrashed()->where('updated_at', '>', $since);
             }
 
-            $rows = $query->orderBy('updated_at')->get();
+            $rows = $query
+                ->orderBy('updated_at')
+                ->orderBy('id')
+                ->offset($offset)
+                ->limit($limit + 1)
+                ->get();
+
+            if ($rows->count() > $limit) {
+                $hasMore = true;
+                $rows = $rows->slice(0, $limit);
+            }
+
             $data[$key] = $rows->map(fn (Model $row) => $this->serializeModel($row))->values()->all();
         }
+
+        $data['pagination'] = [
+            'page' => $page,
+            'limit' => $limit,
+            'has_more' => $hasMore,
+        ];
 
         return response()->json($data);
     }
