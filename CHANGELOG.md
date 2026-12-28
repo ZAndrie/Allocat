@@ -5,11 +5,10 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 ---
 
 ## `v0.5.5-editorial-motion` — Architectural Hero Elements & Restrained Motion (2026-12-28)
-- **Summary**: Added concept-driven architectural elements and restrained editorial motion to the landing page while keeping the hero calm, centered, and free of AI-template clutter.
+- **Summary**: Added concept-driven architectural elements and restrained editorial motion to the landing page while keeping the hero calm, purely centered, and free of clutter.
 - **Highlights**:
   - Handcrafted SVG ink underline drawing smoothly beneath *clear* in the hero headline
-  - Bespoke animated hairline **Allocation Rule** visualizing how one balance separates into *Everyday spending*, *Savings*, *Upcoming bills*, and *Shared pots* (with calm auto-cadence and hover/click focus)
-  - Subtle corner drafting registration marks (`+`), choreographed entrance reveals, minimalist scroll hairline, and gentle scroll-triggered section transitions (all honoring `prefers-reduced-motion`)
+  - Subtle corner drafting registration marks (`+`), choreographed entrance reveals, and gentle scroll-triggered section transitions (all honoring `prefers-reduced-motion`)
 
 ## `v0.5.4-serif-editorial-grid` — Times New Roman Typography & Architectural Hero Grid (2026-12-28)
 - **Summary**: Switched the entire system to **Times New Roman** with size-driven editorial emphasis and added a subtle archival ledger grid plus a framed 3-column architectural grid to the hero section.

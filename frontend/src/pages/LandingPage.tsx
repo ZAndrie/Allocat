@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowRight, ChevronDown, Menu, X } from 'lucide-react';
 import type { AllocatState } from '../db';
 import { BrandMark } from '../components/landing/BrandMark';
-import { AllocationRibbon } from '../components/landing/AllocationRibbon';
 
 interface LandingPageProps {
   state: AllocatState;
@@ -15,7 +14,7 @@ const NAV_LINKS = [
   { id: 'questions', label: 'Questions' },
 ] as const;
 
-type SectionId = 'top' | 'pillars' | (typeof NAV_LINKS)[number]['id'];
+type SectionId = 'top' | (typeof NAV_LINKS)[number]['id'];
 
 const HERO_GRID_ITEMS = [
   {
@@ -376,7 +375,7 @@ export function LandingPage({ state }: LandingPageProps) {
 
       <main className="flex-1">
         {/* Full-Viewport Centered Editorial Hero with Architectural Ledger Grid & Motion */}
-        <section className="relative bg-[#FAF9F6] overflow-hidden min-h-[calc(100svh-72px)] flex flex-col justify-between">
+        <section className="relative bg-[#FAF9F6] overflow-hidden min-h-[calc(100svh-72px)] flex items-center">
           {/* Subtle Archival Ledger Paper Grid */}
           <div
             className="pointer-events-none absolute inset-0 bg-editorial-grid"
@@ -384,15 +383,15 @@ export function LandingPage({ state }: LandingPageProps) {
           />
 
           {/* Framed Ledger Sheet Container */}
-          <div className="relative mx-auto flex-1 flex items-center w-full max-w-6xl px-5 sm:px-6 lg:px-8">
-            <div className="relative w-full border-x border-stone-200/75 py-16 sm:py-20 lg:py-24 px-5 sm:px-10 text-center">
+          <div className="relative mx-auto w-full max-w-6xl px-5 sm:px-6 lg:px-8">
+            <div className="relative w-full border-x border-stone-200/75 py-20 sm:py-28 lg:py-32 px-5 sm:px-10 text-center">
               {/* Quiet Architectural Registration Marks */}
               <RegistrationMark className="top-5 left-5" />
               <RegistrationMark className="top-5 right-5" />
               <RegistrationMark className="bottom-5 left-5" />
               <RegistrationMark className="bottom-5 right-5" />
 
-              <div className="mx-auto max-w-4xl space-y-5 sm:space-y-6">
+              <div className="mx-auto max-w-4xl space-y-6">
                 <h1
                   style={{ animationDelay: '60ms' }}
                   className="anim-editorial-rise mx-auto max-w-4xl text-5xl sm:text-6xl lg:text-[4.5rem] font-normal tracking-[-0.025em] text-stone-900 leading-[1.06]"
@@ -428,7 +427,7 @@ export function LandingPage({ state }: LandingPageProps) {
 
                 <div
                   style={{ animationDelay: '260ms' }}
-                  className="anim-editorial-rise flex flex-wrap items-center justify-center gap-3.5 pt-1"
+                  className="anim-editorial-rise flex flex-wrap items-center justify-center gap-3.5 pt-2"
                 >
                   {isAuthenticated ? (
                     <>
@@ -471,32 +470,12 @@ export function LandingPage({ state }: LandingPageProps) {
 
                 <p
                   style={{ animationDelay: '340ms' }}
-                  className="anim-editorial-rise text-sm text-stone-500"
+                  className="anim-editorial-rise text-sm text-stone-500 pt-1"
                 >
                   Free personal accounts · Private on your device · No bank connection needed
                 </p>
-
-                {/* Concept-Driven Animated Hairline Allocation Rule */}
-                <div
-                  style={{ animationDelay: '400ms' }}
-                  className="anim-editorial-rise"
-                >
-                  <AllocationRibbon />
-                </div>
               </div>
             </div>
-          </div>
-
-          {/* Quiet Minimalist Scroll Hairline Cue */}
-          <div className="relative hidden sm:flex justify-center pb-5">
-            <button
-              type="button"
-              onClick={() => scrollTo('pillars')}
-              aria-label="Scroll to overview"
-              className="group flex flex-col items-center gap-1.5 text-stone-400 hover:text-stone-700 transition-colors cursor-pointer"
-            >
-              <span className="h-6 w-px bg-stone-400 anim-scroll-line" />
-            </button>
           </div>
         </section>
 
