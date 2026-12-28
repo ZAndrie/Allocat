@@ -29,6 +29,7 @@ import {
   type TrackerPresetId,
 } from '../core';
 import { completeOnboarding, seedFullDemoData } from '../db';
+import { AllocatLogo } from '../components/AllocatLogo';
 
 const CYCLES: Array<{ value: AllowanceCycle; label: string; sub: string }> = [
   { value: 'DAILY', label: 'Daily', sub: 'Daily cashflow' },
@@ -144,13 +145,11 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
         <div className="lg:col-span-5 bg-gradient-to-br from-slate-900 via-slate-900 to-teal-950 p-7 sm:p-9 text-white flex flex-col justify-between gap-8">
           <div className="space-y-6">
             <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-teal-500 text-xl font-extrabold text-white shadow-md">
-                {sym}
-              </div>
+              <AllocatLogo size="lg" variant="inverted" />
               <div>
-                <h1 className="text-xl font-extrabold tracking-tight">Allocat</h1>
+                <h1 className="text-xl font-normal tracking-tight">Allocat</h1>
                 <p className="text-xs text-teal-200/80">
-                  Customizable Personal Finance Web System
+                  Give your money a clear place
                 </p>
               </div>
             </div>

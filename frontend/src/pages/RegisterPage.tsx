@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { loginAsDemoAccount, registerAccount } from '../db';
 import { useToast } from '../components/ToastContext';
+import { AllocatLogo } from '../components/AllocatLogo';
 
 export function RegisterPage() {
   const navigate = useNavigate();
@@ -69,13 +70,11 @@ export function RegisterPage() {
         {/* Left Benefits Panel */}
         <div className="lg:col-span-5 bg-gradient-to-br from-slate-900 via-slate-900 to-teal-950 p-7 sm:p-8 text-white flex flex-col justify-between gap-6">
           <div className="space-y-5">
-            <Link to="/" className="inline-flex items-center gap-2.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-500 text-lg font-extrabold text-white shadow-sm">
-                ₱
-              </div>
+            <Link to="/" className="inline-flex items-center gap-3">
+              <AllocatLogo size="lg" variant="inverted" />
               <div>
-                <div className="text-lg font-extrabold tracking-tight">Allocat</div>
-                <div className="text-[11px] text-teal-200/80">Personal Finance System</div>
+                <div className="text-xl font-normal tracking-tight">Allocat</div>
+                <div className="text-xs text-teal-200/80">Give your money a clear place</div>
               </div>
             </Link>
 

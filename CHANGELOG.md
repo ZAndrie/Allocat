@@ -4,6 +4,13 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v0.6.0-brand-logo` — Custom Architectural Allocat Brand Logo (2026-12-28)
+- **Summary**: Created a custom vector logo for **Allocat** tailored to the system's Times New Roman and White / Allocat Green identity, replacing placeholder currency-symbol badges across the entire application.
+- **Highlights**:
+  - Handcrafted SVG monogram (`AllocatLogo`) featuring a classical high-contrast serif **A** crossed by a mint-teal allocation bar inside a hairline-framed `#115E59` Allocat Green seal (with filled, inverted, and bare-mark variants)
+  - Updated browser favicon & PWA app icon (`public/icon.svg`) and theme colors (`#115E59`)
+  - Applied uniformly across the landing navbar, login, registration, onboarding, loading screen, and workspace sidebar/mobile header
+
 ## `v0.5.7-editorial-how-it-works` — Pure Typographic How It Works Layout (2026-12-28)
 - **Summary**: Replaced the square step boxes and removed all sample-data mockup cards in **How it works**, using pure editorial typography—an asymmetric two-column header and sweeping horizontal rows anchored by oversized Times New Roman numerals.
 - **Highlights**:

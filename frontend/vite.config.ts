@@ -11,12 +11,12 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
       manifest: {
-        name: 'Allocat — Customizable Personal Finance System',
+        name: 'Allocat — Give your money a clear place',
         short_name: 'Allocat',
         description:
-          'Customizable, offline-first personal finance system for daily Safe-to-Spend budgets, auto-splits, analytics, and shared group pots.',
-        theme_color: '#0D9488',
-        background_color: '#F7F9FB',
+          'Separate savings, bills, everyday spending, and shared group funds in one calm personal finance workspace.',
+        theme_color: '#115E59',
+        background_color: '#FFFFFF',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',

@@ -19,9 +19,9 @@ import {
   Wallet,
   WifiOff,
 } from 'lucide-react';
-import { getCurrencySymbol } from './core';
 import { logoutAccount, useAllocatState, type AllocatState } from './db';
 import { ToastProvider, useToast } from './components/ToastContext';
+import { AllocatLogo } from './components/AllocatLogo';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
@@ -77,15 +77,13 @@ function WorkspaceShell({
           to="/"
           className="flex items-center gap-3 px-5 py-5 border-b border-slate-100 hover:bg-slate-50/70 transition"
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-600 text-lg font-extrabold text-white shadow-xs">
-            {getCurrencySymbol(state.currencyCode)}
-          </div>
+          <AllocatLogo size="lg" />
           <div className="min-w-0">
-            <div className="text-base font-extrabold tracking-tight text-slate-900">
+            <div className="text-lg font-normal tracking-tight text-slate-900">
               Allocat
             </div>
-            <div className="text-[11px] font-medium text-slate-500 truncate">
-              Personal Finance System
+            <div className="text-xs text-slate-500 truncate">
+              Personal Finance
             </div>
           </div>
         </Link>
@@ -210,10 +208,8 @@ function WorkspaceShell({
       {/* Mobile Compact Header (< md) */}
       <header className="md:hidden sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white/95 backdrop-blur px-4 py-3">
         <Link to="/" className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-600 text-sm font-extrabold text-white">
-            ₱
-          </div>
-          <span className="text-base font-extrabold text-slate-900">Allocat</span>
+          <AllocatLogo size="sm" />
+          <span className="text-lg font-normal text-slate-900">Allocat</span>
         </Link>
         <div className="flex items-center gap-1.5">
           <Link
@@ -278,12 +274,10 @@ function AppRoutes() {
 
   if (state.isLoading) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-[#F7F9FB]">
+      <div className="flex min-h-dvh items-center justify-center bg-white">
         <div className="flex flex-col items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-600 text-2xl font-extrabold text-white animate-pulse shadow-sm">
-            ₱
-          </div>
-          <p className="text-sm font-semibold text-slate-500">Loading Allocat...</p>
+          <AllocatLogo size="xl" className="animate-pulse" />
+          <p className="text-sm text-stone-500">Loading Allocat...</p>
         </div>
       </div>
     );
