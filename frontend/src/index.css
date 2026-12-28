@@ -3,12 +3,23 @@
 @theme {
   --font-sans: 'Times New Roman', Times, Georgia, serif;
   --font-serif: 'Times New Roman', Times, Georgia, serif;
+
+  /* Banknote Forest Green, Warm Ivory Paper & Brass Gold Financial Palette */
+  --color-banknote: #14532d;
+  --color-banknote-deep: #0f3f22;
+  --color-ivory: #faf9f5;
+  --color-ivory-line: #e5e0d5;
+  --color-gold: #c8a253;
+  --color-gold-light: #dfc27d;
+  --color-gold-ink: #967128;
 }
 
 @layer base {
   html,
   body {
     font-family: 'Times New Roman', Times, Georgia, serif;
+    background-color: #faf9f5;
+    color: #1c1b18;
     -webkit-tap-highlight-color: transparent;
     scroll-behavior: smooth;
   }
@@ -24,11 +35,11 @@
   }
 }
 
-/* Restrained archival ledger paper grid for editorial sections */
+/* Warm archival accounting-ledger paper grid */
 .bg-editorial-grid {
   background-image:
-    linear-gradient(to right, rgba(15, 118, 110, 0.065) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(15, 118, 110, 0.065) 1px, transparent 1px);
+    linear-gradient(to right, rgba(20, 83, 45, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(20, 83, 45, 0.055) 1px, transparent 1px);
   background-size: 48px 48px;
   mask-image: linear-gradient(
     to bottom,
@@ -44,7 +55,7 @@
   );
 }
 
-/* Choreographed print-editorial entrance motion */
+/* Restrained editorial & ledger-rule motion */
 @keyframes editorialRise {
   from {
     opacity: 0;
@@ -74,26 +85,62 @@
   }
 }
 
+@keyframes ledgerRuleDraw {
+  from {
+    transform: scaleX(0);
+    opacity: 0.35;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+@keyframes bracketStrokeDraw {
+  from {
+    stroke-dashoffset: 36;
+    opacity: 0;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
 .anim-editorial-rise {
   opacity: 0;
-  animation: editorialRise 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: editorialRise 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .anim-editorial-fade {
   opacity: 0;
-  animation: editorialFade 800ms ease-out forwards;
+  animation: editorialFade 760ms ease-out forwards;
 }
 
 .anim-ink-draw {
   stroke-dasharray: 160;
   stroke-dashoffset: 160;
-  animation: inkStrokeDraw 950ms cubic-bezier(0.22, 1, 0.36, 1) 420ms forwards;
+  animation: inkStrokeDraw 900ms cubic-bezier(0.22, 1, 0.36, 1) 420ms forwards;
+}
+
+.anim-rule-draw {
+  transform-origin: left center;
+  transform: scaleX(0);
+  animation: ledgerRuleDraw 850ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.anim-bracket-draw {
+  stroke-dasharray: 36;
+  stroke-dashoffset: 36;
+  animation: bracketStrokeDraw 780ms cubic-bezier(0.22, 1, 0.36, 1) 240ms forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .anim-editorial-rise,
   .anim-editorial-fade,
-  .anim-ink-draw {
+  .anim-ink-draw,
+  .anim-rule-draw,
+  .anim-bracket-draw {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;

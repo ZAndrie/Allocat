@@ -4,6 +4,14 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v0.8.0-banknote-ledger-theme` — Banknote Forest Green, Warm Ivory & Ledger Motion (2026-12-28)
+- **Summary**: Transitioned the brand identity from clinical teal/white (`#115E59` + `#5EEAD4` + `+` crosses) to a warm financial-ledger palette (**Banknote Forest Green `#14532D`**, **Warm Ivory Paper `#FAF9F5`**, and subtle **Brass/Champagne Gold `#C8A253` / `#DFC27D`**) paired with restrained scroll-triggered staggered reveals and drawing hairline ledger rules.
+- **Highlights**:
+  - Updated `AllocatLogo`, `public/icon.svg`, `index.html`, and PWA manifest to the engraved Banknote Forest Green & Gold monogram seal
+  - Replaced medical-looking `+` hero registration marks with drawing architectural corner ledger brackets (`┌ ┐ └ ┘`) and a gold ink underline beneath *clear*
+  - Added smooth scroll-triggered `LedgerRule` left-to-right hairline draws and staggered `EditorialReveal` entrances across **How it works**, **Everyday Features**, **Common questions**, **Footer**, **Login**, and **Sign Up** (respecting `prefers-reduced-motion`)
+  - Preserved streamlined Login and structured Sign Up (`Last name`, `First name`, optional `Middle initial`, `Email`, `Contact number`, `Password`, `Confirm password`)
+
 ## `v0.7.0-auth-redesign` — Editorial Login & Sign Up Redesign (2026-12-28)
 - **Summary**: Redesigned the **Login** (`/login`) and **Sign Up** (`/register`) pages to match Allocat's White ↔ Allocat Green (`#115E59`) editorial aesthetic and Times New Roman typography, removing the legacy dark-slate card layout, decorative badges, and technical jargon.
 - **Highlights**:

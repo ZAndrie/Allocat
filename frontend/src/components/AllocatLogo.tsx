@@ -15,7 +15,7 @@ const SIZE_CLASSES: Record<NonNullable<AllocatLogoProps['size']>, string> = {
 /**
  * Handcrafted architectural monogram logo for Allocat:
  * a classical high-contrast serif "A" (echoing Times New Roman)
- * crossed by a crisp allocation bar inside a hairline-framed Allocat Green seal.
+ * crossed by a warm brass-gold allocation bar inside a Banknote Forest Green seal.
  */
 export function AllocatLogo({
   size = 'md',
@@ -25,12 +25,12 @@ export function AllocatLogo({
   const isInverted = variant === 'inverted';
   const isMarkOnly = variant === 'mark';
 
-  const sealFill = isInverted ? '#FFFFFF' : '#115E59';
+  const sealFill = isInverted ? '#FAF9F5' : '#14532D';
   const frameStroke = isInverted
-    ? 'rgba(17, 94, 89, 0.22)'
-    : 'rgba(255, 255, 255, 0.22)';
-  const letterFill = isInverted || isMarkOnly ? '#115E59' : '#FFFFFF';
-  const barFill = isInverted || isMarkOnly ? '#0D9488' : '#5EEAD4';
+    ? 'rgba(20, 83, 45, 0.24)'
+    : 'rgba(223, 194, 125, 0.34)';
+  const letterFill = isInverted || isMarkOnly ? '#14532D' : '#FAF9F5';
+  const barFill = isInverted || isMarkOnly ? '#B48A3E' : '#DFC27D';
 
   return (
     <span
@@ -43,7 +43,7 @@ export function AllocatLogo({
         xmlns="http://www.w3.org/2000/svg"
         className="h-full w-full"
       >
-        {/* Heritage Seal Container */}
+        {/* Heritage Banknote Seal Container */}
         {!isMarkOnly && (
           <>
             <rect width="64" height="64" rx="14" fill={sealFill} />
@@ -59,7 +59,7 @@ export function AllocatLogo({
           </>
         )}
 
-        {/* Horizontal Allocation Bar — tucked cleanly behind the sculpted A legs */}
+        {/* Horizontal Gold Allocation Bar — tucked cleanly behind the sculpted A legs */}
         <rect x="22.2" y="36.2" width="18.3" height="3.4" rx="0.7" fill={barFill} />
 
         {/* Classical High-Contrast Serif "A" (thin left upstroke, bold right stem, bracketed serifs) */}
