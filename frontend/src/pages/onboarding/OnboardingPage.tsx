@@ -144,6 +144,19 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
     setModules((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
+  const applyDefaultIfNoneSelected = () => {
+    if (activeFeatureCount === 0) {
+      handlePresetSelect('GENERAL');
+    }
+  };
+
+  const goToStep = (target: 1 | 2 | 3) => {
+    if (step === 1 && target > 1) {
+      applyDefaultIfNoneSelected();
+    }
+    setStep(target);
+  };
+
   const totalStartingCents =
     Math.max(0, pesosToCents(cashInput)) +
     (simpleWalletMode
@@ -241,7 +254,7 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                 <li key={item.num}>
                   <button
                     type="button"
-                    onClick={() => setStep(item.num)}
+                    onClick={() => goToStep(item.num)}
                     className={`w-full flex items-center justify-between py-1 text-left text-sm transition cursor-pointer ${
                       isCurrent ? 'text-white' : isDone ? 'text-white/80' : 'text-white/45'
                     }`}
@@ -823,14 +836,16 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
               </button>
             ) : (
               <span className="text-xs" style={{ color: 'var(--ws-text-muted)' }}>
-                Changeable anytime in Settings
+                {activeFeatureCount === 0
+                  ? 'None selected — Continue applies Everyday defaults'
+                  : 'Changeable anytime in Settings'}
               </span>
             )}
 
             {step < 3 ? (
               <button
                 type="button"
-                onClick={() => setStep((s) => (s === 1 ? 2 : 3))}
+                onClick={() => goToStep(step === 1 ? 2 : 3)}
                 style={{
                   backgroundColor: 'var(--ws-primary)',
                   color: 'var(--ws-primary-fg)',
