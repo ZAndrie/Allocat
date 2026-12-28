@@ -299,136 +299,62 @@ export function LandingPage({ state }: LandingPageProps) {
       </header>
 
       <main className="flex-1">
-        {/* Editorial Hero */}
-        <section className="bg-[#FAF9F6] pt-14 pb-20 lg:pt-24 lg:pb-28">
-          <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
-              {/* Left Editorial Copy */}
-              <div className="lg:col-span-6 space-y-6">
-                <h1 className="text-4xl sm:text-5xl lg:text-[3.4rem] font-bold tracking-[-0.03em] text-stone-900 leading-[1.08]">
-                  Know what’s safe to spend today.
-                </h1>
+        {/* Centered Editorial Hero */}
+        <section className="bg-[#FAF9F6] py-24 sm:py-32 lg:py-36">
+          <div className="mx-auto max-w-3xl px-5 sm:px-6 lg:px-8 text-center space-y-6">
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-[-0.035em] text-stone-900 leading-[1.06]">
+              Know what’s safe to spend today.
+            </h1>
 
-                <p className="text-base sm:text-lg text-stone-600 leading-relaxed max-w-lg">
-                  Set aside your savings, upcoming bills, and shared group money first.
-                  Allocat gives you one honest daily number—so you never have to do mental
-                  math before buying lunch.
-                </p>
+            <p className="mx-auto max-w-xl text-base sm:text-lg text-stone-600 leading-relaxed">
+              Set aside your savings, upcoming bills, and shared group money first.
+              Allocat gives you one honest daily number—so you never have to do mental
+              math before buying lunch.
+            </p>
 
-                <div className="flex flex-wrap items-center gap-3 pt-2">
-                  {isAuthenticated ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => navigate('/dashboard')}
-                        className="inline-flex items-center gap-2 rounded-full bg-teal-700 px-6 py-3 text-sm font-semibold text-white hover:bg-teal-800 transition cursor-pointer"
-                      >
-                        Open your workspace
-                        <ArrowRight className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => scrollTo('how-it-works')}
-                        className="inline-flex items-center rounded-full border border-stone-300 bg-white px-6 py-3 text-sm font-semibold text-stone-800 hover:border-stone-400 hover:bg-stone-50 transition cursor-pointer"
-                      >
-                        How it works
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => navigate('/register')}
-                        className="inline-flex items-center gap-2 rounded-full bg-teal-700 px-6 py-3 text-sm font-semibold text-white hover:bg-teal-800 transition cursor-pointer"
-                      >
-                        Get started free
-                        <ArrowRight className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => navigate('/login')}
-                        className="inline-flex items-center rounded-full border border-stone-300 bg-white px-6 py-3 text-sm font-semibold text-stone-800 hover:border-stone-400 hover:bg-stone-50 transition cursor-pointer"
-                      >
-                        Try the demo
-                      </button>
-                    </>
-                  )}
-                </div>
-
-                <p className="text-xs text-stone-500 pt-1">
-                  Free personal accounts · Private on your device · No bank connection needed
-                </p>
-              </div>
-
-              {/* Right Calm Daily Snapshot (Static Visual Example — Zero Clutter) */}
-              <div className="lg:col-span-5 lg:col-start-8">
-                <div className="rounded-2xl border border-stone-200/90 bg-white p-6 sm:p-7 shadow-[0_12px_36px_rgba(28,25,23,0.06)]">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-stone-500">Safe to spend today</span>
-                    <span className="font-medium text-teal-700">9 days until payday</span>
-                  </div>
-
-                  <div className="mt-3 flex items-baseline gap-2">
-                    <span className="text-4xl sm:text-[2.75rem] font-bold tracking-tight text-stone-900 tabular-nums">
-                      ₱640
-                    </span>
-                    <span className="text-sm text-stone-400">left today</span>
-                  </div>
-
-                  <div className="mt-4 space-y-2">
-                    <div className="h-1.5 w-full rounded-full bg-stone-100 overflow-hidden">
-                      <div className="h-full w-[80%] rounded-full bg-teal-600" />
-                    </div>
-                    <div className="flex items-center justify-between text-xs text-stone-500 tabular-nums">
-                      <span>₱160 spent today</span>
-                      <span>₱800 daily limit</span>
-                    </div>
-                  </div>
-
-                  <div className="mt-6 pt-5 border-t border-stone-100 space-y-3">
-                    <div className="text-xs font-medium text-stone-400">
-                      Protected before calculating your limit
-                    </div>
-
-                    <div className="space-y-2.5 text-sm">
-                      <div className="flex items-center justify-between">
-                        <span className="flex items-center gap-2.5 text-stone-600">
-                          <span className="h-2 w-2 rounded-full bg-teal-600" />
-                          Savings set aside
-                        </span>
-                        <span className="font-semibold text-stone-900 tabular-nums">
-                          ₱3,000
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="flex items-center gap-2.5 text-stone-600">
-                          <span className="h-2 w-2 rounded-full bg-stone-400" />
-                          Upcoming bills
-                        </span>
-                        <span className="font-semibold text-stone-900 tabular-nums">
-                          ₱2,500
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="flex items-center gap-2.5 text-stone-600">
-                          <span className="h-2 w-2 rounded-full bg-amber-600/80" />
-                          Group trip fund (separate)
-                        </span>
-                        <span className="font-semibold text-stone-900 tabular-nums">
-                          ₱2,400
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <p className="mt-5 pt-4 border-t border-stone-100 text-xs text-stone-500 leading-relaxed">
-                    Even with <span className="font-medium text-stone-700 tabular-nums">₱14,940</span> across
-                    your wallets, only the <span className="font-medium text-stone-700 tabular-nums">₱7,040</span> that’s
-                    truly yours to spend shapes your daily limit.
-                  </p>
-                </div>
-              </div>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              {isAuthenticated ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/dashboard')}
+                    className="inline-flex items-center gap-2 rounded-full bg-teal-700 px-6 py-3 text-sm font-semibold text-white hover:bg-teal-800 transition cursor-pointer"
+                  >
+                    Open your workspace
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollTo('how-it-works')}
+                    className="inline-flex items-center rounded-full border border-stone-300 bg-white px-6 py-3 text-sm font-semibold text-stone-800 hover:border-stone-400 hover:bg-stone-50 transition cursor-pointer"
+                  >
+                    How it works
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/register')}
+                    className="inline-flex items-center gap-2 rounded-full bg-teal-700 px-6 py-3 text-sm font-semibold text-white hover:bg-teal-800 transition cursor-pointer"
+                  >
+                    Get started free
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/login')}
+                    className="inline-flex items-center rounded-full border border-stone-300 bg-white px-6 py-3 text-sm font-semibold text-stone-800 hover:border-stone-400 hover:bg-stone-50 transition cursor-pointer"
+                  >
+                    Try the demo
+                  </button>
+                </>
+              )}
             </div>
+
+            <p className="text-xs text-stone-500 pt-1">
+              Free personal accounts · Private on your device · No bank connection needed
+            </p>
           </div>
         </section>
 

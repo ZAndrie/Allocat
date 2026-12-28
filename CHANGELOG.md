@@ -8,7 +8,7 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 - **Summary**: Rebuilt the public landing page with a restrained editorial design—removing bloated simulator/preview widgets, rainbow card walls, visual clichés, and technical developer jargon in favor of warm, plain-English copy.
 - **Highlights**:
   - Minimal universal navbar (**How it works**, **Features**, **Questions**, plus clean auth CTAs)
-  - Calm editorial hero paired with a clean daily Safe-to-Spend snapshot example
+  - Clean, centered editorial hero with zero side cards or distracting widgets
   - Unboxed 3-step explanation, asymmetric plain-English feature list, everyday FAQ, and quiet closing invitation & footer
 
 ## `v0.5.2-public-homepage` — Refined Informational Public Homepage & Auth Gate (2026-12-28)
