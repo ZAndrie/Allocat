@@ -58,7 +58,8 @@ Read these before making architectural, schema, or production changes:
 3. [Financial Rules, Formulas & Feature Constraints](docs/02-financial-rules-and-formulas.md)
 4. [Data Schema, Ledger Invariants & Sync Contract](docs/03-data-schema-and-sync.md)
 5. [Build Roadmap & SQLite-to-Neon Production Guide](docs/04-roadmap-and-neon-production.md)
-6. [Labeled GitHub Push & Release Changelog](CHANGELOG.md)
+6. [Neon PostgreSQL + Microsoft Azure + Vercel Deployment Guide](docs/05-azure-neon-deployment.md)
+7. [Labeled GitHub Push & Release Changelog](CHANGELOG.md)
 
 ## Current Status
 
@@ -104,15 +105,17 @@ docker compose down
    npm run dev
    ```
 
-## Deploying Production (Neon PostgreSQL + Render/Railway + Vercel)
+## Deploying Production (Neon PostgreSQL + Microsoft Azure + Vercel)
+
+See the complete step-by-step guide in [docs/05-azure-neon-deployment.md](docs/05-azure-neon-deployment.md) (including Azure CLI commands, Azure Container Apps, Azure App Service, Azure Blob Storage, and GitHub Actions automation).
 
 1. **Database (Neon Serverless PostgreSQL)**: Create a project at [neon.tech](https://neon.tech) and copy both the **Pooled connection string** (`DB_URL`) and the **Direct connection string** (`DIRECT_DB_URL`).
-2. **Backend API (Render, Railway, or Fly.io)**: Deploy the `backend/` folder using `backend/Dockerfile` and set the environment variables from `backend/.env.example`:
+2. **Backend API (Microsoft Azure Container Apps / App Service, Render, or Railway)**: Deploy the `backend/` folder using `backend/Dockerfile` (**FrankenPHP + PHP 8.4**) and set the environment variables from `backend/.env.example`:
    - `APP_ENV=production`, `APP_DEBUG=false`, `APP_KEY` (run `php artisan key:generate --show`), `APP_URL=https://<your-api-domain>`
-   - `DB_CONNECTION=pgsql`, `DB_URL=<neon-pooled-url>`, `DIRECT_DB_URL=<neon-direct-url>`
+   - `DB_CONNECTION=pgsql`, `DB_URL=<neon-pooled-url>`, `DIRECT_DB_URL=<neon-direct-url>`, `DB_SSLMODE=require`
    - `FRONTEND_URLS=https://allocat-ph.vercel.app`
-   - Optional cloud receipt storage: `RECEIPT_DISK=s3` + `AWS_*` credentials (Cloudflare R2 or S3; defaults to `public` disk)
-   - `backend/docker/start.sh` automatically runs `php artisan migrate --force` via `DIRECT_DB_URL` before serving requests on `$PORT`.
+   - Permanent receipt storage: **Azure Blob Storage** (`RECEIPT_DISK=azure` + `AZURE_STORAGE_*`) or **Cloudflare R2 / S3** (`RECEIPT_DISK=s3` + `AWS_*`)
+   - `backend/docker/start.sh` automatically supports `PORT` & Azure's `WEBSITES_PORT` and runs `php artisan migrate --force` via `DIRECT_DB_URL` before starting FrankenPHP.
 3. **Frontend PWA (Vercel)**:
    - **Root Directory**: `frontend` | **Framework Preset**: `Vite` | **Build Command**: `npm run build` | **Output Directory**: `dist`
    - Add environment variable `VITE_API_URL=https://<your-api-domain>` and redeploy — `frontend/vercel.json` handles SPA route rewrites and PWA service-worker cache headers automatically.

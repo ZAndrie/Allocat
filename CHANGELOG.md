@@ -33,6 +33,14 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v1.2.0-azure-neon-ready` — Neon PostgreSQL + Microsoft Azure Production Readiness (2026-12-28)
+- **Summary**: Hardened the Laravel 13 backend container, database migrations, storage drivers, and CI/CD tooling specifically for **Neon Serverless PostgreSQL** + **Microsoft Azure** (Azure Container Apps & Azure App Service for Containers).
+- **Highlights**:
+  - **Production FrankenPHP Server**: Upgraded `backend/Dockerfile` from PHP's dev server to **FrankenPHP (`dunglas/frankenphp:1-php8.4-alpine`)** with `backend/docker/Caddyfile` (`zstd`/`br`/`gzip`, `auto_https off`), production PHP/OPcache/upload limits, and automatic `PORT` / Azure `WEBSITES_PORT` detection in `backend/docker/start.sh`
+  - **Azure Warmup & Storage**: Replaced root `GET /` Blade view with a fast headless JSON `200 OK` status response for Azure warmup probes, installed `azure-oss/storage-blob-laravel` (`^2.2`), and wired the `azure` receipt disk (`RECEIPT_DISK=azure`) alongside `s3` (R2/S3) and `public`
+  - **Neon Migration Cleanup**: Removed redundant `(user_id, occurred_at)` index from `2026_12_28_090000_add_performance_indexes.php` so Postgres writes stay lean
+  - **Deployment Guide & Automation**: Added `docs/05-azure-neon-deployment.md` (copy-paste Azure CLI + Portal + Neon + Vercel guide) and `.github/workflows/deploy-azure-backend.yml` (runs PHPUnit + builds via `az acr build` + updates Azure Container Apps)
+
 ## `v1.1.1-deploy-ready` — Pre-Deployment Hardening (Docker Same-Origin API & S3/R2 Driver) (2026-12-28)
 - **Summary**: Fixed two pre-deployment blockers caught during launch audit so both Docker Compose and cloud (Neon + Render/Railway + Cloudflare R2 + Vercel) deployments work cleanly on the first deploy.
 - **Highlights**:

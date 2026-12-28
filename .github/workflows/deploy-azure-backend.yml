@@ -1,0 +1,65 @@
+name: Deploy Allocat Backend to Azure Container Apps
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite, pdo_pgsql, gd, intl, zip, bcmath
+          coverage: none
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Run Laravel PHPUnit test suite
+        env:
+          APP_ENV: testing
+          APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
+        run: php artisan test
+
+      - name: Azure Login
+        if: ${{ secrets.AZURE_CREDENTIALS != '' && vars.AZURE_ACR_NAME != '' }}
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Build & Push FrankenPHP image to Azure Container Registry
+        if: ${{ secrets.AZURE_CREDENTIALS != '' && vars.AZURE_ACR_NAME != '' }}
+        working-directory: .
+        run: |
+          IMAGE_TAG="${GITHUB_REF_NAME//[^a-zA-Z0-9._-]/-}"
+          az acr build \
+            --registry "${{ vars.AZURE_ACR_NAME }}" \
+            --image "allocat-api:${IMAGE_TAG}" \
+            --image "allocat-api:latest" \
+            ./backend
+
+      - name: Update Azure Container App revision
+        if: ${{ secrets.AZURE_CREDENTIALS != '' && vars.AZURE_ACR_NAME != '' && vars.AZURE_CONTAINER_APP != '' }}
+        run: |
+          IMAGE_TAG="${GITHUB_REF_NAME//[^a-zA-Z0-9._-]/-}"
+          az containerapp update \
+            --name "${{ vars.AZURE_CONTAINER_APP }}" \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+            --image "${{ vars.AZURE_ACR_NAME }}.azurecr.io/allocat-api:${IMAGE_TAG}"

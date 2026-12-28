@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('transactions', function (Blueprint $table): void {
-            $table->index(['user_id', 'occurred_at'], 'idx_transactions_user_occurred');
+            // (user_id, occurred_at) is already indexed in 2026_12_28_080000_create_financial_tables
             $table->index(['user_id', 'bucket_id', 'is_shared_pot'], 'idx_transactions_user_bucket_shared');
         });
 
@@ -21,7 +21,6 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('transactions', function (Blueprint $table): void {
-            $table->dropIndex('idx_transactions_user_occurred');
             $table->dropIndex('idx_transactions_user_bucket_shared');
         });
 

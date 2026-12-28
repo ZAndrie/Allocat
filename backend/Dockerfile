@@ -1,19 +1,8 @@
-FROM php:8.4-cli-alpine
+FROM dunglas/frankenphp:1-php8.4-alpine
 
-# Install system dependencies & PHP extensions required for Laravel 13 + PostgreSQL/SQLite + Receipts
-RUN apk add --no-cache \
-    bash \
-    curl \
-    libpng-dev \
-    libjpeg-turbo-dev \
-    libwebp-dev \
-    libzip-dev \
-    postgresql-dev \
-    sqlite-dev \
-    icu-dev \
-    && docker-php-ext-configure gd --with-jpeg --with-webp \
-    && docker-php-ext-install -j$(nproc) \
-        pdo \
+# Install system utilities & PHP extensions for Laravel 13 + Neon PostgreSQL + Azure + Receipts
+RUN apk add --no-cache bash curl \
+    && install-php-extensions \
         pdo_pgsql \
         pdo_sqlite \
         bcmath \
@@ -31,16 +20,18 @@ RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoload
 
 COPY . .
 
-# Install production OPcache tuning & strip any Windows CRLF line endings from start.sh
-RUN cp docker/php-opcache.ini /usr/local/etc/php/conf.d/99-allocat-opcache.ini \
-    && sed -i 's/\r$//' docker/start.sh \
+# Install Caddyfile & production PHP/OPcache config, normalize line endings for Windows checkouts
+RUN cp docker/Caddyfile /etc/caddy/Caddyfile \
+    && cp docker/php-opcache.ini /usr/local/etc/php/conf.d/99-allocat-production.ini \
+    && sed -i 's/\r$//' docker/start.sh /etc/caddy/Caddyfile \
     && chmod +x docker/start.sh \
     && mkdir -p storage/app/public storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
     && composer dump-autoload --optimize --no-dev
 
+# Default port for Azure Container Apps, Azure App Service (WEBSITES_PORT=8000), Render, Railway & Compose
 EXPOSE 8000
 
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=5 \
-    CMD curl -fsS http://127.0.0.1:${PORT:-8000}/api/v1/health >/dev/null 2>&1 || exit 1
+    CMD curl -fsS "http://127.0.0.1:${PORT:-${WEBSITES_PORT:-8000}}/api/v1/health" >/dev/null 2>&1 || exit 1
 
 CMD ["./docker/start.sh"]

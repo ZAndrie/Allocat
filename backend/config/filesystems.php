@@ -20,8 +20,8 @@ return [
     | Receipt Storage Disk
     |--------------------------------------------------------------------------
     |
-    | Uses "public" in local development and switches to "s3" (Cloudflare R2
-    | or S3-compatible bucket) in production via RECEIPT_DISK=s3.
+    | Uses "public" in local development, "azure" for Microsoft Azure Blob
+    | Storage, or "s3" for Cloudflare R2 / AWS S3 in production.
     |
     */
 
@@ -68,6 +68,16 @@ return [
             'url' => env('AWS_URL'),
             'endpoint' => env('AWS_ENDPOINT'),
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
+            'throw' => false,
+            'report' => false,
+        ],
+
+        'azure' => [
+            'driver' => 'azure-storage-blob',
+            'connection_string' => env('AZURE_STORAGE_CONNECTION_STRING'),
+            'container' => env('AZURE_STORAGE_CONTAINER', 'receipts'),
+            'prefix' => env('AZURE_STORAGE_PREFIX'),
+            'url' => env('AZURE_STORAGE_URL'),
             'throw' => false,
             'report' => false,
         ],

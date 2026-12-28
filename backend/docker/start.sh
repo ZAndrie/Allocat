@@ -29,7 +29,7 @@ fi
 # Ensure public storage symlink exists for local/public disk receipts
 php artisan storage:link --no-interaction || true
 
-# Run migrations safely (prefers Neon DIRECT_DB_URL if set so PgBouncer pooling never blocks DDL)
+# Run migrations safely (prefers Neon DIRECT_DB_URL so PgBouncer transaction pooling never blocks DDL)
 if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then
   MIGRATE_ATTEMPTS=0
   MAX_ATTEMPTS=20
@@ -61,7 +61,13 @@ else
   php artisan route:cache
 fi
 
-PORT_TO_USE="${PORT:-8000}"
+# Support Azure App Service (WEBSITES_PORT), Azure Container Apps / Render / Railway (PORT), and default 8000
+export PORT="${PORT:-${WEBSITES_PORT:-8000}}"
+echo "Starting Allocat Laravel 13 API on 0.0.0.0:${PORT}"
+
+if command -v frankenphp >/dev/null 2>&1; then
+  exec frankenphp run --config /etc/caddy/Caddyfile --adapter caddyfile
+fi
+
 export PHP_CLI_SERVER_WORKERS="${PHP_CLI_SERVER_WORKERS:-4}"
-echo "Starting Allocat Laravel 13 API on 0.0.0.0:${PORT_TO_USE} (${PHP_CLI_SERVER_WORKERS} workers)"
-exec php artisan serve --host=0.0.0.0 --port="${PORT_TO_USE}"
+exec php artisan serve --host=0.0.0.0 --port="${PORT}"
