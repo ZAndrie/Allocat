@@ -9,7 +9,8 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 - **Highlights**:
   - Widened landing layout container (`max-w-7xl`) for fuller, better-proportioned wide desktop framing
   - Asymmetric broadsheet header and full-width horizontal step rows (`01` / `02` / `03`) with oversized sculptural numerals in **How it works**
-  - Rebalanced **Everyday Features** into a full-width header + balanced `3 × 2` unboxed editorial layout (eliminating the empty lower-left space) and anchored a Demo callout in the **Common questions** left column
+  - Rebalanced **Everyday Features** into a full-width header + balanced `3 × 2` unboxed editorial layout with luminous teal hover highlights
+  - Added immediate smooth hover-open dropdowns and soft active row illumination to **Common questions** (preserving tap/click and keyboard accessibility)
 
 ## `v0.5.6-white-green-bands` — Alternating White & Brand Green Section Scheme (2026-12-28)
 - **Summary**: Divided the landing page into crisp alternating **White** and **Allocat Green (`teal-800`)** sections with high-contrast Times New Roman typography and hairline dividers.

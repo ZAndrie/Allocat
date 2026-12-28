@@ -554,22 +554,30 @@ export function LandingPage({ state }: LandingPageProps) {
               </dl>
             </div>
 
-            {/* Balanced 3x2 Unboxed Editorial Feature Columns */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-10 lg:gap-x-12 gap-y-10">
+            {/* Balanced 3x2 Unboxed Editorial Feature Columns with Luminous Hover */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 lg:gap-x-8 gap-y-6">
               {FEATURES.map((feature, idx) => (
                 <div
                   key={feature.title}
-                  className="border-t border-stone-200 pt-6 space-y-2.5"
+                  className="group relative rounded-xl border-t border-stone-200 p-6 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-transparent hover:bg-teal-50/75 hover:shadow-[0_12px_32px_rgba(15,118,110,0.11)] hover:ring-1 hover:ring-teal-700/20 cursor-default"
                 >
-                  <div className="text-xs italic text-teal-800/80 tabular-nums">
-                    0{idx + 1}
+                  {/* Animated Top Teal Highlight Bar */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-0 h-[2px] origin-left scale-x-0 rounded-t-xl bg-teal-700 transition-transform duration-300 ease-out group-hover:scale-x-100"
+                  />
+
+                  <div className="space-y-2.5">
+                    <div className="text-xs italic text-teal-800/70 transition-colors duration-300 group-hover:text-teal-700 tabular-nums">
+                      0{idx + 1}
+                    </div>
+                    <h3 className="text-2xl font-normal tracking-[-0.015em] text-stone-900 leading-snug transition-colors duration-300 group-hover:text-teal-900">
+                      {feature.title}
+                    </h3>
+                    <p className="text-base text-stone-600 leading-relaxed transition-colors duration-300 group-hover:text-stone-800">
+                      {feature.body}
+                    </p>
                   </div>
-                  <h3 className="text-2xl font-normal tracking-[-0.015em] text-stone-900 leading-snug">
-                    {feature.title}
-                  </h3>
-                  <p className="text-base text-stone-600 leading-relaxed">
-                    {feature.body}
-                  </p>
                 </div>
               ))}
             </div>
@@ -617,7 +625,13 @@ export function LandingPage({ state }: LandingPageProps) {
                   const isOpen = openFaq === idx;
                   const panelId = `faq-answer-${idx}`;
                   return (
-                    <div key={item.question}>
+                    <div
+                      key={item.question}
+                      onMouseEnter={() => setOpenFaq(idx)}
+                      className={`relative px-4 -mx-4 rounded-lg transition-colors duration-300 ${
+                        isOpen ? 'bg-white/[0.06]' : 'hover:bg-white/[0.04]'
+                      }`}
+                    >
                       <button
                         type="button"
                         aria-expanded={isOpen}
@@ -625,23 +639,35 @@ export function LandingPage({ state }: LandingPageProps) {
                         onClick={() => setOpenFaq(isOpen ? null : idx)}
                         className="flex w-full items-center justify-between gap-4 py-5 text-left cursor-pointer group"
                       >
-                        <span className="text-lg sm:text-xl font-normal text-white group-hover:text-teal-100 transition-colors">
+                        <span
+                          className={`text-lg sm:text-xl font-normal transition-colors duration-200 ${
+                            isOpen ? 'text-white' : 'text-white/90 group-hover:text-white'
+                          }`}
+                        >
                           {item.question}
                         </span>
                         <ChevronDown
-                          className={`h-4 w-4 shrink-0 text-teal-200/80 transition-transform duration-200 ${
+                          className={`h-4 w-4 shrink-0 text-teal-200/80 transition-transform duration-300 ${
                             isOpen ? 'rotate-180 text-white' : ''
                           }`}
                         />
                       </button>
-                      {isOpen && (
-                        <div
-                          id={panelId}
-                          className="pb-5 pr-8 text-base text-teal-50/85 leading-relaxed"
-                        >
-                          {item.answer}
+
+                      {/* Smooth CSS Grid Dropdown */}
+                      <div
+                        id={panelId}
+                        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+                          isOpen
+                            ? 'grid-rows-[1fr] opacity-100'
+                            : 'grid-rows-[0fr] opacity-0'
+                        }`}
+                      >
+                        <div className="overflow-hidden">
+                          <div className="pb-5 pr-8 text-base text-teal-50/90 leading-relaxed">
+                            {item.answer}
+                          </div>
                         </div>
-                      )}
+                      </div>
                     </div>
                   );
                 })}
