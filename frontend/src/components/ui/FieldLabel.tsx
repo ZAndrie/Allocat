@@ -6,7 +6,11 @@
 export function RequiredMark() {
   return (
     <>
-      <span className="ml-0.5 font-normal text-[#059669]" aria-hidden="true">
+      <span
+        className="ml-0.5 font-normal"
+        style={{ color: 'var(--ws-accent, #059669)' }}
+        aria-hidden="true"
+      >
         *
       </span>
       <span className="sr-only"> (required)</span>
@@ -16,7 +20,14 @@ export function RequiredMark() {
 
 export function OptionalTag() {
   return (
-    <span className="ml-1.5 inline-flex items-center rounded border border-[#E4E4E7] bg-[#F4F4F5] px-1.5 py-0.5 text-[10px] font-normal leading-none tracking-normal normal-case text-[#71717A] align-middle">
+    <span
+      style={{
+        borderColor: 'var(--ws-border, #E4E4E7)',
+        backgroundColor: 'var(--ws-surface-muted, #F4F4F5)',
+        color: 'var(--ws-text-muted, #71717A)',
+      }}
+      className="ml-1.5 inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-normal leading-none tracking-normal normal-case align-middle"
+    >
       Optional
     </span>
   );

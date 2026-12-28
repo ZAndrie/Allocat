@@ -5,7 +5,6 @@ import {
   ArrowRight,
   BarChart3,
   Check,
-  ChevronDown,
   Flame,
   HandCoins,
   PiggyBank,
@@ -28,7 +27,6 @@ import {
   type AllowanceCycle,
   type ColorThemeId,
   type CurrencyCode,
-  type RolloverMode,
   type TrackerModulesConfig,
   type TrackerPresetId,
 } from '../../core';
@@ -37,7 +35,6 @@ import {
   AllocatLogo,
   CustomDatePicker,
   CustomSelect,
-  CustomSwitch,
   OptionalTag,
   RequiredMark,
 } from '../../components';
@@ -114,22 +111,14 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
   });
   const [colorTheme, setColorTheme] = useState<ColorThemeId>('charcoal-emerald');
 
-  const [displayName, setDisplayName] = useState(defaultName);
   const [currencyCode, setCurrencyCode] = useState<CurrencyCode>('PHP');
   const [cycle, setCycle] = useState<AllowanceCycle>('BIWEEKLY');
   const [nextDate, setNextDate] = useState(nextCycleDateKey(todayKey, 'BIWEEKLY'));
-  const [rolloverMode, setRolloverMode] = useState<RolloverMode>('SPREAD_REMAINING');
 
-  const [simpleWalletMode, setSimpleWalletMode] = useState(false);
+  const [splitWallets, setSplitWallets] = useState(false);
   const [cashInput, setCashInput] = useState('');
   const [ewalletInput, setEwalletInput] = useState('');
   const [bankInput, setBankInput] = useState('');
-  const [emergencyInput, setEmergencyInput] = useState('');
-
-  const [savingsTargetPct, setSavingsTargetPct] = useState('20');
-  const [enableSplit, setEnableSplit] = useState(false);
-  const [splitInput, setSplitInput] = useState('');
-  const [showMoreOptions, setShowMoreOptions] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const sym = getCurrencySymbol(currencyCode);
@@ -171,33 +160,30 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
 
   const totalStartingCents =
     Math.max(0, pesosToCents(cashInput)) +
-    (simpleWalletMode
-      ? 0
-      : Math.max(0, pesosToCents(ewalletInput)) + Math.max(0, pesosToCents(bankInput)));
+    (splitWallets
+      ? Math.max(0, pesosToCents(ewalletInput)) + Math.max(0, pesosToCents(bankInput))
+      : 0);
 
   const handleFinish = async () => {
     setBusy(true);
     try {
       await completeOnboarding({
-        displayName: displayName || 'User',
+        displayName: defaultName.trim() || 'User',
         currencyCode,
         trackerPreset: preset,
         colorTheme,
-        savingsTargetPercent: Math.max(
-          5,
-          Math.min(80, parseInt(savingsTargetPct || '20', 10) || 20)
-        ),
+        savingsTargetPercent: 20,
         enabledModules: modules,
         allowanceCycle: cycle,
         nextAllowanceDate: nextDate,
-        rolloverMode,
-        simpleWalletMode,
+        rolloverMode: 'SPREAD_REMAINING',
+        simpleWalletMode: !splitWallets,
         startingCashCents: Math.max(0, pesosToCents(cashInput)),
-        startingGcashCents: Math.max(0, pesosToCents(ewalletInput)),
-        startingMayaCents: Math.max(0, pesosToCents(bankInput)),
-        initialEmergencyFundCents: Math.max(0, pesosToCents(emergencyInput)),
-        enableStarterSplitRule: enableSplit && modules.showPlan,
-        starterSplitAmountCents: Math.max(0, pesosToCents(splitInput)),
+        startingGcashCents: splitWallets ? Math.max(0, pesosToCents(ewalletInput)) : 0,
+        startingMayaCents: splitWallets ? Math.max(0, pesosToCents(bankInput)) : 0,
+        initialEmergencyFundCents: 0,
+        enableStarterSplitRule: false,
+        starterSplitAmountCents: 0,
       });
       navigate('/dashboard');
     } finally {
@@ -626,20 +612,56 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
             </div>
           )}
 
-          {/* STEP 3: SIMPLE BUDGET SETUP */}
+          {/* STEP 3: CALM, EFFORTLESS 3-PART BUDGET SETUP */}
           {step === 3 && (
-            <div className="space-y-5">
+            <div className="space-y-6">
               <div>
                 <h2 className="text-3xl font-normal tracking-[-0.02em] leading-tight">
                   Set up your budget
                 </h2>
                 <p className="mt-1 text-sm" style={{ color: 'var(--ws-text-muted)' }}>
-                  Enter what you have now and when your next money arrives.
+                  Just the basics — you can add wallets, savings goals, and rules anytime later.
                 </p>
               </div>
 
-              {/* Row 1: Currency & Next Payday */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              {/* 1. Pay Frequency */}
+              <div>
+                <label className="block text-sm mb-2" style={{ color: 'var(--ws-text)' }}>
+                  How often do you get money?
+                  <RequiredMark />
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                  {CYCLES.map((c) => {
+                    const active = cycle === c.value;
+                    return (
+                      <button
+                        key={c.value}
+                        type="button"
+                        onClick={() => handleCycleSelect(c.value)}
+                        style={
+                          active
+                            ? {
+                                backgroundColor: 'var(--ws-accent)',
+                                color: isDarkTheme ? '#09090B' : '#FFFFFF',
+                                borderColor: 'var(--ws-accent)',
+                              }
+                            : {
+                                borderColor: 'var(--ws-border)',
+                                color: 'var(--ws-text)',
+                                backgroundColor: 'var(--ws-surface)',
+                              }
+                        }
+                        className="rounded-xl border px-3 py-2.5 text-xs font-semibold transition cursor-pointer"
+                      >
+                        {c.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 2. Currency & Next Payday */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm mb-1.5" style={{ color: 'var(--ws-text)' }}>
                     Currency
@@ -671,63 +693,31 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                 </div>
               </div>
 
-              {/* Row 2: How often do you get money? */}
-              <div>
-                <label className="block text-sm mb-1.5" style={{ color: 'var(--ws-text)' }}>
-                  How often do you get money?
-                  <RequiredMark />
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                  {CYCLES.map((c) => {
-                    const active = cycle === c.value;
-                    return (
-                      <button
-                        key={c.value}
-                        type="button"
-                        onClick={() => handleCycleSelect(c.value)}
-                        style={
-                          active
-                            ? {
-                                backgroundColor: 'var(--ws-primary)',
-                                color: 'var(--ws-primary-fg)',
-                                borderColor: 'var(--ws-primary)',
-                              }
-                            : {
-                                borderColor: 'var(--ws-border)',
-                                color: 'var(--ws-text)',
-                                backgroundColor: 'var(--ws-surface)',
-                              }
-                        }
-                        className="rounded-xl border px-3 py-2.5 text-xs font-semibold transition cursor-pointer"
-                      >
-                        {c.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Row 3: Starting Money */}
-              <div className="space-y-2.5 pt-3 border-t" style={{ borderColor: 'var(--ws-border)' }}>
+              {/* 3. Simple Starting Balance (Optional) */}
+              <div className="space-y-3 pt-4 border-t" style={{ borderColor: 'var(--ws-border)' }}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm font-semibold">How much do you have right now?</span>
-                  <span
-                    className="text-xs font-semibold tabular-nums rounded-full px-2.5 py-0.5"
-                    style={{
-                      backgroundColor: 'var(--ws-accent-soft)',
-                      color: 'var(--ws-accent)',
-                    }}
+                  <label className="text-sm font-medium" style={{ color: 'var(--ws-text)' }}>
+                    Starting balance
+                    <OptionalTag />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setSplitWallets((prev) => !prev)}
+                    style={{ color: 'var(--ws-accent)' }}
+                    className="text-xs underline underline-offset-4 hover:opacity-80 transition cursor-pointer"
                   >
-                    Total: {formatMoney(totalStartingCents, currencyCode)}
-                  </span>
+                    {splitWallets ? 'Use one simple total instead' : 'Split by Cash, E-Wallet & Bank'}
+                  </button>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  <div className={simpleWalletMode ? 'sm:col-span-3' : ''}>
-                    <label className="block text-xs mb-1" style={{ color: 'var(--ws-text)' }}>
-                      {simpleWalletMode ? `Total money (${sym})` : `Cash on hand (${sym})`}
-                      <OptionalTag />
-                    </label>
+                {!splitWallets ? (
+                  <div className="relative">
+                    <span
+                      className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-base font-semibold"
+                      style={{ color: 'var(--ws-text-muted)' }}
+                    >
+                      {sym}
+                    </span>
                     <input
                       type="number"
                       inputMode="decimal"
@@ -741,15 +731,35 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                         borderColor: 'var(--ws-border)',
                         color: 'var(--ws-text)',
                       }}
-                      className="w-full rounded-xl border px-3.5 py-2.5 text-sm font-bold tabular-nums focus:outline-none"
+                      className="w-full rounded-xl border py-3 pl-9 pr-4 text-base font-bold tabular-nums focus:outline-none"
                     />
                   </div>
-                  {!simpleWalletMode && (
-                    <>
+                ) : (
+                  <div className="space-y-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      <div>
+                        <label className="block text-xs mb-1" style={{ color: 'var(--ws-text-muted)' }}>
+                          Cash ({sym})
+                        </label>
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          min="0"
+                          step="0.01"
+                          placeholder="0.00"
+                          value={cashInput}
+                          onChange={(e) => setCashInput(e.target.value)}
+                          style={{
+                            backgroundColor: 'var(--ws-surface)',
+                            borderColor: 'var(--ws-border)',
+                            color: 'var(--ws-text)',
+                          }}
+                          className="w-full rounded-xl border px-3.5 py-2.5 text-sm font-bold tabular-nums focus:outline-none"
+                        />
+                      </div>
                       <div>
                         <label className="block text-xs mb-1" style={{ color: 'var(--ws-text-muted)' }}>
                           E-Wallet ({sym})
-                          <OptionalTag />
                         </label>
                         <input
                           type="number"
@@ -760,7 +770,7 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                           value={ewalletInput}
                           onChange={(e) => setEwalletInput(e.target.value)}
                           style={{
-                            backgroundColor: 'var(--ws-surface-muted)',
+                            backgroundColor: 'var(--ws-surface)',
                             borderColor: 'var(--ws-border)',
                             color: 'var(--ws-text)',
                           }}
@@ -770,7 +780,6 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                       <div>
                         <label className="block text-xs mb-1" style={{ color: 'var(--ws-text-muted)' }}>
                           Bank ({sym})
-                          <OptionalTag />
                         </label>
                         <input
                           type="number"
@@ -781,179 +790,26 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                           value={bankInput}
                           onChange={(e) => setBankInput(e.target.value)}
                           style={{
-                            backgroundColor: 'var(--ws-surface-muted)',
+                            backgroundColor: 'var(--ws-surface)',
                             borderColor: 'var(--ws-border)',
                             color: 'var(--ws-text)',
                           }}
                           className="w-full rounded-xl border px-3.5 py-2.5 text-sm font-bold tabular-nums focus:outline-none"
                         />
                       </div>
-                    </>
-                  )}
-                </div>
-              </div>
-
-              {/* Optional Fine-Tuning (Collapsed by default so setup stays effortless) */}
-              <div
-                className="rounded-xl border transition"
-                style={{
-                  borderColor: 'var(--ws-border)',
-                  backgroundColor: 'var(--ws-surface-muted)',
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => setShowMoreOptions((prev) => !prev)}
-                  className="w-full flex items-center justify-between px-4 py-3 text-left text-xs font-semibold cursor-pointer"
-                  style={{ color: 'var(--ws-text)' }}
-                >
-                  <span>More options (savings goal, wallet mode, display name)</span>
-                  <ChevronDown
-                    className={`h-4 w-4 transition-transform duration-150 ${
-                      showMoreOptions ? 'rotate-180' : ''
-                    }`}
-                    style={{ color: 'var(--ws-text-muted)' }}
-                  />
-                </button>
-
-                {showMoreOptions && (
-                  <div
-                    className="px-4 pb-4 pt-2 space-y-3.5 border-t"
-                    style={{ borderColor: 'var(--ws-border)' }}
-                  >
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs mb-1" style={{ color: 'var(--ws-text-muted)' }}>
-                          Display name
-                          <OptionalTag />
-                        </label>
-                        <input
-                          type="text"
-                          placeholder="e.g., Alex"
-                          value={displayName}
-                          onChange={(e) => setDisplayName(e.target.value)}
-                          style={{
-                            backgroundColor: 'var(--ws-surface)',
-                            borderColor: 'var(--ws-border)',
-                            color: 'var(--ws-text)',
-                          }}
-                          className="w-full rounded-xl border px-3 py-2 text-xs font-medium focus:outline-none"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs mb-1" style={{ color: 'var(--ws-text-muted)' }}>
-                          If I have leftover daily budget
-                        </label>
-                        <CustomSelect
-                          size="sm"
-                          value={rolloverMode}
-                          onChange={(v) => setRolloverMode(v as RolloverMode)}
-                          options={[
-                            { value: 'SPREAD_REMAINING', label: 'Spread evenly over remaining days' },
-                            { value: 'CARRY_TOMORROW', label: "Add to tomorrow's budget" },
-                          ]}
-                        />
-                      </div>
                     </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs mb-1" style={{ color: 'var(--ws-text-muted)' }}>
-                          Set aside for emergencies ({sym})
-                          <OptionalTag />
-                        </label>
-                        <input
-                          type="number"
-                          inputMode="decimal"
-                          min="0"
-                          step="0.01"
-                          placeholder="0.00"
-                          value={emergencyInput}
-                          onChange={(e) => setEmergencyInput(e.target.value)}
-                          style={{
-                            backgroundColor: 'var(--ws-surface)',
-                            borderColor: 'var(--ws-border)',
-                            color: 'var(--ws-text)',
-                          }}
-                          className="w-full rounded-xl border px-3 py-2 text-xs font-bold tabular-nums focus:outline-none"
-                        />
-                      </div>
-
-                      <div className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2" style={{ borderColor: 'var(--ws-border)', backgroundColor: 'var(--ws-surface)' }}>
-                        <div>
-                          <div className="text-xs font-semibold">Single balance mode</div>
-                          <div className="text-[11px]" style={{ color: 'var(--ws-text-muted)' }}>
-                            Track one total instead of separate wallets
-                          </div>
-                        </div>
-                        <CustomSwitch
-                          checked={simpleWalletMode}
-                          onChange={setSimpleWalletMode}
-                          ariaLabel="Single balance mode"
-                        />
-                      </div>
+                    <div className="text-right text-xs tabular-nums" style={{ color: 'var(--ws-text-muted)' }}>
+                      Total:{' '}
+                      <strong style={{ color: 'var(--ws-accent)' }}>
+                        {formatMoney(totalStartingCents, currencyCode)}
+                      </strong>
                     </div>
-
-                    {modules.showPlan && (
-                      <div
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-3 py-2.5"
-                        style={{ borderColor: 'var(--ws-border)', backgroundColor: 'var(--ws-surface)' }}
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <CustomSwitch
-                            checked={enableSplit}
-                            onChange={setEnableSplit}
-                            ariaLabel="Auto-save on payday"
-                          />
-                          <div>
-                            <div className="text-xs font-semibold">Auto-save on payday</div>
-                            <div className="text-[11px]" style={{ color: 'var(--ws-text-muted)' }}>
-                              Automatically set aside savings when income arrives
-                            </div>
-                          </div>
-                        </div>
-                        {enableSplit && (
-                          <div className="flex items-center gap-2">
-                            <input
-                              type="number"
-                              inputMode="decimal"
-                              min="0"
-                              step="0.01"
-                              placeholder="0.00"
-                              value={splitInput}
-                              onChange={(e) => setSplitInput(e.target.value)}
-                              style={{
-                                backgroundColor: 'var(--ws-surface-muted)',
-                                borderColor: 'var(--ws-border)',
-                                color: 'var(--ws-text)',
-                              }}
-                              className="w-24 rounded-lg border px-2.5 py-1 text-xs font-bold tabular-nums"
-                            />
-                            <span className="text-[11px]" style={{ color: 'var(--ws-text-muted)' }}>
-                              Goal
-                            </span>
-                            <input
-                              type="number"
-                              min="5"
-                              max="80"
-                              value={savingsTargetPct}
-                              onChange={(e) => setSavingsTargetPct(e.target.value)}
-                              style={{
-                                backgroundColor: 'var(--ws-surface-muted)',
-                                borderColor: 'var(--ws-border)',
-                                color: 'var(--ws-text)',
-                              }}
-                              className="w-12 rounded-lg border px-1.5 py-1 text-center text-xs font-bold tabular-nums"
-                            />
-                            <span className="text-[11px]" style={{ color: 'var(--ws-text-muted)' }}>
-                              %
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    )}
                   </div>
                 )}
+
+                <p className="text-xs" style={{ color: 'var(--ws-text-muted)' }}>
+                  Leave blank to start at {formatMoney(0, currencyCode)} and log your money whenever you’re ready.
+                </p>
               </div>
             </div>
           )}
