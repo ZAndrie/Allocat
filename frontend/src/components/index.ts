@@ -8,9 +8,10 @@ export { AllocatLogo } from './brand/AllocatLogo';
 export { BurnRateChart } from './charts/BurnRateChart';
 export { SafeToSpendGauge } from './charts/SafeToSpendGauge';
 
-// Bottom sheets / dialogs for logging money
+// Bottom sheets / dialogs for logging money & app install
 export { ExpenseSheet } from './sheets/ExpenseSheet';
 export { IncomeSheet } from './sheets/IncomeSheet';
+export { InstallAppModal } from './sheets/InstallAppModal';
 export { SharedPotDetailSheet } from './sheets/SharedPotDetailSheet';
 
 // Generic UI primitives

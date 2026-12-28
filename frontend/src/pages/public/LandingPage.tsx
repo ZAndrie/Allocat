@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, ArrowUp, ChevronDown, Download, Menu, X } from 'lucide-react';
 import type { AllocatState } from '../../db';
-import { AllocatLogo } from '../../components';
+import { AllocatLogo, InstallAppModal } from '../../components';
 
 interface LandingPageProps {
   state: AllocatState;
@@ -268,25 +268,13 @@ export function LandingPage({ state }: LandingPageProps) {
   }, []);
 
   useEffect(() => {
-    if (!mobileMenuOpen && !installModalOpen) return;
+    if (!mobileMenuOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setMobileMenuOpen(false);
-        setInstallModalOpen(false);
-      }
+      if (e.key === 'Escape') setMobileMenuOpen(false);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [mobileMenuOpen, installModalOpen]);
-
-  useEffect(() => {
-    if (!installModalOpen) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [installModalOpen]);
+  }, [mobileMenuOpen]);
 
   const scrollTo = (id: SectionId) => {
     setMobileMenuOpen(false);
@@ -1017,59 +1005,10 @@ export function LandingPage({ state }: LandingPageProps) {
         </div>
       </footer>
 
-      {/* Install App Placeholder Modal */}
-      {installModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="install-modal-title"
-          onClick={() => setInstallModalOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#18181B]/50 backdrop-blur-[2px] p-5"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{ animationDuration: '240ms' }}
-            className="anim-editorial-rise relative w-full max-w-md rounded-2xl border border-[#E4E4E7] bg-white px-7 py-9 sm:px-9 sm:py-10 text-center shadow-[0_24px_64px_rgba(24,24,27,0.2)]"
-          >
-            <button
-              type="button"
-              onClick={() => setInstallModalOpen(false)}
-              aria-label="Close modal"
-              className="absolute top-4 right-4 inline-flex h-9 w-9 items-center justify-center rounded-full text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#18181B] transition cursor-pointer"
-            >
-              <X className="h-4.5 w-4.5" />
-            </button>
-
-            <div className="flex flex-col items-center">
-              <AllocatLogo size="lg" />
-
-              <p className="mt-5 text-sm italic text-[#059669]">App installation</p>
-
-              <h2
-                id="install-modal-title"
-                className="mt-1.5 text-3xl sm:text-4xl font-normal tracking-[-0.02em] text-[#18181B] leading-tight"
-              >
-                Coming soon.
-              </h2>
-
-              <p className="mt-3.5 max-w-sm text-base text-[#52525B] leading-relaxed">
-                A dedicated way to install Allocat right on your phone and desktop is on
-                the way. For now, you can use everything right here in your browser.
-              </p>
-
-              <div className="mt-7 flex items-center justify-center">
-                <button
-                  type="button"
-                  onClick={() => setInstallModalOpen(false)}
-                  className="inline-flex items-center rounded-full bg-[#18181B] px-8 py-2.5 text-[15px] text-white hover:bg-[#27272A] transition cursor-pointer"
-                >
-                  Got it
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <InstallAppModal
+        open={installModalOpen}
+        onClose={() => setInstallModalOpen(false)}
+      />
     </div>
   );
 }

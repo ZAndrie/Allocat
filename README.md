@@ -17,7 +17,7 @@ Allocat/
 │       ├── components/            # Reusable UI building blocks (barrel: components/index.ts)
 │       │   ├── brand/             # AllocatLogo
 │       │   ├── charts/            # SafeToSpendGauge, BurnRateChart
-│       │   ├── sheets/            # ExpenseSheet, IncomeSheet, SharedPotDetailSheet
+│       │   ├── sheets/            # ExpenseSheet, IncomeSheet, InstallAppModal, SharedPotDetailSheet
 │       │   └── ui/                # AppIcon & icon helpers
 │       ├── context/               # React providers (ToastContext)
 │       ├── core/                  # Pure TypeScript financial engine (zero React/DOM imports)
