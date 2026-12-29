@@ -249,43 +249,68 @@ export function SharedPotDetailSheet({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-[2px] p-4">
-      <div className="w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl ring-1 ring-slate-200 space-y-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4">
+      <div
+        style={{
+          backgroundColor: 'var(--ws-surface)',
+          borderColor: 'var(--ws-border)',
+          color: 'var(--ws-text)',
+        }}
+        className="w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-2xl border p-6 shadow-2xl space-y-4"
+      >
         {/* Header */}
         <div className="flex items-start justify-between gap-2">
           <div>
-            <span className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2.5 py-0.5 text-[10px] font-bold text-violet-800">
+            <span
+              style={{
+                backgroundColor: 'var(--ws-accent-soft)',
+                color: 'var(--ws-accent-text)',
+              }}
+              className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold"
+            >
               <Users className="h-3 w-3" />
-              Isolated Shared Group Pot
+              Shared Group Pot
             </span>
-            <h2 className="mt-1 text-lg font-extrabold text-slate-900">{pot.name}</h2>
+            <h2 className="mt-1 text-xl font-normal tracking-tight" style={{ color: 'var(--ws-text)' }}>
+              {pot.name}
+            </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100"
+            style={{ color: 'var(--ws-text-muted)' }}
+            className="rounded-lg p-1.5 hover:opacity-80 cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Summary Cards */}
-        <div className="grid grid-cols-3 gap-2 text-center">
-          <div className="rounded-2xl bg-emerald-50 p-2.5">
-            <div className="text-[10px] font-semibold text-emerald-700">Collected</div>
-            <div className="mt-0.5 text-xs font-extrabold text-emerald-900 tabular-nums">
+        <div className="grid grid-cols-3 gap-2.5 text-center">
+          <div
+            style={{ backgroundColor: 'var(--ws-surface-muted)', borderColor: 'var(--ws-border)' }}
+            className="rounded-xl border p-3"
+          >
+            <div className="text-[11px]" style={{ color: 'var(--ws-text-muted)' }}>Collected</div>
+            <div className="mt-0.5 text-sm font-bold tabular-nums" style={{ color: 'var(--ws-accent)' }}>
               {formatPHP(totalCollected, { omitDecimalsIfZero: true })}
             </div>
           </div>
-          <div className="rounded-2xl bg-slate-100 p-2.5">
-            <div className="text-[10px] font-semibold text-slate-600">Spent</div>
-            <div className="mt-0.5 text-xs font-extrabold text-slate-900 tabular-nums">
+          <div
+            style={{ backgroundColor: 'var(--ws-surface-muted)', borderColor: 'var(--ws-border)' }}
+            className="rounded-xl border p-3"
+          >
+            <div className="text-[11px]" style={{ color: 'var(--ws-text-muted)' }}>Spent</div>
+            <div className="mt-0.5 text-sm font-bold tabular-nums" style={{ color: 'var(--ws-text)' }}>
               {formatPHP(totalSpent, { omitDecimalsIfZero: true })}
             </div>
           </div>
-          <div className="rounded-2xl bg-violet-100/80 p-2.5">
-            <div className="text-[10px] font-semibold text-violet-700">Balance</div>
-            <div className="mt-0.5 text-xs font-extrabold text-violet-950 tabular-nums">
+          <div
+            style={{ backgroundColor: 'var(--ws-surface-muted)', borderColor: 'var(--ws-border)' }}
+            className="rounded-xl border p-3"
+          >
+            <div className="text-[11px]" style={{ color: 'var(--ws-text-muted)' }}>Balance</div>
+            <div className="mt-0.5 text-sm font-bold tabular-nums" style={{ color: 'var(--ws-text)' }}>
               {formatPHP(pot.current_balance_cents, { omitDecimalsIfZero: true })}
             </div>
           </div>
@@ -296,7 +321,8 @@ export function SharedPotDetailSheet({
           <button
             type="button"
             onClick={handleExportPdf}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-violet-600 py-2 text-xs font-bold text-white hover:bg-violet-700 cursor-pointer"
+            style={{ backgroundColor: 'var(--ws-primary)', color: 'var(--ws-primary-fg)' }}
+            className="inline-flex items-center justify-center gap-1.5 rounded-full py-2 text-xs font-semibold hover:opacity-90 cursor-pointer"
           >
             <Printer className="h-3.5 w-3.5" />
             PDF Proof
@@ -304,7 +330,8 @@ export function SharedPotDetailSheet({
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50 py-2 text-xs font-bold text-violet-800 hover:bg-violet-100 cursor-pointer"
+            style={{ borderColor: 'var(--ws-border)', color: 'var(--ws-text)' }}
+            className="inline-flex items-center justify-center gap-1.5 rounded-full border py-2 text-xs font-semibold hover:opacity-80 cursor-pointer"
           >
             <FileSpreadsheet className="h-3.5 w-3.5" />
             Export CSV
@@ -313,7 +340,11 @@ export function SharedPotDetailSheet({
             type="button"
             disabled={busy}
             onClick={handleCopyShareLink}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 cursor-pointer disabled:opacity-50"
+            style={{
+              backgroundColor: 'var(--ws-accent-soft)',
+              color: 'var(--ws-accent-text)',
+            }}
+            className="inline-flex items-center justify-center gap-1.5 rounded-full py-2 text-xs font-semibold hover:opacity-85 cursor-pointer disabled:opacity-50"
           >
             <Link2 className="h-3.5 w-3.5" />
             Share Link

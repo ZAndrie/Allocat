@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import {
   formatShortDate,
+  isColorThemeDark,
   toLocalDateKey,
   type Transaction,
 } from '../../core';
@@ -41,6 +42,7 @@ export function LedgerPage({ state }: LedgerPageProps) {
   const { showToast } = useToast();
   const [searchParams] = useSearchParams();
   const { fmt } = state;
+  const isDarkTheme = isColorThemeDark(state.colorTheme);
   const [filter, setFilter] = useState<FilterTab>('ALL');
   const [query, setQuery] = useState(() => searchParams.get('q') ?? '');
   const [page, setPage] = useState(1);
@@ -52,6 +54,7 @@ export function LedgerPage({ state }: LedgerPageProps) {
       setPage(1);
     }
   }, [searchParams]);
+
   const [pageSize, setPageSize] = useState<number>(20);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [editNote, setEditNote] = useState('');
@@ -146,32 +149,48 @@ export function LedgerPage({ state }: LedgerPageProps) {
   };
 
   return (
-    <div className="space-y-5">
-      <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
-            Transaction Ledger
+          <h1
+            className="text-2xl font-normal tracking-[-0.02em] leading-tight"
+            style={{ color: 'var(--ws-text)' }}
+          >
+            Transactions
           </h1>
-          <p className="text-sm text-slate-500">
-            {filtered.length} of {state.transactions.length} entries shown · click any row to
-            inspect, backdate, or edit
+          <p className="text-xs mt-0.5" style={{ color: 'var(--ws-text-muted)' }}>
+            {filtered.length} of {state.transactions.length} entries · click any row to inspect or edit
           </p>
         </div>
-      </header>
+      </div>
 
-      {/* Toolbar: Search + Filter Tabs */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-2xs">
+      {/* Unified Filter & Search Card */}
+      <div
+        style={{
+          backgroundColor: 'var(--ws-surface)',
+          borderColor: 'var(--ws-border)',
+        }}
+        className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-2xl border p-3.5 shadow-2xs"
+      >
         <div className="relative flex-1 max-w-md">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <Search
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5"
+            style={{ color: 'var(--ws-text-muted)' }}
+          />
           <input
             type="search"
-            placeholder="Search notes, categories, buckets..."
+            placeholder="Search notes, categories, wallets..."
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
               setPage(1);
             }}
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-10 pr-4 text-xs font-medium text-slate-800 focus:border-teal-500 focus:bg-white focus:outline-none"
+            style={{
+              backgroundColor: 'var(--ws-surface-muted)',
+              borderColor: 'var(--ws-border)',
+              color: 'var(--ws-text)',
+            }}
+            className="w-full rounded-full border py-2 pl-9 pr-4 text-xs"
           />
         </div>
 
@@ -179,51 +198,81 @@ export function LedgerPage({ state }: LedgerPageProps) {
           {(
             [
               { id: 'ALL', label: 'All' },
-              { id: 'PERSONAL', label: 'Personal Expenses' },
+              { id: 'PERSONAL', label: 'Expenses' },
+              { id: 'INCOME', label: 'Income' },
               { id: 'SHARED', label: 'Shared Pots' },
-              { id: 'INCOME', label: 'Inflows' },
-              { id: 'TRANSFERS', label: 'Transfers & Sweeps' },
+              { id: 'TRANSFERS', label: 'Transfers' },
             ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => {
-                setFilter(tab.id);
-                setPage(1);
-              }}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
-                filter === tab.id
-                  ? 'bg-slate-900 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+          ).map((tab) => {
+            const active = filter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setFilter(tab.id);
+                  setPage(1);
+                }}
+                style={
+                  active
+                    ? {
+                        backgroundColor: 'var(--ws-primary)',
+                        color: 'var(--ws-primary-fg)',
+                      }
+                    : {
+                        backgroundColor: 'var(--ws-surface-muted)',
+                        color: 'var(--ws-text-muted)',
+                      }
+                }
+                className="rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer hover:opacity-90"
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Desktop Data Table + Responsive Cards */}
+      {/* Transactions Table Card */}
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+        <div
+          style={{
+            backgroundColor: 'var(--ws-surface)',
+            borderColor: 'var(--ws-border)',
+            color: 'var(--ws-text-muted)',
+          }}
+          className="rounded-2xl border border-dashed p-12 text-center text-sm"
+        >
           No matching transactions found.
         </div>
       ) : (
-        <div className="rounded-2xl border border-slate-200/90 bg-white shadow-2xs overflow-hidden">
+        <div
+          style={{
+            backgroundColor: 'var(--ws-surface)',
+            borderColor: 'var(--ws-border)',
+          }}
+          className="rounded-2xl border shadow-2xs overflow-hidden"
+        >
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  <th className="py-3 pl-4 pr-3">Date</th>
+                <tr
+                  style={{
+                    borderColor: 'var(--ws-border)',
+                    backgroundColor: 'var(--ws-surface-muted)',
+                    color: 'var(--ws-text-muted)',
+                  }}
+                  className="border-b text-[11px] font-semibold uppercase tracking-wider"
+                >
+                  <th className="py-3 pl-5 pr-3">Date</th>
                   <th className="py-3 px-3">Description</th>
-                  <th className="py-3 px-3 hidden sm:table-cell">Category / Type</th>
-                  <th className="py-3 px-3 hidden md:table-cell">Bucket & Wallet</th>
+                  <th className="py-3 px-3 hidden sm:table-cell">Category</th>
+                  <th className="py-3 px-3 hidden md:table-cell">Wallet &amp; Goal</th>
                   <th className="py-3 px-3 text-right">Amount</th>
-                  <th className="py-3 pl-2 pr-4 text-right">Action</th>
+                  <th className="py-3 pl-2 pr-5 text-right">Edit</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-xs">
+              <tbody className="divide-y text-xs" style={{ borderColor: 'var(--ws-border)' }}>
                 {paginated.map((tx) => {
                   const cat = tx.category_id ? categoryMap.get(tx.category_id) : null;
                   const bkt = tx.bucket_id ? bucketMap.get(tx.bucket_id) : null;
@@ -236,75 +285,85 @@ export function LedgerPage({ state }: LedgerPageProps) {
                     <tr
                       key={tx.id}
                       onClick={() => openEdit(tx)}
-                      className="hover:bg-slate-50/90 transition cursor-pointer"
+                      style={{ borderColor: 'var(--ws-border)' }}
+                      className="transition cursor-pointer hover:opacity-85"
                     >
-                      <td className="py-3 pl-4 pr-3 whitespace-nowrap font-semibold text-slate-500">
+                      <td
+                        className="py-3 pl-5 pr-3 whitespace-nowrap font-medium"
+                        style={{ color: 'var(--ws-text-muted)' }}
+                      >
                         {dateKey === state.todayDateKey ? 'Today' : formatShortDate(dateKey)}
                       </td>
                       <td className="py-3 px-3">
                         <div className="flex items-center gap-2.5">
-                          <div
-                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-                              tx.is_shared_pot
-                                ? 'bg-violet-50 text-violet-700'
-                                : isIncome
-                                  ? 'bg-emerald-50 text-emerald-700'
-                                  : isExpense
-                                    ? 'bg-slate-100 text-slate-700'
-                                    : 'bg-indigo-50 text-indigo-700'
-                            }`}
+                          <span
+                            style={{
+                              backgroundColor: isIncome
+                                ? 'var(--ws-accent-soft)'
+                                : 'var(--ws-surface-muted)',
+                              color: isIncome ? 'var(--ws-accent)' : 'var(--ws-text-muted)',
+                            }}
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
                           >
                             <AppIcon
                               name={cat?.icon ?? (isIncome ? 'Banknote' : 'Wallet')}
                               className="h-4 w-4"
                             />
-                          </div>
+                          </span>
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
-                              <span className="font-bold text-slate-900 truncate max-w-[220px]">
+                              <span
+                                className="font-semibold truncate max-w-[220px]"
+                                style={{ color: 'var(--ws-text)' }}
+                              >
                                 {tx.note || cat?.name || tx.transaction_type}
                               </span>
                               {tx.is_shared_pot && (
-                                <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[9px] font-bold text-violet-700">
-                                  SHARED
+                                <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-semibold text-amber-600">
+                                  Shared
                                 </span>
                               )}
                               {(tx.receipt_local_id || tx.receipt_remote_url) && (
-                                <ImageIcon className="h-3.5 w-3.5 shrink-0 text-violet-500" />
+                                <ImageIcon
+                                  className="h-3.5 w-3.5 shrink-0"
+                                  style={{ color: 'var(--ws-accent)' }}
+                                />
                               )}
                             </div>
-                            <div className="sm:hidden text-[11px] text-slate-400">
+                            <div className="sm:hidden text-[11px]" style={{ color: 'var(--ws-text-muted)' }}>
                               {cat?.name ?? tx.transaction_type}
                             </div>
                           </div>
                         </div>
                       </td>
-                      <td className="py-3 px-3 hidden sm:table-cell text-slate-600 font-medium">
+                      <td
+                        className="py-3 px-3 hidden sm:table-cell"
+                        style={{ color: 'var(--ws-text-muted)' }}
+                      >
                         {cat?.name ?? tx.inflow_type ?? tx.transaction_type}
                       </td>
-                      <td className="py-3 px-3 hidden md:table-cell text-slate-500">
+                      <td
+                        className="py-3 px-3 hidden md:table-cell"
+                        style={{ color: 'var(--ws-text-muted)' }}
+                      >
                         {[bkt?.name, acc?.name].filter(Boolean).join(' · ') || '—'}
                       </td>
                       <td
-                        className={`py-3 px-3 text-right whitespace-nowrap font-extrabold tabular-nums ${
-                          isIncome
-                            ? 'text-emerald-700'
-                            : isExpense
-                              ? 'text-slate-900'
-                              : 'text-indigo-700'
-                        }`}
+                        className="py-3 px-3 text-right whitespace-nowrap font-bold tabular-nums"
+                        style={{ color: isIncome ? 'var(--ws-accent)' : 'var(--ws-text)' }}
                       >
                         {isIncome ? '+' : isExpense ? '-' : ''}
                         {fmt(tx.amount_cents)}
                       </td>
-                      <td className="py-3 pl-2 pr-4 text-right">
+                      <td className="py-3 pl-2 pr-5 text-right">
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             openEdit(tx);
                           }}
-                          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-slate-500 hover:bg-slate-200/70 hover:text-slate-900"
+                          style={{ color: 'var(--ws-text-muted)' }}
+                          className="inline-flex items-center justify-center rounded-lg p-1.5 hover:opacity-100 opacity-70 cursor-pointer"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
@@ -317,14 +376,21 @@ export function LedgerPage({ state }: LedgerPageProps) {
           </div>
 
           {/* Pagination Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/60 px-4 py-3 text-xs">
-            <div className="flex items-center gap-3 text-slate-500">
+          <div
+            style={{
+              borderColor: 'var(--ws-border)',
+              backgroundColor: 'var(--ws-surface-muted)',
+              color: 'var(--ws-text-muted)',
+            }}
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t px-5 py-3 text-xs"
+          >
+            <div className="flex items-center gap-3">
               <span>
                 Showing{' '}
-                <strong className="text-slate-800">
+                <strong style={{ color: 'var(--ws-text)' }}>
                   {startIndex + 1}–{Math.min(startIndex + pageSize, filtered.length)}
                 </strong>{' '}
-                of <strong className="text-slate-800">{filtered.length}</strong> entries
+                of <strong style={{ color: 'var(--ws-text)' }}>{filtered.length}</strong>
               </span>
               <div className="inline-flex items-center gap-1.5">
                 <span>Rows:</span>
@@ -351,7 +417,12 @@ export function LedgerPage({ state }: LedgerPageProps) {
                   type="button"
                   disabled={currentPage <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                  style={{
+                    borderColor: 'var(--ws-border)',
+                    backgroundColor: 'var(--ws-surface)',
+                    color: 'var(--ws-text)',
+                  }}
+                  className="inline-flex items-center gap-1 rounded-full border px-3 py-1 font-semibold disabled:opacity-40 cursor-pointer"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
                   Prev
@@ -362,10 +433,20 @@ export function LedgerPage({ state }: LedgerPageProps) {
                     key={pageNum}
                     type="button"
                     onClick={() => setPage(pageNum)}
-                    className={`min-w-[30px] rounded-lg px-2 py-1.5 font-semibold transition cursor-pointer ${
+                    style={
                       pageNum === currentPage
-                        ? 'bg-slate-900 text-white'
-                        : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                        ? {
+                            backgroundColor: 'var(--ws-primary)',
+                            color: 'var(--ws-primary-fg)',
+                          }
+                        : {
+                            borderColor: 'var(--ws-border)',
+                            backgroundColor: 'var(--ws-surface)',
+                            color: 'var(--ws-text)',
+                          }
+                    }
+                    className={`min-w-[30px] rounded-full px-2 py-1 font-semibold transition cursor-pointer ${
+                      pageNum === currentPage ? '' : 'border'
                     }`}
                   >
                     {pageNum}
@@ -376,7 +457,12 @@ export function LedgerPage({ state }: LedgerPageProps) {
                   type="button"
                   disabled={currentPage >= totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                  style={{
+                    borderColor: 'var(--ws-border)',
+                    backgroundColor: 'var(--ws-surface)',
+                    color: 'var(--ws-text)',
+                  }}
+                  className="inline-flex items-center gap-1 rounded-full border px-3 py-1 font-semibold disabled:opacity-40 cursor-pointer"
                 >
                   Next
                   <ChevronRight className="h-3.5 w-3.5" />
@@ -387,27 +473,37 @@ export function LedgerPage({ state }: LedgerPageProps) {
         </div>
       )}
 
-      {/* Centered Edit / Backdate Modal */}
+      {/* Edit Transaction Modal */}
       {editingTx && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4">
           <form
             onSubmit={handleSaveEdit}
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-4"
+            style={{
+              backgroundColor: 'var(--ws-surface)',
+              borderColor: 'var(--ws-border)',
+              color: 'var(--ws-text)',
+            }}
+            className="w-full max-w-md rounded-2xl border p-6 shadow-2xl space-y-4"
           >
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base font-bold text-slate-900">Edit Transaction</h3>
-                <p className="text-xs text-slate-500 tabular-nums">
+                <h3 className="text-lg font-normal tracking-tight">Edit Transaction</h3>
+                <p className="text-xs tabular-nums" style={{ color: 'var(--ws-text-muted)' }}>
                   {editingTx.transaction_type} · {fmt(editingTx.amount_cents)}
                 </p>
               </div>
-              <button type="button" onClick={() => setEditingTx(null)}>
-                <X className="h-5 w-5 text-slate-400" />
+              <button
+                type="button"
+                onClick={() => setEditingTx(null)}
+                style={{ color: 'var(--ws-text-muted)' }}
+                className="p-1 cursor-pointer"
+              >
+                <X className="h-5 w-5" />
               </button>
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 mb-1">
+              <label className="block text-xs font-medium mb-1">
                 Date
                 <RequiredMark />
               </label>
@@ -424,7 +520,7 @@ export function LedgerPage({ state }: LedgerPageProps) {
 
             {editingTx.transaction_type === 'EXPENSE' && (
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-medium mb-1">
                   Category
                   <RequiredMark />
                 </label>
@@ -441,7 +537,7 @@ export function LedgerPage({ state }: LedgerPageProps) {
             )}
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-500 mb-1">
+              <label className="block text-xs font-medium mb-1" style={{ color: 'var(--ws-text-muted)' }}>
                 Note
                 <OptionalTag />
               </label>
@@ -450,43 +546,51 @@ export function LedgerPage({ state }: LedgerPageProps) {
                 placeholder="Add a short note"
                 value={editNote}
                 onChange={(e) => setEditNote(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs focus:bg-white"
+                style={{
+                  backgroundColor: 'var(--ws-surface)',
+                  borderColor: 'var(--ws-border)',
+                  color: 'var(--ws-text)',
+                }}
+                className="w-full rounded-xl border px-3.5 py-2 text-xs"
               />
             </div>
 
             {receiptUrl && (
               <div>
-                <div className="text-[11px] font-bold text-slate-500 mb-1">
-                  Attached Receipt Proof
+                <div className="text-xs font-medium mb-1" style={{ color: 'var(--ws-text-muted)' }}>
+                  Attached Receipt
                 </div>
                 <img
                   src={receiptUrl}
-                  alt="Attached receipt"
-                  loading="lazy"
-                  decoding="async"
-                  className="max-h-52 w-full rounded-xl border border-slate-200 object-contain bg-slate-50"
+                  alt="Receipt"
+                  style={{ borderColor: 'var(--ws-border)' }}
+                  className="max-h-48 w-full rounded-xl border object-contain"
                 />
               </div>
             )}
 
-            <div className="flex gap-2 pt-1">
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="submit"
+                style={{
+                  backgroundColor: 'var(--ws-accent)',
+                  color: isDarkTheme ? '#09090B' : '#FFFFFF',
+                }}
+                className="flex-1 rounded-full py-2.5 text-xs font-semibold hover:opacity-90 cursor-pointer"
+              >
+                Save Changes
+              </button>
               <button
                 type="button"
                 onClick={async () => {
                   await deleteTransaction(editingTx.id);
-                  showToast({ message: 'Deleted & restored balance', tone: 'info' });
+                  showToast({ message: 'Transaction deleted & balance restored', tone: 'info' });
                   setEditingTx(null);
                 }}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100 cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-full border border-rose-500/35 px-4 py-2.5 text-xs font-semibold text-rose-500 hover:bg-rose-500/10 cursor-pointer"
               >
-                <Trash2 className="h-4 w-4" />
+                <Trash2 className="h-3.5 w-3.5" />
                 Delete
-              </button>
-              <button
-                type="submit"
-                className="flex-1 rounded-xl bg-teal-600 py-2.5 text-sm font-bold text-white hover:bg-teal-700 cursor-pointer"
-              >
-                Save Changes
               </button>
             </div>
           </form>

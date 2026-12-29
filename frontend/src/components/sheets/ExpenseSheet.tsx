@@ -159,13 +159,22 @@ export function ExpenseSheet({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4">
-      <div className="w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl ring-1 ring-slate-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4">
+      <div
+        style={{
+          backgroundColor: 'var(--ws-surface)',
+          borderColor: 'var(--ws-border)',
+          color: 'var(--ws-text)',
+        }}
+        className="w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-2xl border p-6 shadow-2xl"
+      >
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Log Expense</h2>
-            <p className="text-xs text-slate-500">
-              {multiMode ? 'Rapid multi-entry pass' : 'Fast daily capture'}
+            <h2 className="text-lg font-normal tracking-tight" style={{ color: 'var(--ws-text)' }}>
+              Record Expense
+            </h2>
+            <p className="text-xs" style={{ color: 'var(--ws-text-muted)' }}>
+              {multiMode ? 'Log multiple expenses at once' : 'Updates your available balance right away'}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -177,11 +186,15 @@ export function ExpenseSheet({
                 if (next && rows.length === 1) addRow();
                 if (!next && rows.length > 1) setRows([rows[0]]);
               }}
-              className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition ${
+              style={
                 multiMode
-                  ? 'bg-teal-600 text-white'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-              }`}
+                  ? { backgroundColor: 'var(--ws-accent)', color: '#FFFFFF' }
+                  : {
+                      backgroundColor: 'var(--ws-surface-muted)',
+                      color: 'var(--ws-text)',
+                    }
+              }
+              className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition cursor-pointer"
             >
               <Layers className="h-3.5 w-3.5" />
               Multi-Entry
@@ -189,7 +202,8 @@ export function ExpenseSheet({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              style={{ color: 'var(--ws-text-muted)' }}
+              className="rounded-lg p-1.5 hover:opacity-80 cursor-pointer"
             >
               <X className="h-5 w-5" />
             </button>
@@ -318,11 +332,20 @@ export function ExpenseSheet({
                                 key={cat.id}
                                 type="button"
                                 onClick={() => updateRow(row.key, { categoryId: cat.id })}
-                                className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition ${
+                                style={
                                   active
-                                    ? 'border-teal-600 bg-teal-600 text-white shadow-xs'
-                                    : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
-                                }`}
+                                    ? {
+                                        borderColor: 'var(--ws-accent)',
+                                        backgroundColor: 'var(--ws-accent)',
+                                        color: '#FFFFFF',
+                                      }
+                                    : {
+                                        borderColor: 'var(--ws-border)',
+                                        backgroundColor: 'var(--ws-surface)',
+                                        color: 'var(--ws-text)',
+                                      }
+                                }
+                                className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition cursor-pointer"
                               >
                                 <AppIcon name={cat.icon} className="h-3.5 w-3.5" />
                                 {cat.name}
@@ -379,16 +402,16 @@ export function ExpenseSheet({
           <button
             type="submit"
             disabled={submitting || totalCents <= 0}
-            className={`w-full rounded-2xl py-3.5 text-sm font-bold text-white shadow-sm transition active:scale-[0.99] disabled:opacity-50 ${
-              isShared
-                ? 'bg-violet-600 hover:bg-violet-700'
-                : 'bg-teal-600 hover:bg-teal-700'
-            }`}
+            style={{
+              backgroundColor: 'var(--ws-primary)',
+              color: 'var(--ws-primary-fg)',
+            }}
+            className="w-full rounded-full py-3 text-sm font-semibold shadow-2xs transition hover:opacity-90 disabled:opacity-50 cursor-pointer"
           >
             {submitting
               ? 'Saving...'
               : multiMode
-                ? `Log ${rows.filter((r) => pesosToCents(r.amount) > 0).length} Items · ${formatPHP(totalCents)}`
+                ? `Save ${rows.filter((r) => pesosToCents(r.amount) > 0).length} Items · ${formatPHP(totalCents)}`
                 : `Save Expense · ${formatPHP(totalCents)}`}
           </button>
         </form>

@@ -2,13 +2,11 @@ import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
-  ArrowLeft,
   CheckCircle2,
   CloudOff,
   Download,
   FileSpreadsheet,
   KeyRound,
-  LogOut,
   Palette,
   Plus,
   RefreshCw,
@@ -24,6 +22,7 @@ import {
   CURRENCY_OPTIONS,
   centsToInputString,
   getCurrencySymbol,
+  isColorThemeDark,
   pesosToCents,
   type AllowanceCycle,
   type CategoryDomain,
@@ -43,7 +42,6 @@ import {
   exportBackupJson,
   exportTransactionsCsv,
   importBackupJson,
-  logoutAccount,
   resetAllLocalData,
   syncNow,
   updateAccountDetails,
@@ -66,19 +64,21 @@ interface SettingsPageProps {
   state: AllocatState;
 }
 
+type SettingsTab = 'GENERAL' | 'FEATURES' | 'ACCOUNT' | 'BACKUP';
+
 const MODULE_TOGGLES: Array<{
   key: keyof TrackerModulesConfig;
   label: string;
   desc: string;
 }> = [
-  { key: 'showQuickLog', label: 'One-Tap Quick Shortcuts', desc: 'Show quick expense buttons on Dashboard' },
-  { key: 'showStreaks', label: 'Daily Spending Streaks', desc: 'Track under-budget & no-spend streaks' },
-  { key: 'showPocketSweep', label: 'End-of-Day Pocket Sweep', desc: 'Prompt to sweep unused daily cash to savings' },
-  { key: 'showSharedPots', label: 'Shared Group Pots', desc: 'Manage shared trips, roommate or event funds' },
-  { key: 'showDebtLedger', label: 'Debt & Borrowing Tracker', desc: 'Track money you borrowed or lent' },
-  { key: 'showSpendingRadar', label: 'Weekly Spending Radar', desc: 'Highlight weekly category spikes' },
-  { key: 'showAnalytics', label: 'Analytics & Charts', desc: 'Show the Analytics trends & health page in navigation' },
-  { key: 'showPlan', label: 'Auto-Split Rules & Fixed Bills', desc: 'Show automated savings splits & upcoming bills' },
+  { key: 'showQuickLog', label: 'Quick shortcuts', desc: '1-tap usual expense chips on Overview' },
+  { key: 'showStreaks', label: 'Daily streaks', desc: 'Track on-budget days and habits' },
+  { key: 'showPocketSweep', label: 'Pocket sweep', desc: 'Move leftover daily budget to savings' },
+  { key: 'showSharedPots', label: 'Shared pots', desc: 'Separate group funds & receipts' },
+  { key: 'showDebtLedger', label: 'Debt tracker', desc: 'Track money borrowed or lent' },
+  { key: 'showSpendingRadar', label: 'Spending radar', desc: 'Flag weekly category spikes' },
+  { key: 'showAnalytics', label: 'Analytics', desc: 'Show charts and savings trends' },
+  { key: 'showPlan', label: 'Bills & auto-splits', desc: 'Reserve upcoming bills & auto-save' },
 ];
 
 function triggerDownload(content: string, filename: string, mime: string) {
@@ -97,10 +97,11 @@ export function SettingsPage({ state }: SettingsPageProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const profile = state.profile;
 
+  const [tab, setTab] = useState<SettingsTab>('GENERAL');
   const [displayName, setDisplayName] = useState(profile?.display_name ?? '');
   const [currencyCode, setCurrencyCode] = useState<CurrencyCode>(state.currencyCode);
   const [savingsTarget, setSavingsTarget] = useState(String(state.savingsTargetPercent));
-  const [cycle, setCycle] = useState<AllowanceCycle>(profile?.allowance_cycle ?? 'WEEKLY');
+  const [cycle, setCycle] = useState<AllowanceCycle>(profile?.allowance_cycle ?? 'IRREGULAR');
   const [nextDate, setNextDate] = useState(profile?.next_allowance_date ?? '');
   const [rolloverMode, setRolloverMode] = useState<RolloverMode>(
     profile?.rollover_mode ?? 'SPREAD_REMAINING'
@@ -110,18 +111,15 @@ export function SettingsPage({ state }: SettingsPageProps) {
   );
   const [simpleWallet, setSimpleWallet] = useState(profile?.simple_wallet_mode ?? false);
 
-  // New Quick-Log chip
   const [chipLabel, setChipLabel] = useState('');
   const [chipAmount, setChipAmount] = useState('');
   const [chipCatId, setChipCatId] = useState(state.categories[0]?.id ?? '');
   const [chipIcon, setChipIcon] = useState('Coffee');
 
-  // New Custom Category
   const [catName, setCatName] = useState('');
   const [catDomain, setCatDomain] = useState<CategoryDomain>('PERSONAL_DISCRETIONARY');
   const [catNature, setCatNature] = useState<FinancialNature>('DISCRETIONARY');
 
-  // Cloud sync, account identity, password & deletion
   const [syncing, setSyncing] = useState(false);
   const [firstName, setFirstName] = useState(state.authAccount?.first_name ?? '');
   const [middleInitial, setMiddleInitial] = useState(state.authAccount?.middle_initial ?? '');
@@ -136,14 +134,24 @@ export function SettingsPage({ state }: SettingsPageProps) {
 
   const [deletePassword, setDeletePassword] = useState('');
   const [deleteBusy, setDeleteBusy] = useState(false);
-  const [confirmAction, setConfirmAction] = useState<
-    null | 'DELETE_ACCOUNT' | 'RESET_DATA'
-  >(null);
+  const [confirmAction, setConfirmAction] = useState<null | 'DELETE_ACCOUNT' | 'RESET_DATA'>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
 
   if (!profile || !state.personalBucket) return null;
 
+  const isDarkTheme = isColorThemeDark(state.colorTheme);
   const sym = getCurrencySymbol(currencyCode);
+
+  const cardStyle = {
+    backgroundColor: 'var(--ws-surface)',
+    borderColor: 'var(--ws-border)',
+  };
+
+  const inputStyle = {
+    backgroundColor: 'var(--ws-surface)',
+    borderColor: 'var(--ws-border)',
+    color: 'var(--ws-text)',
+  };
 
   const handleSyncNow = async () => {
     setSyncing(true);
@@ -156,7 +164,7 @@ export function SettingsPage({ state }: SettingsPageProps) {
         });
       } else if (res.status === 'offline') {
         showToast({
-          message: 'Backend is offline — your changes remain safely saved on this device.',
+          message: 'Offline — your changes remain safely saved on this device.',
           tone: 'info',
         });
       } else {
@@ -181,7 +189,7 @@ export function SettingsPage({ state }: SettingsPageProps) {
         contactNumber,
       });
       setDisplayName(updated.display_name);
-      showToast({ message: 'Personal account details updated.', tone: 'success' });
+      showToast({ message: 'Personal details updated.', tone: 'success' });
     } catch (err) {
       showToast({
         message: err instanceof Error ? err.message : 'Could not update account details.',
@@ -241,7 +249,7 @@ export function SettingsPage({ state }: SettingsPageProps) {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmNewPassword('');
-      showToast({ message: 'Password updated successfully.', tone: 'success' });
+      showToast({ message: 'Password updated.', tone: 'success' });
     } catch (err) {
       showToast({
         message: err instanceof Error ? err.message : 'Could not update password.',
@@ -257,17 +265,14 @@ export function SettingsPage({ state }: SettingsPageProps) {
     await updateUserProfile({
       display_name: displayName.trim() || 'User',
       currency_code: currencyCode,
-      savings_target_percent: Math.max(
-        5,
-        Math.min(80, parseInt(savingsTarget || '20', 10) || 20)
-      ),
+      savings_target_percent: Math.max(5, Math.min(80, parseInt(savingsTarget || '20', 10) || 20)),
       allowance_cycle: cycle,
       next_allowance_date: nextDate.trim() || null,
       rollover_mode: rolloverMode,
       essential_daily_floor_cents: Math.max(0, pesosToCents(floorPesos)),
       simple_wallet_mode: simpleWallet,
     });
-    showToast({ message: 'Tracker preferences saved', tone: 'success' });
+    showToast({ message: 'Budget preferences saved', tone: 'success' });
   };
 
   const handleSelectTheme = async (themeId: ColorThemeId) => {
@@ -282,7 +287,7 @@ export function SettingsPage({ state }: SettingsPageProps) {
       [key]: !state.modules[key],
     };
     await updateUserProfile({ enabled_modules: next });
-    showToast({ message: 'Updated active tracker modules', tone: 'info' });
+    showToast({ message: 'Updated active features', tone: 'info' });
   };
 
   const handleAddChip = async (e: React.FormEvent) => {
@@ -297,7 +302,7 @@ export function SettingsPage({ state }: SettingsPageProps) {
       defaultBucketId: state.personalBucket!.id,
       icon: chipIcon,
     });
-    showToast({ message: `Added preset "${chipLabel}"`, tone: 'success' });
+    showToast({ message: `Added shortcut "${chipLabel}"`, tone: 'success' });
     setChipLabel('');
     setChipAmount('');
   };
@@ -310,7 +315,7 @@ export function SettingsPage({ state }: SettingsPageProps) {
       domain: catDomain,
       financialNature: catNature,
       icon: 'Tag',
-      color: '#0D9488',
+      color: '#10B981',
     });
     showToast({ message: `Added category "${catName}"`, tone: 'success' });
     setCatName('');
@@ -318,11 +323,7 @@ export function SettingsPage({ state }: SettingsPageProps) {
 
   const handleExportJson = async () => {
     const json = await exportBackupJson();
-    triggerDownload(
-      json,
-      `allocat-backup-${state.todayDateKey}.json`,
-      'application/json'
-    );
+    triggerDownload(json, `allocat-backup-${state.todayDateKey}.json`, 'application/json');
     showToast({ message: 'JSON backup downloaded', tone: 'success' });
   };
 
@@ -338,7 +339,7 @@ export function SettingsPage({ state }: SettingsPageProps) {
     try {
       const text = await file.text();
       await importBackupJson(text);
-      showToast({ message: 'Backup restored successfully!', tone: 'success' });
+      showToast({ message: 'Backup restored!', tone: 'success' });
     } catch {
       showToast({ message: 'Invalid backup file format.', tone: 'error' });
     } finally {
@@ -346,77 +347,69 @@ export function SettingsPage({ state }: SettingsPageProps) {
     }
   };
 
-  const handleReset = () => {
-    setConfirmAction('RESET_DATA');
-  };
-
   return (
-    <div className="space-y-6 pb-6">
-      <header className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={() => navigate(-1)}
-          aria-label="Go back"
-          className="md:hidden flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-        >
-          <ArrowLeft className="h-4 w-4" />
-        </button>
+    <div className="space-y-4">
+      {/* Header + 4 Clean Section Tabs */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
-            Tracker Customizer & Settings
+          <h1
+            className="text-2xl font-normal tracking-[-0.02em] leading-tight"
+            style={{ color: 'var(--ws-text)' }}
+          >
+            Settings
           </h1>
-          <p className="text-sm text-slate-500">
-            Customize currency, modules, budget cycle, categories, quick-log presets & backups
+          <p className="text-xs mt-0.5" style={{ color: 'var(--ws-text-muted)' }}>
+            Personalize your budget, color theme, active features, and account security
           </p>
         </div>
-      </header>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-        {/* Left Column */}
-        <div className="space-y-6">
-          {/* Signed-in Account Card */}
-          {state.authAccount && (
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-extrabold text-slate-900 truncate">
-                    {state.authAccount.display_name}
-                  </span>
-                  {state.authAccount.is_demo && (
-                    <span className="rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-bold uppercase text-teal-800">
-                      Demo Account
-                    </span>
-                  )}
-                </div>
-                <div className="text-xs text-slate-500 truncate">{state.authAccount.email}</div>
-              </div>
-              <button
-                type="button"
-                onClick={async () => {
-                  await logoutAccount();
-                  showToast({ message: 'Signed out', tone: 'info' });
-                  navigate('/login', { replace: true });
-                }}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 cursor-pointer"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                Sign Out
-              </button>
-            </section>
-          )}
+        <div
+          style={{
+            backgroundColor: 'var(--ws-surface-muted)',
+            borderColor: 'var(--ws-border)',
+          }}
+          className="inline-flex flex-wrap rounded-full border p-0.5"
+        >
+          {(
+            [
+              { id: 'GENERAL', label: 'Budget & Theme' },
+              { id: 'FEATURES', label: 'Features & Shortcuts' },
+              { id: 'ACCOUNT', label: 'Account' },
+              { id: 'BACKUP', label: 'Sync & Backup' },
+            ] as const
+          ).map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              style={
+                tab === t.id
+                  ? { backgroundColor: 'var(--ws-surface)', color: 'var(--ws-text)' }
+                  : { color: 'var(--ws-text-muted)' }
+              }
+              className="rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer"
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
 
-          {/* Budget Engine & Currency Preferences */}
+      {/* TAB 1: BUDGET & COLOR THEME */}
+      {tab === 'GENERAL' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
           <form
             onSubmit={handleSavePreferences}
-            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-3.5"
+            style={cardStyle}
+            className="lg:col-span-5 rounded-2xl border p-5 shadow-2xs space-y-4"
           >
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Budget Cycle, Currency & Benchmarks
+            <h2 className="text-sm font-semibold" style={{ color: 'var(--ws-text)' }}>
+              Budget Preferences
             </h2>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-medium mb-1" style={{ color: 'var(--ws-text)' }}>
                   Display Name
                   <RequiredMark />
                 </label>
@@ -425,11 +418,12 @@ export function SettingsPage({ state }: SettingsPageProps) {
                   required
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
+                  style={inputStyle}
+                  className="w-full rounded-xl border px-3 py-2 text-xs font-medium"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-medium mb-1" style={{ color: 'var(--ws-text)' }}>
                   Currency
                   <RequiredMark />
                 </label>
@@ -445,28 +439,27 @@ export function SettingsPage({ state }: SettingsPageProps) {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                  Income / Budget Cycle
-                  <RequiredMark />
+                <label className="block text-xs font-medium mb-1" style={{ color: 'var(--ws-text)' }}>
+                  Pay Frequency
                 </label>
                 <CustomSelect
                   size="sm"
                   value={cycle}
                   onChange={(v) => setCycle(v as AllowanceCycle)}
                   options={[
+                    { value: 'IRREGULAR', label: 'Flexible (no fixed schedule)' },
                     { value: 'DAILY', label: 'Daily' },
                     { value: 'WEEKLY', label: 'Weekly' },
                     { value: 'BIWEEKLY', label: 'Every 2 weeks' },
                     { value: 'MONTHLY', label: 'Monthly' },
-                    { value: 'IRREGULAR', label: 'Flexible (no fixed schedule)' },
                   ]}
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                  Next Income Date
+                <label className="block text-xs font-medium mb-1" style={{ color: 'var(--ws-text)' }}>
+                  Next Payday
                   <OptionalTag />
                 </label>
                 <CustomDatePicker
@@ -484,21 +477,22 @@ export function SettingsPage({ state }: SettingsPageProps) {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-slate-500 mb-1">
-                  Essential Daily Floor ({sym})
+                <label className="block text-xs font-medium mb-1" style={{ color: 'var(--ws-text-muted)' }}>
+                  Daily Safety Floor ({sym})
                 </label>
                 <input
                   type="number"
                   inputMode="decimal"
                   value={floorPesos}
                   onChange={(e) => setFloorPesos(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold tabular-nums"
+                  style={inputStyle}
+                  className="w-full rounded-xl border px-3 py-2 text-xs font-bold tabular-nums"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                <label className="block text-xs font-medium mb-1" style={{ color: 'var(--ws-text-muted)' }}>
                   Savings Rate Goal (%)
                 </label>
                 <input
@@ -507,13 +501,14 @@ export function SettingsPage({ state }: SettingsPageProps) {
                   max="80"
                   value={savingsTarget}
                   onChange={(e) => setSavingsTarget(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold tabular-nums"
+                  style={inputStyle}
+                  className="w-full rounded-xl border px-3 py-2 text-xs font-bold tabular-nums"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-500 mb-1">
+              <label className="block text-xs font-medium mb-1" style={{ color: 'var(--ws-text-muted)' }}>
                 Leftover Daily Budget Rule
               </label>
               <CustomSelect
@@ -521,45 +516,60 @@ export function SettingsPage({ state }: SettingsPageProps) {
                 value={rolloverMode}
                 onChange={(v) => setRolloverMode(v as RolloverMode)}
                 options={[
-                  {
-                    value: 'SPREAD_REMAINING',
-                    label: 'Spread evenly over remaining days',
-                  },
-                  {
-                    value: 'CARRY_TOMORROW',
-                    label: "Add to tomorrow's budget",
-                  },
+                  { value: 'SPREAD_REMAINING', label: 'Spread evenly over remaining days' },
+                  { value: 'CARRY_TOMORROW', label: "Add to tomorrow's budget" },
                 ]}
               />
             </div>
 
-            <div className="flex items-center justify-between gap-3 text-xs font-semibold text-slate-700 pt-1">
-              <span>Simple Single-Wallet UI (hide wallet selector)</span>
+            <div
+              style={{
+                backgroundColor: 'var(--ws-surface-muted)',
+                borderColor: 'var(--ws-border)',
+              }}
+              className="flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs font-medium"
+            >
+              <span style={{ color: 'var(--ws-text)' }}>Simple single-wallet mode</span>
               <CustomSwitch
                 checked={simpleWallet}
                 onChange={setSimpleWallet}
-                ariaLabel="Simple Single-Wallet UI"
+                ariaLabel="Simple single-wallet mode"
               />
             </div>
 
             <button
               type="submit"
-              className="w-full rounded-xl bg-teal-600 py-2.5 text-xs font-bold text-white hover:bg-teal-700 cursor-pointer"
+              style={{
+                backgroundColor: 'var(--ws-accent)',
+                color: isDarkTheme ? '#09090B' : '#FFFFFF',
+              }}
+              className="w-full rounded-full py-2.5 text-xs font-semibold hover:opacity-90 transition cursor-pointer"
             >
-              Save Tracker Preferences
+              Save Preferences
             </button>
           </form>
 
-          {/* Per-Account Color Theme Preference */}
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-3">
-            <h2 className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
-              <Palette className="h-3.5 w-3.5 text-emerald-600" />
-              Account Color Theme
-            </h2>
-            <p className="text-xs text-slate-500">
-              Applies only to your account and syncs across your devices.
-            </p>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          {/* All 14 Color Themes Swatch Grid */}
+          <section
+            style={cardStyle}
+            className="lg:col-span-7 rounded-2xl border p-5 shadow-2xs space-y-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2
+                  className="inline-flex items-center gap-2 text-sm font-semibold"
+                  style={{ color: 'var(--ws-text)' }}
+                >
+                  <Palette className="h-4 w-4" style={{ color: 'var(--ws-accent)' }} />
+                  Account Color Theme ({COLOR_THEMES.length})
+                </h2>
+                <p className="text-xs mt-0.5" style={{ color: 'var(--ws-text-muted)' }}>
+                  Saved per account — click any palette to switch immediately.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
               {COLOR_THEMES.map((theme) => {
                 const active = state.colorTheme === theme.id;
                 return (
@@ -567,36 +577,29 @@ export function SettingsPage({ state }: SettingsPageProps) {
                     key={theme.id}
                     type="button"
                     onClick={() => handleSelectTheme(theme.id)}
-                    style={
-                      active
-                        ? {
-                            borderColor: theme.accent,
-                            boxShadow: `0 0 0 1.5px ${theme.accent}`,
-                          }
-                        : undefined
-                    }
-                    className={`overflow-hidden rounded-xl border text-left transition cursor-pointer ${
-                      active
-                        ? 'bg-emerald-50/30'
-                        : 'border-slate-200 hover:border-slate-300'
-                    }`}
+                    style={{
+                      borderColor: active ? theme.accent : 'var(--ws-border)',
+                      backgroundColor: active ? 'var(--ws-accent-soft)' : 'var(--ws-surface)',
+                      boxShadow: active ? `0 0 0 2px ${theme.accent}` : undefined,
+                    }}
+                    className="overflow-hidden rounded-xl border text-left transition cursor-pointer hover:-translate-y-0.5"
                   >
-                    <div className="h-7 w-full flex">
+                    <div className="h-9 w-full flex">
                       <span
                         className="flex-[5]"
                         style={{ backgroundColor: theme.isDark ? theme.canvas : theme.primary }}
                       />
-                      <span
-                        className="flex-[2.5]"
-                        style={{ backgroundColor: theme.accent }}
-                      />
+                      <span className="flex-[2.5]" style={{ backgroundColor: theme.accent }} />
                       <span
                         className="flex-[2.5] border-l border-black/10"
                         style={{ backgroundColor: theme.isDark ? theme.primary : theme.canvas }}
                       />
                     </div>
-                    <div className="px-2.5 py-1.5">
-                      <div className="text-[11px] font-bold text-slate-900 truncate">
+                    <div className="px-2.5 py-2">
+                      <div
+                        className="text-[11px] font-semibold truncate"
+                        style={{ color: 'var(--ws-text)' }}
+                      >
                         {theme.name}
                       </div>
                     </div>
@@ -605,25 +608,45 @@ export function SettingsPage({ state }: SettingsPageProps) {
               })}
             </div>
           </section>
+        </div>
+      )}
 
-          {/* Active Tracker Modules Customizer */}
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-3">
-            <h2 className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
-              <Sliders className="h-3.5 w-3.5 text-teal-600" />
-              Customize Visible Modules
-            </h2>
-            <p className="text-xs text-slate-500">
-              Show only the finance tools you actually use—changes apply immediately.
-            </p>
+      {/* TAB 2: FEATURES, SHORTCUTS & CATEGORIES */}
+      {tab === 'FEATURES' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <section
+            style={cardStyle}
+            className="lg:col-span-5 rounded-2xl border p-5 shadow-2xs space-y-3"
+          >
+            <div>
+              <h2
+                className="inline-flex items-center gap-2 text-sm font-semibold"
+                style={{ color: 'var(--ws-text)' }}
+              >
+                <Sliders className="h-4 w-4" style={{ color: 'var(--ws-accent)' }} />
+                Active Features
+              </h2>
+              <p className="text-xs mt-0.5" style={{ color: 'var(--ws-text-muted)' }}>
+                Turn features on or off anytime — changes apply right away.
+              </p>
+            </div>
             <div className="space-y-2">
               {MODULE_TOGGLES.map((item) => (
                 <div
                   key={item.key}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5"
+                  style={{
+                    backgroundColor: 'var(--ws-surface-muted)',
+                    borderColor: 'var(--ws-border)',
+                  }}
+                  className="flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5"
                 >
                   <div>
-                    <div className="text-xs font-bold text-slate-800">{item.label}</div>
-                    <div className="text-[11px] text-slate-500">{item.desc}</div>
+                    <div className="text-xs font-semibold" style={{ color: 'var(--ws-text)' }}>
+                      {item.label}
+                    </div>
+                    <div className="text-[11px]" style={{ color: 'var(--ws-text-muted)' }}>
+                      {item.desc}
+                    </div>
                   </div>
                   <CustomSwitch
                     checked={state.modules[item.key]}
@@ -635,57 +658,453 @@ export function SettingsPage({ state }: SettingsPageProps) {
             </div>
           </section>
 
-          {/* Local Backup & Future Sync Status */}
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Cloud Sync &amp; Offline Backup
-                </h2>
-                {state.lastSyncedAt && (
-                  <p className="mt-0.5 text-[11px] text-slate-400">
-                    Last synced{' '}
-                    {new Date(state.lastSyncedAt).toLocaleTimeString([], {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </p>
-                )}
+          <div className="lg:col-span-7 space-y-4">
+            {/* Quick Shortcuts */}
+            <section style={cardStyle} className="rounded-2xl border p-5 shadow-2xs space-y-3">
+              <h2 className="text-sm font-semibold" style={{ color: 'var(--ws-text)' }}>
+                Quick Shortcuts ({state.quickLogPresets.length})
+              </h2>
+
+              <div className="flex flex-wrap gap-2">
+                {state.quickLogPresets.map((p) => (
+                  <div
+                    key={p.id}
+                    style={{
+                      backgroundColor: 'var(--ws-surface-muted)',
+                      borderColor: 'var(--ws-border)',
+                    }}
+                    className="inline-flex items-center gap-2 rounded-full border pl-3 pr-2 py-1 text-xs"
+                  >
+                    <AppIcon name={p.icon} className="h-3.5 w-3.5 opacity-70" />
+                    <span className="font-medium" style={{ color: 'var(--ws-text)' }}>
+                      {p.label}
+                    </span>
+                    <span className="font-bold tabular-nums" style={{ color: 'var(--ws-accent)' }}>
+                      {state.fmt(p.amount_cents, { omitDecimalsIfZero: true })}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => deleteQuickLogPreset(p.id)}
+                      style={{ color: 'var(--ws-text-muted)' }}
+                      className="rounded-full p-0.5 hover:text-rose-500 cursor-pointer"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  </div>
+                ))}
               </div>
-              <div className="flex items-center gap-2">
-                {state.hasRemoteSession && state.pendingSyncCount === 0 ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
-                    <CheckCircle2 className="h-3 w-3" />
-                    Synced
-                  </span>
-                ) : state.pendingSyncCount > 0 ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
-                    <RefreshCw className="h-3 w-3" />
-                    {state.pendingSyncCount} pending
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
-                    <CloudOff className="h-3 w-3" />
-                    Local only
-                  </span>
-                )}
+
+              <form
+                onSubmit={handleAddChip}
+                className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 border-t"
+                style={{ borderColor: 'var(--ws-border)' }}
+              >
+                <input
+                  type="text"
+                  required
+                  placeholder="Label (e.g., Coffee)"
+                  value={chipLabel}
+                  onChange={(e) => setChipLabel(e.target.value)}
+                  style={inputStyle}
+                  className="rounded-xl border px-3 py-2 text-xs"
+                />
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  required
+                  placeholder={`Amount (${sym})`}
+                  value={chipAmount}
+                  onChange={(e) => setChipAmount(e.target.value)}
+                  style={inputStyle}
+                  className="rounded-xl border px-3 py-2 text-xs font-bold tabular-nums"
+                />
+                <CustomSelect
+                  size="sm"
+                  value={chipCatId}
+                  onChange={setChipCatId}
+                  options={state.categories.map((c) => ({ value: c.id, label: c.name }))}
+                />
+                <CustomSelect
+                  size="sm"
+                  value={chipIcon}
+                  onChange={setChipIcon}
+                  options={PICKABLE_ICONS.map((ic) => ({ value: ic, label: ic }))}
+                />
                 <button
-                  type="button"
-                  disabled={syncing}
-                  onClick={handleSyncNow}
-                  className="inline-flex items-center gap-1 rounded-full bg-slate-900 px-3 py-1 text-[11px] font-bold text-white hover:bg-slate-800 transition cursor-pointer disabled:opacity-50"
+                  type="submit"
+                  style={{
+                    backgroundColor: 'var(--ws-primary)',
+                    color: 'var(--ws-primary-fg)',
+                  }}
+                  className="col-span-2 sm:col-span-4 inline-flex items-center justify-center gap-1 rounded-full py-2 text-xs font-semibold hover:opacity-90 cursor-pointer"
                 >
-                  <RefreshCw className={`h-3 w-3 ${syncing ? 'animate-spin' : ''}`} />
-                  {syncing ? 'Syncing...' : 'Sync now'}
+                  <Plus className="h-3.5 w-3.5" />
+                  Add Shortcut
                 </button>
+              </form>
+            </section>
+
+            {/* Expense Categories */}
+            <section style={cardStyle} className="rounded-2xl border p-5 shadow-2xs space-y-3">
+              <h2 className="text-sm font-semibold" style={{ color: 'var(--ws-text)' }}>
+                Expense Categories ({state.categories.length})
+              </h2>
+
+              <div className="max-h-48 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2 pr-1">
+                {state.categories.map((cat) => (
+                  <div
+                    key={cat.id}
+                    style={{
+                      backgroundColor: 'var(--ws-surface-muted)',
+                      borderColor: 'var(--ws-border)',
+                    }}
+                    className="flex items-center justify-between gap-2 rounded-xl border px-3 py-2"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <AppIcon name={cat.icon} className="h-3.5 w-3.5 shrink-0 opacity-65" />
+                      <div className="min-w-0">
+                        <div className="truncate text-xs font-semibold" style={{ color: 'var(--ws-text)' }}>
+                          {cat.name}
+                        </div>
+                        <div className="text-[10px] truncate" style={{ color: 'var(--ws-text-muted)' }}>
+                          {CATEGORY_DOMAIN_LABELS[cat.domain]}
+                        </div>
+                      </div>
+                    </div>
+                    {state.categories.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await deleteCategory(cat.id);
+                          showToast({ message: `Removed "${cat.name}"`, tone: 'info' });
+                        }}
+                        style={{ color: 'var(--ws-text-muted)' }}
+                        className="p-1 hover:text-rose-500 cursor-pointer shrink-0"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              <form
+                onSubmit={handleAddCategory}
+                className="space-y-2.5 pt-3 border-t"
+                style={{ borderColor: 'var(--ws-border)' }}
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <input
+                    type="text"
+                    required
+                    placeholder="New category name"
+                    value={catName}
+                    onChange={(e) => setCatName(e.target.value)}
+                    style={inputStyle}
+                    className="rounded-xl border px-3 py-2 text-xs"
+                  />
+                  <CustomSelect
+                    size="sm"
+                    value={catDomain}
+                    onChange={(v) => setCatDomain(v as CategoryDomain)}
+                    options={[
+                      { value: 'CAMPUS_ESSENTIALS', label: 'Core Essentials' },
+                      { value: 'ACADEMIC_COSTS', label: 'Work & Study' },
+                      { value: 'PERSONAL_DISCRETIONARY', label: 'Lifestyle' },
+                    ]}
+                  />
+                  <CustomSelect
+                    size="sm"
+                    value={catNature}
+                    onChange={(v) => setCatNature(v as FinancialNature)}
+                    options={[
+                      { value: 'ESSENTIAL', label: 'Essential' },
+                      { value: 'DISCRETIONARY', label: 'Discretionary' },
+                      { value: 'ACADEMIC', label: 'Work / Study' },
+                      { value: 'OBLIGATION', label: 'Fixed Bill' },
+                      { value: 'CONTINGENCY', label: 'Buffer / Misc' },
+                    ]}
+                  />
+                </div>
+                <button
+                  type="submit"
+                  style={{ borderColor: 'var(--ws-border)', color: 'var(--ws-text)' }}
+                  className="w-full rounded-full border py-2 text-xs font-semibold hover:opacity-80 cursor-pointer"
+                >
+                  + Add Category
+                </button>
+              </form>
+            </section>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: ACCOUNT & SECURITY */}
+      {tab === 'ACCOUNT' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <form
+            onSubmit={handleUpdateIdentity}
+            style={cardStyle}
+            className="lg:col-span-6 rounded-2xl border p-5 shadow-2xs space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h2
+                className="inline-flex items-center gap-2 text-sm font-semibold"
+                style={{ color: 'var(--ws-text)' }}
+              >
+                <UserRound className="h-4 w-4" style={{ color: 'var(--ws-accent)' }} />
+                Personal Details
+              </h2>
+              <span className="text-xs" style={{ color: 'var(--ws-text-muted)' }}>
+                {state.authAccount?.email}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label className="block text-xs font-medium mb-1">
+                  First Name
+                  <RequiredMark />
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                  style={inputStyle}
+                  className="w-full rounded-xl border px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1" style={{ color: 'var(--ws-text-muted)' }}>
+                  M.I.
+                  <OptionalTag />
+                </label>
+                <input
+                  type="text"
+                  maxLength={2}
+                  value={middleInitial}
+                  onChange={(e) => setMiddleInitial(e.target.value)}
+                  style={inputStyle}
+                  className="w-full rounded-xl border px-3 py-2 text-xs uppercase"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1">
+                  Last Name
+                  <RequiredMark />
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                  style={inputStyle}
+                  className="w-full rounded-xl border px-3 py-2 text-xs"
+                />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="block text-xs font-medium mb-1">
+                Contact Number
+                <RequiredMark />
+              </label>
+              <input
+                type="tel"
+                required
+                value={contactNumber}
+                onChange={(e) => setContactNumber(e.target.value)}
+                style={inputStyle}
+                className="w-full rounded-xl border px-3 py-2 text-xs"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={identityBusy}
+              style={{
+                backgroundColor: 'var(--ws-accent)',
+                color: isDarkTheme ? '#09090B' : '#FFFFFF',
+              }}
+              className="w-full rounded-full py-2.5 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+            >
+              {identityBusy ? 'Saving...' : 'Save Personal Details'}
+            </button>
+          </form>
+
+          <div className="lg:col-span-6 space-y-4">
+            <form
+              onSubmit={handleChangePassword}
+              style={cardStyle}
+              className="rounded-2xl border p-5 shadow-2xs space-y-3"
+            >
+              <h2
+                className="inline-flex items-center gap-2 text-sm font-semibold"
+                style={{ color: 'var(--ws-text)' }}
+              >
+                <KeyRound className="h-4 w-4" style={{ color: 'var(--ws-accent)' }} />
+                Change Password
+              </h2>
+              <input
+                type="password"
+                required
+                placeholder="Current password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                style={inputStyle}
+                className="w-full rounded-xl border px-3.5 py-2 text-xs"
+              />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  placeholder="New password (min 6 chars)"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  style={inputStyle}
+                  className="w-full rounded-xl border px-3.5 py-2 text-xs"
+                />
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  placeholder="Confirm new password"
+                  value={confirmNewPassword}
+                  onChange={(e) => setConfirmNewPassword(e.target.value)}
+                  style={inputStyle}
+                  className="w-full rounded-xl border px-3.5 py-2 text-xs"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={pwBusy}
+                style={{
+                  backgroundColor: 'var(--ws-primary)',
+                  color: 'var(--ws-primary-fg)',
+                }}
+                className="w-full rounded-full py-2.5 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+              >
+                {pwBusy ? 'Updating...' : 'Update Password'}
+              </button>
+            </form>
+
+            <form
+              onSubmit={handleDeleteAccount}
+              style={cardStyle}
+              className="rounded-2xl border p-5 shadow-2xs space-y-3"
+            >
+              <h2 className="inline-flex items-center gap-2 text-sm font-semibold text-rose-500">
+                <AlertTriangle className="h-4 w-4" />
+                Delete Account
+              </h2>
+              <p className="text-xs" style={{ color: 'var(--ws-text-muted)' }}>
+                Permanently remove your Allocat account and all synced budgets and transactions.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="password"
+                  required
+                  placeholder="Confirm password"
+                  value={deletePassword}
+                  onChange={(e) => setDeletePassword(e.target.value)}
+                  style={inputStyle}
+                  className="flex-1 rounded-xl border px-3.5 py-2 text-xs"
+                />
+                <button
+                  type="submit"
+                  disabled={deleteBusy}
+                  className="rounded-full bg-rose-600 px-5 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
+                >
+                  {deleteBusy ? 'Deleting...' : 'Delete Account'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: SYNC & BACKUP */}
+      {tab === 'BACKUP' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <section
+            style={cardStyle}
+            className="lg:col-span-6 rounded-2xl border p-5 shadow-2xs space-y-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold" style={{ color: 'var(--ws-text)' }}>
+                  Cloud Sync
+                </h2>
+                <p className="text-xs mt-0.5" style={{ color: 'var(--ws-text-muted)' }}>
+                  {state.lastSyncedAt
+                    ? `Last synced at ${new Date(state.lastSyncedAt).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}`
+                    : 'Automatically syncs whenever you are online'}
+                </p>
+              </div>
+              {state.hasRemoteSession && state.pendingSyncCount === 0 ? (
+                <span
+                  style={{
+                    backgroundColor: 'var(--ws-accent-soft)',
+                    color: 'var(--ws-accent-text)',
+                  }}
+                  className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  Synced
+                </span>
+              ) : state.pendingSyncCount > 0 ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-600">
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  {state.pendingSyncCount} pending
+                </span>
+              ) : (
+                <span
+                  style={{
+                    backgroundColor: 'var(--ws-surface-muted)',
+                    color: 'var(--ws-text-muted)',
+                  }}
+                  className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold"
+                >
+                  <CloudOff className="h-3.5 w-3.5" />
+                  Local only
+                </span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              disabled={syncing}
+              onClick={handleSyncNow}
+              style={{
+                backgroundColor: 'var(--ws-accent)',
+                color: isDarkTheme ? '#09090B' : '#FFFFFF',
+              }}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-full py-2.5 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
+              {syncing ? 'Syncing...' : 'Sync Now'}
+            </button>
+          </section>
+
+          <section
+            style={cardStyle}
+            className="lg:col-span-6 rounded-2xl border p-5 shadow-2xs space-y-3"
+          >
+            <h2 className="text-sm font-semibold" style={{ color: 'var(--ws-text)' }}>
+              Export &amp; Reset
+            </h2>
+
+            <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={handleExportJson}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-teal-50 py-2.5 text-xs font-bold text-teal-800 hover:bg-teal-100 cursor-pointer"
+                style={{ borderColor: 'var(--ws-border)', color: 'var(--ws-text)' }}
+                className="inline-flex items-center justify-center gap-1.5 rounded-full border py-2.5 text-xs font-semibold hover:opacity-80 cursor-pointer"
               >
                 <Download className="h-3.5 w-3.5" />
                 Backup JSON
@@ -693,7 +1112,8 @@ export function SettingsPage({ state }: SettingsPageProps) {
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-200 cursor-pointer"
+                style={{ borderColor: 'var(--ws-border)', color: 'var(--ws-text)' }}
+                className="inline-flex items-center justify-center gap-1.5 rounded-full border py-2.5 text-xs font-semibold hover:opacity-80 cursor-pointer"
               >
                 <Upload className="h-3.5 w-3.5" />
                 Restore JSON
@@ -710,391 +1130,24 @@ export function SettingsPage({ state }: SettingsPageProps) {
             <button
               type="button"
               onClick={handleExportCsv}
-              className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              style={{ borderColor: 'var(--ws-border)', color: 'var(--ws-text)' }}
+              className="w-full inline-flex items-center justify-center gap-1.5 rounded-full border py-2.5 text-xs font-semibold hover:opacity-80 cursor-pointer"
             >
-              <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
-              Export Ledger as CSV
+              <FileSpreadsheet className="h-3.5 w-3.5" style={{ color: 'var(--ws-accent)' }} />
+              Export Transactions as CSV
             </button>
 
             <button
               type="button"
-              onClick={handleReset}
-              className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/70 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100 cursor-pointer"
+              onClick={() => setConfirmAction('RESET_DATA')}
+              className="w-full inline-flex items-center justify-center gap-1.5 rounded-full border border-rose-500/35 py-2.5 text-xs font-semibold text-rose-500 hover:bg-rose-500/10 cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Reset My Budget Data
             </button>
           </section>
-
-          {/* Account Identity, Password & Deletion (hidden for built-in Demo Account) */}
-          {!state.authAccount?.is_demo && (
-            <>
-              <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-3">
-                <div className="flex items-center gap-1.5">
-                  <UserRound className="h-3.5 w-3.5 text-slate-500" />
-                  <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                    Personal Account Details
-                  </h2>
-                </div>
-
-                <form onSubmit={handleUpdateIdentity} className="space-y-2.5">
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                        First name
-                        <RequiredMark />
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="Juan"
-                        value={firstName}
-                        onChange={(e) => setFirstName(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-500 mb-1">
-                        M.I.
-                        <OptionalTag />
-                      </label>
-                      <input
-                        type="text"
-                        maxLength={2}
-                        placeholder="e.g., M"
-                        value={middleInitial}
-                        onChange={(e) => setMiddleInitial(e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs focus:bg-white"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                        Last name
-                        <RequiredMark />
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="Dela Cruz"
-                        value={lastName}
-                        onChange={(e) => setLastName(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                      Contact number
-                      <RequiredMark />
-                    </label>
-                    <input
-                      type="tel"
-                      required
-                      placeholder="0917 123 4567"
-                      value={contactNumber}
-                      onChange={(e) => setContactNumber(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={identityBusy}
-                    className="w-full rounded-xl bg-slate-900 py-2.5 text-xs font-bold text-white hover:bg-slate-800 transition cursor-pointer disabled:opacity-50"
-                  >
-                    {identityBusy ? 'Saving details...' : 'Save Account Details'}
-                  </button>
-                </form>
-              </section>
-
-              <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-3">
-                <div className="flex items-center gap-1.5">
-                  <KeyRound className="h-3.5 w-3.5 text-slate-500" />
-                  <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                    Change Account Password
-                  </h2>
-                </div>
-
-                <form onSubmit={handleChangePassword} className="space-y-2.5">
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                      Current password
-                      <RequiredMark />
-                    </label>
-                    <input
-                      type="password"
-                      required
-                      autoComplete="current-password"
-                      placeholder="Enter current password"
-                      value={currentPassword}
-                      onChange={(e) => setCurrentPassword(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
-                    />
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                        New password
-                        <RequiredMark />
-                      </label>
-                      <input
-                        type="password"
-                        required
-                        minLength={6}
-                        autoComplete="new-password"
-                        placeholder="Min. 6 characters"
-                        value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                        Confirm new password
-                        <RequiredMark />
-                      </label>
-                      <input
-                        type="password"
-                        required
-                        minLength={6}
-                        autoComplete="new-password"
-                        placeholder="Repeat new password"
-                        value={confirmNewPassword}
-                        onChange={(e) => setConfirmNewPassword(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
-                      />
-                    </div>
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={pwBusy}
-                    className="w-full rounded-xl bg-slate-900 py-2.5 text-xs font-bold text-white hover:bg-slate-800 transition cursor-pointer disabled:opacity-50"
-                  >
-                    {pwBusy ? 'Updating password...' : 'Update Password'}
-                  </button>
-                </form>
-              </section>
-
-              <section className="rounded-2xl border border-rose-200 bg-rose-50/40 p-5 space-y-3">
-                <div className="flex items-center gap-1.5">
-                  <AlertTriangle className="h-3.5 w-3.5 text-rose-600" />
-                  <h2 className="text-xs font-bold uppercase tracking-wider text-rose-700">
-                    Delete Account Permanently
-                  </h2>
-                </div>
-                <p className="text-xs text-slate-600">
-                  Removes your login, synced cloud ledger, and local device records permanently.
-                </p>
-                <form onSubmit={handleDeleteAccount} className="space-y-2.5">
-                  <div>
-                    <label className="block text-[11px] font-bold text-rose-700 mb-1">
-                      Confirm password
-                      <RequiredMark />
-                    </label>
-                    <input
-                      type="password"
-                      required
-                      autoComplete="current-password"
-                      placeholder="Enter your password to confirm"
-                      value={deletePassword}
-                      onChange={(e) => setDeletePassword(e.target.value)}
-                      className="w-full rounded-xl border border-rose-300 bg-white px-3 py-2 text-xs"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={deleteBusy}
-                    className="w-full rounded-xl bg-rose-600 py-2.5 text-xs font-bold text-white hover:bg-rose-700 transition cursor-pointer disabled:opacity-50"
-                  >
-                    {deleteBusy ? 'Deleting account...' : 'Delete My Account'}
-                  </button>
-                </form>
-              </section>
-            </>
-          )}
         </div>
-
-        {/* Right Column: Quick-Log Chips & Full Category Customizer */}
-        <div className="space-y-6">
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-3">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              1-Click Quick-Log Presets ({state.quickLogPresets.length})
-            </h2>
-
-            <div className="space-y-1.5">
-              {state.quickLogPresets.map((p) => (
-                <div
-                  key={p.id}
-                  className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2"
-                >
-                  <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-                    <AppIcon name={p.icon} className="h-3.5 w-3.5 text-teal-600" />
-                    <span>{p.label}</span>
-                    <span className="text-teal-700 tabular-nums">
-                      {state.fmt(p.amount_cents, { omitDecimalsIfZero: true })}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => deleteQuickLogPreset(p.id)}
-                    className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              ))}
-            </div>
-
-            <form onSubmit={handleAddChip} className="space-y-2 border-t border-slate-100 pt-3">
-              <div className="grid grid-cols-3 gap-2">
-                <div className="col-span-2">
-                  <label className="block text-[10px] font-bold text-slate-700 mb-1">
-                    Preset Label
-                    <RequiredMark />
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g., Morning Coffee"
-                    value={chipLabel}
-                    onChange={(e) => setChipLabel(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-bold text-slate-700 mb-1">
-                    Amount ({sym})
-                    <RequiredMark />
-                  </label>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    required
-                    placeholder="0"
-                    value={chipAmount}
-                    onChange={(e) => setChipAmount(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold tabular-nums"
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <CustomSelect
-                  size="sm"
-                  value={chipCatId}
-                  onChange={setChipCatId}
-                  options={state.categories.map((c) => ({
-                    value: c.id,
-                    label: c.name,
-                  }))}
-                />
-                <CustomSelect
-                  size="sm"
-                  value={chipIcon}
-                  onChange={setChipIcon}
-                  options={PICKABLE_ICONS.map((ic) => ({
-                    value: ic,
-                    label: `Icon: ${ic}`,
-                  }))}
-                />
-              </div>
-              <button
-                type="submit"
-                className="w-full inline-flex items-center justify-center gap-1 rounded-xl bg-slate-900 py-2 text-xs font-bold text-white cursor-pointer hover:bg-slate-800"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Add Quick-Log Preset
-              </button>
-            </form>
-          </section>
-
-          {/* Full Expense Category Customizer */}
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-3">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Customize Expense Categories ({state.categories.length})
-            </h2>
-
-            <div className="max-h-64 overflow-y-auto space-y-1.5 pr-1">
-              {state.categories.map((cat) => (
-                <div
-                  key={cat.id}
-                  className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2"
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <AppIcon name={cat.icon} className="h-3.5 w-3.5 shrink-0 text-slate-500" />
-                    <div className="min-w-0">
-                      <div className="truncate text-xs font-bold text-slate-800">
-                        {cat.name}
-                      </div>
-                      <div className="text-[10px] text-slate-400">
-                        {CATEGORY_DOMAIN_LABELS[cat.domain]} · {cat.financial_nature.toLowerCase()}
-                      </div>
-                    </div>
-                  </div>
-                  {state.categories.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await deleteCategory(cat.id);
-                        showToast({ message: `Removed "${cat.name}"`, tone: 'info' });
-                      }}
-                      className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer shrink-0"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-
-            <form
-              onSubmit={handleAddCategory}
-              className="space-y-2.5 border-t border-slate-100 pt-3"
-            >
-              <div className="text-xs font-bold text-slate-700">
-                Add Custom Category
-                <RequiredMark />
-              </div>
-              <input
-                type="text"
-                required
-                placeholder="e.g., Pet Care, Gym, Freelance Tools, Laundry"
-                value={catName}
-                onChange={(e) => setCatName(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
-              />
-              <div className="grid grid-cols-2 gap-2">
-                <CustomSelect
-                  size="sm"
-                  value={catDomain}
-                  onChange={(v) => setCatDomain(v as CategoryDomain)}
-                  options={[
-                    { value: 'CAMPUS_ESSENTIALS', label: 'Core Essentials' },
-                    { value: 'ACADEMIC_COSTS', label: 'Work, Study & Projects' },
-                    { value: 'PERSONAL_DISCRETIONARY', label: 'Lifestyle & Discretionary' },
-                  ]}
-                />
-                <CustomSelect
-                  size="sm"
-                  value={catNature}
-                  onChange={(v) => setCatNature(v as FinancialNature)}
-                  options={[
-                    { value: 'ESSENTIAL', label: 'Essential' },
-                    { value: 'DISCRETIONARY', label: 'Discretionary' },
-                    { value: 'ACADEMIC', label: 'Work / Study' },
-                    { value: 'OBLIGATION', label: 'Fixed Bill' },
-                    { value: 'CONTINGENCY', label: 'Buffer / Misc' },
-                  ]}
-                />
-              </div>
-              <button
-                type="submit"
-                className="w-full rounded-xl border border-slate-300 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 cursor-pointer"
-              >
-                + Add Custom Category
-              </button>
-            </form>
-          </section>
-        </div>
-      </div>
+      )}
 
       <ConfirmDialog
         open={confirmAction !== null}

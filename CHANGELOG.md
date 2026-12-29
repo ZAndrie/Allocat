@@ -33,6 +33,16 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v1.4.0-unified-bento-workspace` — Unified Editorial Bento Design Across Entire Workspace (2026-12-29)
+- **Summary**: Applied the calm, theme-aware editorial bento design system uniformly across every signed-in workspace page and modal (keeping Homepage, Sign In, and Sign Up unchanged).
+- **Highlights**:
+  - **Wallets & Pots (`WalletsPage.tsx`)**: Unified header, rounded pill tabs, architectural wallet cards matching the Overview Dashboard, clean theme-colored goal progress bars, calm Shared Pots view, and theme-matched modals
+  - **Plan & Debts (`PlanPage.tsx`)**: Added top 3-card bento summary (`Upcoming Bills`, `Money I Owe`, `Owed to Me`), plain-English labels, clean pill section switcher, and theme-aware rules/bills/debts modals
+  - **Transactions (`LedgerPage.tsx`)**: Unified editorial header, pill filter tabs, theme-aware table & pagination bar, and clean Edit Transaction modal
+  - **Analytics (`AnalyticsPage.tsx` & `BurnRateChart.tsx`)**: Unified timeframe pill switcher, 4-card KPI row, theme-aware burn-rate curve, horizontal percentage category bars, calm Spending Radar, and themed Period Financial Summary
+  - **Settings (`SettingsPage.tsx`)**: Reorganized into a clean 4-tab bento layout (**Budget & Theme** | **Features & Shortcuts** | **Account** | **Sync & Backup**) so every section fits cleanly without endless scrolling
+  - **Modals (`ExpenseSheet.tsx`, `IncomeSheet.tsx`, `SharedPotDetailSheet.tsx`)**: Unified backdrops, rounded-2xl theme-aware surfaces, rounded-full buttons, and plain-English titles across all 14 light & dark themes
+
 ## `v1.3.6-bento-overview-dashboard` — 5-Card Bento Overview Dashboard & Top-Bar Search (2026-12-29)
 - **Summary**: Rebuilt the Dashboard into a crisp 2-row, 5-card editorial bento layout—featuring a segmented balance donut ring, category spending bars, architectural wallet cards with privacy hide/show toggle, a 7-day mirrored Income vs. Spent capsule chart, and a Goals checklist—styled natively across all 14 Allocat themes.
 - **Highlights**:

@@ -56,15 +56,15 @@ export function BurnRateChart({ data, currencyCode = 'PHP' }: BurnRateChartProps
     data.status === 'RED_OVER'
       ? '#E11D48'
       : data.status === 'AMBER_WARNING'
-        ? '#D97706'
-        : '#0D9488';
+        ? '#F59E0B'
+        : 'var(--ws-accent, #10B981)';
 
   const fillColor =
     data.status === 'RED_OVER'
       ? 'rgba(225, 29, 72, 0.12)'
       : data.status === 'AMBER_WARNING'
-        ? 'rgba(217, 119, 6, 0.14)'
-        : 'rgba(13, 148, 136, 0.13)';
+        ? 'rgba(245, 158, 11, 0.14)'
+        : 'var(--ws-accent-soft, rgba(16, 185, 129, 0.13))';
 
   const activePoint =
     selectedIdx !== null
@@ -74,12 +74,20 @@ export function BurnRateChart({ data, currencyCode = 'PHP' }: BurnRateChartProps
   const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
   return (
-    <section className="rounded-3xl border border-slate-200/90 bg-white p-4 shadow-2xs space-y-3">
+    <section
+      style={{
+        backgroundColor: 'var(--ws-surface)',
+        borderColor: 'var(--ws-border)',
+      }}
+      className="rounded-2xl border p-5 shadow-2xs space-y-3"
+    >
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h2 className="text-sm font-extrabold text-slate-900">Weekly Burn-Rate Curve</h2>
-          <p className="text-[11px] text-slate-500">
-            Actual cumulative spend vs. planned weekly cap
+          <h2 className="text-sm font-semibold" style={{ color: 'var(--ws-text)' }}>
+            Weekly Spending Pace
+          </h2>
+          <p className="text-xs" style={{ color: 'var(--ws-text-muted)' }}>
+            Cumulative spend compared to planned pace
           </p>
         </div>
         <span

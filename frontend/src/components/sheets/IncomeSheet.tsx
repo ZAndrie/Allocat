@@ -139,19 +139,29 @@ export function IncomeSheet({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4">
-      <div className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl ring-1 ring-slate-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4">
+      <div
+        style={{
+          backgroundColor: 'var(--ws-surface)',
+          borderColor: 'var(--ws-border)',
+          color: 'var(--ws-text)',
+        }}
+        className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl border p-6 shadow-2xl"
+      >
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Log Cash Inflow</h2>
-            <p className="text-xs text-slate-500">
-              Allowance drops automatically split before spending
+            <h2 className="text-lg font-normal tracking-tight" style={{ color: 'var(--ws-text)' }}>
+              Add Money
+            </h2>
+            <p className="text-xs" style={{ color: 'var(--ws-text-muted)' }}>
+              Log income, extra cash, loan repayments, or shared group collections
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            style={{ color: 'var(--ws-text-muted)' }}
+            className="rounded-lg p-1.5 hover:opacity-80 cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
@@ -162,21 +172,27 @@ export function IncomeSheet({
           <div className="grid grid-cols-2 gap-2">
             {INFLOW_OPTIONS.map((opt) => {
               const active = inflowType === opt.value;
-              const isGroup = opt.value === 'SHARED_COLLECTION';
               return (
                 <button
                   key={opt.value}
                   type="button"
                   onClick={() => handleInflowChange(opt.value)}
-                  className={`rounded-2xl border p-2.5 text-left transition ${
+                  style={
                     active
-                      ? isGroup
-                        ? 'border-violet-600 bg-violet-50 text-violet-900'
-                        : 'border-teal-600 bg-teal-50 text-teal-900'
-                      : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
-                  }`}
+                      ? {
+                          borderColor: 'var(--ws-accent)',
+                          backgroundColor: 'var(--ws-accent-soft)',
+                          color: 'var(--ws-text)',
+                        }
+                      : {
+                          borderColor: 'var(--ws-border)',
+                          backgroundColor: 'var(--ws-surface)',
+                          color: 'var(--ws-text-muted)',
+                        }
+                  }
+                  className="rounded-xl border p-2.5 text-left transition cursor-pointer"
                 >
-                  <div className="text-xs font-bold">{opt.label}</div>
+                  <div className="text-xs font-semibold">{opt.label}</div>
                   <div className="text-[11px] opacity-75">{opt.hint}</div>
                 </button>
               );
@@ -364,17 +380,17 @@ export function IncomeSheet({
               amountCents <= 0 ||
               (inflowType === 'SHARED_COLLECTION' && sharedPots.length === 0)
             }
-            className={`w-full rounded-2xl py-3.5 text-sm font-bold text-white shadow-sm transition active:scale-[0.99] disabled:opacity-50 ${
-              inflowType === 'SHARED_COLLECTION'
-                ? 'bg-violet-600 hover:bg-violet-700'
-                : 'bg-teal-600 hover:bg-teal-700'
-            }`}
+            style={{
+              backgroundColor: 'var(--ws-accent)',
+              color: '#FFFFFF',
+            }}
+            className="w-full rounded-full py-3 text-sm font-semibold shadow-2xs transition hover:opacity-90 disabled:opacity-50 cursor-pointer"
           >
             {submitting
-              ? 'Recording...'
+              ? 'Saving...'
               : inflowType === 'SHARED_COLLECTION'
                 ? `Add to Group Pot · ${formatPHP(amountCents)}`
-                : `Log Inflow · ${formatPHP(amountCents)}`}
+                : `Add Money · ${formatPHP(amountCents)}`}
           </button>
         </form>
       </div>

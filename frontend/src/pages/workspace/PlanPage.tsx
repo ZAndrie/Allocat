@@ -14,6 +14,8 @@ import {
 import {
   evaluateSplitRules,
   formatShortDate,
+  getCurrencySymbol,
+  isColorThemeDark,
   pesosToCents,
   toLocalDateKey,
   type Debt,
@@ -55,7 +57,6 @@ export function PlanPage({ state }: PlanPageProps) {
   >(null);
   const [simInput, setSimInput] = useState('1000');
 
-  // Split Rule form
   const targetBuckets = state.buckets.filter(
     (b) => b.bucket_type === 'SAVINGS_GOAL' || b.bucket_type === 'DEBT_PAYOFF'
   );
@@ -64,7 +65,6 @@ export function PlanPage({ state }: PlanPageProps) {
   const [splitValue, setSplitValue] = useState('');
   const [destBucketId, setDestBucketId] = useState(targetBuckets[0]?.id ?? '');
 
-  // Fixed Obligation form
   const [obTitle, setObTitle] = useState('');
   const [obAmount, setObAmount] = useState('');
   const [obDueDate, setObDueDate] = useState(
@@ -72,7 +72,6 @@ export function PlanPage({ state }: PlanPageProps) {
   );
   const [obRecurrence, setObRecurrence] = useState<ObligationRecurrence>('MONTHLY');
 
-  // Debt form
   const [debtDirection, setDebtDirection] = useState<DebtDirection>('OWED_BY_ME');
   const [counterparty, setCounterparty] = useState('');
   const [debtPrincipal, setDebtPrincipal] = useState('');
@@ -80,7 +79,6 @@ export function PlanPage({ state }: PlanPageProps) {
   const [debtNote, setDebtNote] = useState('');
   const [linkPayoffBucket, setLinkPayoffBucket] = useState(true);
 
-  // Repayment modal
   const [activeDebt, setActiveDebt] = useState<Debt | null>(null);
   const [repayAmount, setRepayAmount] = useState('');
   const [repayBucketId, setRepayBucketId] = useState('');
@@ -104,6 +102,8 @@ export function PlanPage({ state }: PlanPageProps) {
 
   if (!state.profile || !state.defaultAccount || !state.personalBucket) return null;
 
+  const isDarkTheme = isColorThemeDark(state.colorTheme);
+  const sym = getCurrencySymbol(state.currencyCode);
   const unpaidObligations = state.fixedObligations.filter((o) => !o.is_paid);
   const paidObligations = state.fixedObligations.filter((o) => o.is_paid);
 
@@ -115,6 +115,13 @@ export function PlanPage({ state }: PlanPageProps) {
   const totalOwedToMe = activeDebts
     .filter((d) => d.direction === 'OWED_TO_ME')
     .reduce((s, d) => s + d.remaining_cents, 0);
+  const totalUpcomingBills = unpaidObligations.reduce((s, o) => s + o.amount_cents, 0);
+
+  const modalInputStyle = {
+    backgroundColor: 'var(--ws-surface)',
+    borderColor: 'var(--ws-border)',
+    color: 'var(--ws-text)',
+  };
 
   const handleAddRule = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -137,7 +144,7 @@ export function PlanPage({ state }: PlanPageProps) {
         message:
           splitType === 'PERCENTAGE'
             ? 'Enter a percentage between 1 and 100.'
-            : 'Enter an amount greater than ₱0.',
+            : `Enter an amount greater than ${sym}0.`,
         tone: 'error',
       });
       return;
@@ -174,7 +181,7 @@ export function PlanPage({ state }: PlanPageProps) {
         state.categories.find((c) => c.financial_nature === 'OBLIGATION')?.id ?? null,
     });
     showToast({
-      message: `Reserved "${obTitle}" (${fmt(amountCents)})`,
+      message: `Added bill "${obTitle}" (${fmt(amountCents)})`,
       tone: 'success',
     });
     setObTitle('');
@@ -199,7 +206,7 @@ export function PlanPage({ state }: PlanPageProps) {
       message:
         debtDirection === 'OWED_BY_ME'
           ? `Recorded debt to ${counterparty}`
-          : `Recorded receivable from ${counterparty}`,
+          : `Recorded money owed by ${counterparty}`,
       tone: 'success',
     });
     setCounterparty('');
@@ -243,50 +250,192 @@ export function PlanPage({ state }: PlanPageProps) {
   };
 
   return (
-    <div className="space-y-5 pb-4">
-      <header className="pt-1">
-        <h1 className="text-xl font-extrabold text-slate-900">Plan & Debt Ledger</h1>
-        <p className="text-xs text-slate-500">
-          Auto-split rules, fixed bills & interpersonal micro-loans
-        </p>
-      </header>
+    <div className="space-y-4">
+      {/* Editorial Header Row */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1
+            className="text-2xl font-normal tracking-[-0.02em] leading-tight"
+            style={{ color: 'var(--ws-text)' }}
+          >
+            Plan &amp; Debts
+          </h1>
+          <p className="text-xs mt-0.5" style={{ color: 'var(--ws-text-muted)' }}>
+            Automatic savings splits, upcoming bills, and money borrowed or lent
+          </p>
+        </div>
 
-      {/* Segmented Switcher (only shown when both Auto-Split/Bills and Debt Ledger are enabled) */}
-      {modules.showPlan && modules.showDebtLedger && (
-      <div className="inline-grid grid-cols-2 rounded-xl bg-slate-200/70 p-1 w-full sm:w-auto sm:min-w-[340px]">
-        <button
-          type="button"
-          onClick={() => setSectionTab('SPLITS')}
-          className={`rounded-xl py-2 text-xs font-bold transition ${
-            sectionTab === 'SPLITS'
-              ? 'bg-white text-slate-900 shadow-2xs'
-              : 'text-slate-600'
-          }`}
-        >
-          Auto-Split & Bills
-        </button>
-        <button
-          type="button"
-          onClick={() => setSectionTab('DEBTS')}
-          className={`rounded-xl py-2 text-xs font-bold transition ${
-            sectionTab === 'DEBTS'
-              ? 'bg-slate-900 text-white shadow-2xs'
-              : 'text-slate-600'
-          }`}
-        >
-          Debt Ledger ({activeDebts.length})
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {modules.showPlan && (
+            <>
+              <button
+                type="button"
+                onClick={() => setModal('NEW_OBLIGATION')}
+                style={{
+                  borderColor: 'var(--ws-border)',
+                  backgroundColor: 'var(--ws-surface)',
+                  color: 'var(--ws-text)',
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold hover:opacity-85 transition cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" style={{ color: 'var(--ws-accent)' }} />
+                Add Bill
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDestBucketId(targetBuckets[0]?.id ?? '');
+                  setModal('NEW_RULE');
+                }}
+                style={{
+                  backgroundColor: 'var(--ws-accent)',
+                  color: isDarkTheme ? '#09090B' : '#FFFFFF',
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold hover:opacity-90 transition cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add Auto-Split
+              </button>
+            </>
+          )}
+          {modules.showDebtLedger && (
+            <button
+              type="button"
+              onClick={() => setModal('NEW_DEBT')}
+              style={{
+                backgroundColor: 'var(--ws-primary)',
+                color: 'var(--ws-primary-fg)',
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold hover:opacity-90 transition cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Log Debt
+            </button>
+          )}
+        </div>
       </div>
+
+      {/* Top 3-Card Bento Summary Row */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div
+          style={{
+            backgroundColor: 'var(--ws-surface)',
+            borderColor: 'var(--ws-border)',
+          }}
+          className="rounded-2xl border p-4 shadow-2xs"
+        >
+          <div className="text-xs" style={{ color: 'var(--ws-text-muted)' }}>
+            Upcoming Bills
+          </div>
+          <div
+            className="mt-1 text-2xl font-normal tracking-tight tabular-nums"
+            style={{ color: 'var(--ws-text)' }}
+          >
+            {fmt(totalUpcomingBills, { omitDecimalsIfZero: true })}
+          </div>
+          <div className="mt-0.5 text-[11px]" style={{ color: 'var(--ws-text-muted)' }}>
+            {unpaidObligations.length} unpaid {unpaidObligations.length === 1 ? 'bill' : 'bills'}
+          </div>
+        </div>
+
+        <div
+          style={{
+            backgroundColor: 'var(--ws-surface)',
+            borderColor: 'var(--ws-border)',
+          }}
+          className="rounded-2xl border p-4 shadow-2xs"
+        >
+          <div className="inline-flex items-center gap-1 text-xs" style={{ color: 'var(--ws-text-muted)' }}>
+            <ArrowUpRight className="h-3.5 w-3.5 text-rose-500" />
+            Money I Owe
+          </div>
+          <div
+            className="mt-1 text-2xl font-normal tracking-tight tabular-nums"
+            style={{ color: 'var(--ws-text)' }}
+          >
+            {fmt(totalOwedByMe, { omitDecimalsIfZero: true })}
+          </div>
+          <div className="mt-0.5 text-[11px]" style={{ color: 'var(--ws-text-muted)' }}>
+            {activeDebts.filter((d) => d.direction === 'OWED_BY_ME').length} active
+          </div>
+        </div>
+
+        <div
+          style={{
+            backgroundColor: 'var(--ws-surface)',
+            borderColor: 'var(--ws-border)',
+          }}
+          className="rounded-2xl border p-4 shadow-2xs"
+        >
+          <div className="inline-flex items-center gap-1 text-xs" style={{ color: 'var(--ws-text-muted)' }}>
+            <ArrowDownLeft className="h-3.5 w-3.5" style={{ color: 'var(--ws-accent)' }} />
+            Owed to Me
+          </div>
+          <div
+            className="mt-1 text-2xl font-normal tracking-tight tabular-nums"
+            style={{ color: 'var(--ws-text)' }}
+          >
+            {fmt(totalOwedToMe, { omitDecimalsIfZero: true })}
+          </div>
+          <div className="mt-0.5 text-[11px]" style={{ color: 'var(--ws-text-muted)' }}>
+            {activeDebts.filter((d) => d.direction === 'OWED_TO_ME').length} active
+          </div>
+        </div>
+      </div>
+
+      {/* Clean Pill Section Switcher */}
+      {modules.showPlan && modules.showDebtLedger && (
+        <div
+          style={{
+            backgroundColor: 'var(--ws-surface-muted)',
+            borderColor: 'var(--ws-border)',
+          }}
+          className="inline-flex rounded-full border p-1"
+        >
+          <button
+            type="button"
+            onClick={() => setSectionTab('SPLITS')}
+            style={
+              sectionTab === 'SPLITS'
+                ? { backgroundColor: 'var(--ws-surface)', color: 'var(--ws-text)' }
+                : { color: 'var(--ws-text-muted)' }
+            }
+            className="rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer"
+          >
+            Bills &amp; Auto-Splits
+          </button>
+          <button
+            type="button"
+            onClick={() => setSectionTab('DEBTS')}
+            style={
+              sectionTab === 'DEBTS'
+                ? { backgroundColor: 'var(--ws-surface)', color: 'var(--ws-text)' }
+                : { color: 'var(--ws-text-muted)' }
+            }
+            className="rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer"
+          >
+            Debt Ledger ({activeDebts.length})
+          </button>
+        </div>
       )}
 
       {modules.showPlan && (!modules.showDebtLedger || sectionTab === 'SPLITS') ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Auto-Split Rules Section */}
-          <section className="lg:col-span-7 space-y-3 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-            <div className="flex items-center justify-between">
-              <h2 className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
-                <Split className="h-3.5 w-3.5 text-teal-600" />
-                Pay-Yourself-First Rules
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          {/* Auto-Split Rules Card */}
+          <section
+            style={{
+              backgroundColor: 'var(--ws-surface)',
+              borderColor: 'var(--ws-border)',
+            }}
+            className="lg:col-span-7 rounded-2xl border p-5 shadow-2xs space-y-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2
+                className="inline-flex items-center gap-2 text-sm font-semibold"
+                style={{ color: 'var(--ws-text)' }}
+              >
+                <Split className="h-4 w-4" style={{ color: 'var(--ws-accent)' }} />
+                Auto-Save Split Rules
               </h2>
               <button
                 type="button"
@@ -294,17 +443,23 @@ export function PlanPage({ state }: PlanPageProps) {
                   setDestBucketId(targetBuckets[0]?.id ?? '');
                   setModal('NEW_RULE');
                 }}
-                className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-teal-700 hover:bg-teal-100"
+                style={{ color: 'var(--ws-accent)' }}
+                className="text-xs font-semibold hover:underline cursor-pointer"
               >
-                <Plus className="h-3 w-3" />
-                Add Rule
+                + Add rule
               </button>
             </div>
 
             {state.splitRules.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-4 text-xs text-slate-500">
-                No auto-split rules yet. Add a fixed ₱ or % rule to automatically fund your
-                Emergency Fund or Debt Payoff whenever you log an allowance.
+              <div
+                style={{
+                  borderColor: 'var(--ws-border)',
+                  backgroundColor: 'var(--ws-surface-muted)',
+                  color: 'var(--ws-text-muted)',
+                }}
+                className="rounded-xl border border-dashed p-6 text-center text-xs leading-relaxed"
+              >
+                No auto-split rules yet. Add a fixed amount or percentage rule to automatically move money into savings whenever you log income.
               </div>
             ) : (
               <div className="space-y-2">
@@ -318,22 +473,35 @@ export function PlanPage({ state }: PlanPageProps) {
                   return (
                     <div
                       key={rule.id}
-                      className={`rounded-2xl border bg-white p-3.5 flex items-center justify-between gap-3 ${
-                        rule.is_active ? 'border-slate-200' : 'border-slate-200/60 opacity-60'
+                      style={{
+                        backgroundColor: 'var(--ws-surface-muted)',
+                        borderColor: 'var(--ws-border)',
+                      }}
+                      className={`rounded-xl border p-3.5 flex items-center justify-between gap-3 ${
+                        rule.is_active ? '' : 'opacity-60'
                       }`}
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">
+                          <span
+                            style={{
+                              backgroundColor: 'var(--ws-surface)',
+                              color: 'var(--ws-text-muted)',
+                            }}
+                            className="rounded px-1.5 py-0.5 text-[10px] font-semibold"
+                          >
                             #{rule.priority_order}
                           </span>
-                          <span className="truncate text-xs font-bold text-slate-900">
+                          <span
+                            className="truncate text-sm font-medium"
+                            style={{ color: 'var(--ws-text)' }}
+                          >
                             {rule.rule_name}
                           </span>
                         </div>
-                        <div className="mt-0.5 text-[11px] text-slate-500">
-                          Auto-route <strong className="text-indigo-700">{valLabel}</strong> →{' '}
-                          {dest?.name ?? 'Bucket'}
+                        <div className="mt-0.5 text-xs" style={{ color: 'var(--ws-text-muted)' }}>
+                          Route <strong style={{ color: 'var(--ws-accent)' }}>{valLabel}</strong> →{' '}
+                          {dest?.name ?? 'Goal'}
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
@@ -345,9 +513,10 @@ export function PlanPage({ state }: PlanPageProps) {
                         <button
                           type="button"
                           onClick={() => deleteSplitRule(rule.id)}
-                          className="rounded-lg p-1 text-slate-300 hover:bg-rose-50 hover:text-rose-600"
+                          style={{ color: 'var(--ws-text-muted)' }}
+                          className="rounded-lg p-1.5 opacity-60 hover:opacity-100 hover:text-rose-500 cursor-pointer"
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     </div>
@@ -358,35 +527,41 @@ export function PlanPage({ state }: PlanPageProps) {
 
             {/* Quick Split Simulator */}
             {state.splitRules.some((r) => r.is_active) && simEval && (
-              <div className="rounded-2xl border border-teal-200/80 bg-teal-50/50 p-3.5 space-y-2">
+              <div
+                style={{
+                  backgroundColor: 'var(--ws-accent-soft)',
+                  borderColor: 'var(--ws-accent-border)',
+                }}
+                className="rounded-xl border p-3.5 space-y-2"
+              >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-teal-900">
-                    Test Split on Allowance (₱)
+                  <span className="text-xs font-semibold" style={{ color: 'var(--ws-text)' }}>
+                    Preview split on income ({sym})
                   </span>
                   <input
                     type="number"
                     inputMode="decimal"
                     value={simInput}
                     onChange={(e) => setSimInput(e.target.value)}
-                    className="w-24 rounded-lg border border-teal-200 bg-white px-2.5 py-1 text-right text-xs font-extrabold tabular-nums text-slate-900"
+                    style={modalInputStyle}
+                    className="w-24 rounded-lg border px-2.5 py-1 text-right text-xs font-bold tabular-nums"
                   />
                 </div>
-                <div className="flex justify-between text-xs text-teal-900">
-                  <span>Auto-saved / routed:</span>
-                  <strong className="tabular-nums">
+                <div className="flex justify-between text-xs" style={{ color: 'var(--ws-text-muted)' }}>
+                  <span>Auto-saved:</span>
+                  <strong className="tabular-nums" style={{ color: 'var(--ws-accent)' }}>
                     {fmt(simEval.totalAllocatedCents)}
                   </strong>
                 </div>
-                <div className="flex justify-between text-xs text-teal-900">
-                  <span>Left for spending ({state.profile.allowance_cycle.toLowerCase()}):</span>
-                  <strong className="tabular-nums">
-                    {fmt(simEval.remainingPersonalCents)} (≈{' '}
-                    {fmt(simEval.projectedDailyPersonalCents)}/day)
+                <div className="flex justify-between text-xs" style={{ color: 'var(--ws-text-muted)' }}>
+                  <span>Remaining for spending:</span>
+                  <strong className="tabular-nums" style={{ color: 'var(--ws-text)' }}>
+                    {fmt(simEval.remainingPersonalCents)}
                   </strong>
                 </div>
                 {simEval.guardrailWarning && (
-                  <div className="flex items-start gap-2 rounded-xl bg-amber-50 border border-amber-200 px-2.5 py-2 text-[11px] text-amber-900">
-                    <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
+                  <div className="flex items-start gap-2 rounded-lg bg-amber-500/15 px-2.5 py-2 text-[11px] text-amber-700">
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
                     <span>{simEval.guardrailWarning}</span>
                   </div>
                 )}
@@ -394,27 +569,42 @@ export function PlanPage({ state }: PlanPageProps) {
             )}
           </section>
 
-          {/* Fixed Obligations (O_fixed) Section */}
-          <section className="lg:col-span-5 space-y-3 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-            <div className="flex items-center justify-between">
-              <h2 className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
-                <CalendarClock className="h-3.5 w-3.5 text-amber-600" />
-                Fixed Obligations (O_fixed)
+          {/* Upcoming Bills Card */}
+          <section
+            style={{
+              backgroundColor: 'var(--ws-surface)',
+              borderColor: 'var(--ws-border)',
+            }}
+            className="lg:col-span-5 rounded-2xl border p-5 shadow-2xs space-y-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2
+                className="inline-flex items-center gap-2 text-sm font-semibold"
+                style={{ color: 'var(--ws-text)' }}
+              >
+                <CalendarClock className="h-4 w-4 text-[#F59E0B]" />
+                Upcoming Bills
               </h2>
               <button
                 type="button"
                 onClick={() => setModal('NEW_OBLIGATION')}
-                className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-100"
+                style={{ color: 'var(--ws-accent)' }}
+                className="text-xs font-semibold hover:underline cursor-pointer"
               >
-                <Plus className="h-3 w-3" />
-                Add Bill / Due
+                + Add bill
               </button>
             </div>
 
             {unpaidObligations.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-4 text-xs text-slate-500">
-                No upcoming unpaid bills. Add rent, utilities, subscriptions, or scheduled
-                dues before your next income date so Allocat reserves them automatically.
+              <div
+                style={{
+                  borderColor: 'var(--ws-border)',
+                  backgroundColor: 'var(--ws-surface-muted)',
+                  color: 'var(--ws-text-muted)',
+                }}
+                className="rounded-xl border border-dashed p-6 text-center text-xs leading-relaxed"
+              >
+                No upcoming bills yet. Add rent, utilities, or subscriptions so Allocat automatically reserves them from your available balance.
               </div>
             ) : (
               <div className="space-y-2">
@@ -424,26 +614,36 @@ export function PlanPage({ state }: PlanPageProps) {
                   return (
                     <div
                       key={ob.id}
-                      className="rounded-2xl border border-slate-200 bg-white p-3.5 flex items-center justify-between gap-3"
+                      style={{
+                        backgroundColor: 'var(--ws-surface-muted)',
+                        borderColor: 'var(--ws-border)',
+                      }}
+                      className="rounded-xl border p-3.5 flex items-center justify-between gap-3"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="truncate text-xs font-bold text-slate-900">
+                          <span
+                            className="truncate text-sm font-medium"
+                            style={{ color: 'var(--ws-text)' }}
+                          >
                             {ob.title}
                           </span>
                           {affectsCurrentCycle && (
-                            <span className="shrink-0 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                            <span className="shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-600">
                               Reserved
                             </span>
                           )}
                         </div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="text-[11px]" style={{ color: 'var(--ws-text-muted)' }}>
                           Due {formatShortDate(ob.due_date)} · {ob.recurrence.toLowerCase()}
                         </div>
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-xs font-extrabold text-slate-900 tabular-nums">
+                        <span
+                          className="text-xs font-bold tabular-nums"
+                          style={{ color: 'var(--ws-text)' }}
+                        >
                           {fmt(ob.amount_cents)}
                         </span>
                         <button
@@ -460,7 +660,11 @@ export function PlanPage({ state }: PlanPageProps) {
                               tone: 'success',
                             });
                           }}
-                          className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700"
+                          style={{
+                            backgroundColor: 'var(--ws-accent)',
+                            color: isDarkTheme ? '#09090B' : '#FFFFFF',
+                          }}
+                          className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold hover:opacity-90 cursor-pointer"
                         >
                           <Check className="h-3 w-3" />
                           Pay
@@ -468,7 +672,8 @@ export function PlanPage({ state }: PlanPageProps) {
                         <button
                           type="button"
                           onClick={() => deleteFixedObligation(ob.id)}
-                          className="rounded-lg p-1 text-slate-300 hover:bg-rose-50 hover:text-rose-600"
+                          style={{ color: 'var(--ws-text-muted)' }}
+                          className="rounded-lg p-1 opacity-60 hover:opacity-100 hover:text-rose-500 cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -480,71 +685,64 @@ export function PlanPage({ state }: PlanPageProps) {
             )}
 
             {paidObligations.length > 0 && (
-              <div className="pt-1">
-                <div className="text-[11px] font-semibold text-slate-400 mb-1.5">
+              <div className="pt-2 border-t space-y-1.5" style={{ borderColor: 'var(--ws-border)' }}>
+                <div className="text-[11px] font-medium" style={{ color: 'var(--ws-text-muted)' }}>
                   Paid ({paidObligations.length})
                 </div>
-                <div className="space-y-1.5">
-                  {paidObligations.slice(0, 5).map((ob) => (
-                    <div
-                      key={ob.id}
-                      className="rounded-xl bg-slate-100/80 px-3 py-2 flex items-center justify-between text-xs text-slate-500"
-                    >
-                      <span className="line-through">{ob.title}</span>
-                      <span className="tabular-nums font-semibold">
-                        {fmt(ob.amount_cents)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+                {paidObligations.slice(0, 5).map((ob) => (
+                  <div
+                    key={ob.id}
+                    style={{
+                      backgroundColor: 'var(--ws-surface-muted)',
+                      color: 'var(--ws-text-muted)',
+                    }}
+                    className="rounded-lg px-3 py-2 flex items-center justify-between text-xs"
+                  >
+                    <span className="line-through">{ob.title}</span>
+                    <span className="tabular-nums font-semibold">{fmt(ob.amount_cents)}</span>
+                  </div>
+                ))}
               </div>
             )}
           </section>
         </div>
       ) : (
-        /* Bi-Directional Debt & Borrowing Ledger (Module 2) */
-        <section className="space-y-4">
-          {/* Summary pair */}
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="rounded-2xl border border-rose-200 bg-rose-50/70 p-3.5">
-              <div className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700">
-                <ArrowUpRight className="h-3.5 w-3.5" />
-                Money I Owe
-              </div>
-              <div className="mt-1 text-lg font-extrabold text-rose-950 tabular-nums">
-                {fmt(totalOwedByMe)}
-              </div>
-            </div>
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5">
-              <div className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700">
-                <ArrowDownLeft className="h-3.5 w-3.5" />
-                Owed to Me
-              </div>
-              <div className="mt-1 text-lg font-extrabold text-emerald-950 tabular-nums">
-                {fmt(totalOwedToMe)}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between">
-            <h2 className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
-              <HandCoins className="h-3.5 w-3.5 text-slate-600" />
-              Active Debts & Loans
+        /* Debt Ledger Bento Card */
+        <section
+          style={{
+            backgroundColor: 'var(--ws-surface)',
+            borderColor: 'var(--ws-border)',
+          }}
+          className="rounded-2xl border p-5 shadow-2xs space-y-4"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2
+              className="inline-flex items-center gap-2 text-sm font-semibold"
+              style={{ color: 'var(--ws-text)' }}
+            >
+              <HandCoins className="h-4 w-4" style={{ color: 'var(--ws-accent)' }} />
+              Active Debts &amp; Loans
             </h2>
             <button
               type="button"
               onClick={() => setModal('NEW_DEBT')}
-              className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1.5 text-[11px] font-bold text-white"
+              style={{ color: 'var(--ws-accent)' }}
+              className="text-xs font-semibold hover:underline cursor-pointer"
             >
-              <Plus className="h-3 w-3" />
-              Log Debt
+              + Log debt
             </button>
           </div>
 
           {activeDebts.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-6 text-center text-xs text-slate-500">
-              No active debts or receivables. Track personal loans, shared balances, or money
-              people owe you here.
+            <div
+              style={{
+                borderColor: 'var(--ws-border)',
+                backgroundColor: 'var(--ws-surface-muted)',
+                color: 'var(--ws-text-muted)',
+              }}
+              className="rounded-xl border border-dashed p-8 text-center text-xs leading-relaxed"
+            >
+              No active debts or loans. Track money you borrowed or money friends owe you right here.
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -562,82 +760,108 @@ export function PlanPage({ state }: PlanPageProps) {
                 return (
                   <div
                     key={debt.id}
-                    className="rounded-2xl border border-slate-200 bg-white p-4 space-y-2.5 shadow-2xs"
+                    style={{
+                      backgroundColor: 'var(--ws-surface-muted)',
+                      borderColor: 'var(--ws-border)',
+                    }}
+                    className="rounded-xl border p-4 space-y-3"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
                           <span
-                            className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                               isOwedByMe
-                                ? 'bg-rose-100 text-rose-700'
-                                : 'bg-emerald-100 text-emerald-700'
+                                ? 'bg-rose-500/15 text-rose-600'
+                                : 'bg-emerald-500/15 text-emerald-600'
                             }`}
                           >
-                            {isOwedByMe ? 'I OWE' : 'OWES ME'}
+                            {isOwedByMe ? 'I owe' : 'Owes me'}
                           </span>
-                          <span className="truncate text-sm font-extrabold text-slate-900">
+                          <span
+                            className="truncate text-sm font-semibold"
+                            style={{ color: 'var(--ws-text)' }}
+                          >
                             {debt.counterparty_name}
                           </span>
                         </div>
                         {debt.note && (
-                          <p className="mt-0.5 text-[11px] text-slate-500">{debt.note}</p>
+                          <p className="mt-1 text-xs" style={{ color: 'var(--ws-text-muted)' }}>
+                            {debt.note}
+                          </p>
                         )}
                         {debt.target_due_date && (
-                          <p className="text-[11px] font-medium text-amber-700">
-                            Target date: {formatShortDate(debt.target_due_date)}
+                          <p className="text-[11px] font-medium text-amber-600 mt-0.5">
+                            Due {formatShortDate(debt.target_due_date)}
                           </p>
                         )}
                       </div>
 
                       <div className="text-right shrink-0">
-                        <div className="text-base font-extrabold text-slate-900 tabular-nums">
+                        <div
+                          className="text-base font-bold tabular-nums"
+                          style={{ color: 'var(--ws-text)' }}
+                        >
                           {fmt(debt.remaining_cents)}
                         </div>
-                        <div className="text-[10px] text-slate-400 tabular-nums">
+                        <div className="text-[11px] tabular-nums" style={{ color: 'var(--ws-text-muted)' }}>
                           of {fmt(debt.principal_cents, { omitDecimalsIfZero: true })}
                         </div>
                       </div>
                     </div>
 
-                    {/* Repayment progress bar */}
                     <div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        className="h-1.5 w-full overflow-hidden rounded-full"
+                        style={{ backgroundColor: 'var(--ws-surface)' }}
+                      >
                         <div
-                          className={`h-full rounded-full transition-all ${
-                            isOwedByMe ? 'bg-rose-500' : 'bg-emerald-500'
-                          }`}
-                          style={{ width: `${pct}%` }}
+                          className="h-full rounded-full transition-all"
+                          style={{
+                            width: `${pct}%`,
+                            backgroundColor: isOwedByMe ? '#E11D48' : 'var(--ws-accent)',
+                          }}
                         />
                       </div>
-                      <div className="mt-1 flex items-center justify-between text-[10px] text-slate-500">
+                      <div
+                        className="mt-1 flex items-center justify-between text-[11px]"
+                        style={{ color: 'var(--ws-text-muted)' }}
+                      >
                         <span>{pct}% repaid</span>
                         {linkedBucket && (
-                          <span className="font-semibold text-indigo-700 tabular-nums">
-                            Auto-split jar: {fmt(linkedBucket.current_balance_cents)}
+                          <span className="font-semibold tabular-nums" style={{ color: 'var(--ws-accent)' }}>
+                            Payoff jar: {fmt(linkedBucket.current_balance_cents)}
                           </span>
                         )}
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 pt-1">
+                    <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => openRepay(debt)}
-                        className={`flex-1 rounded-xl py-2 text-xs font-bold text-white ${
-                          isOwedByMe
-                            ? 'bg-rose-600 hover:bg-rose-700'
-                            : 'bg-emerald-600 hover:bg-emerald-700'
-                        }`}
+                        style={{
+                          backgroundColor: isOwedByMe ? 'var(--ws-primary)' : 'var(--ws-accent)',
+                          color: isOwedByMe
+                            ? 'var(--ws-primary-fg)'
+                            : isDarkTheme
+                              ? '#09090B'
+                              : '#FFFFFF',
+                        }}
+                        className="flex-1 rounded-full py-2 text-xs font-semibold hover:opacity-90 transition cursor-pointer"
                       >
                         {isOwedByMe ? 'Record Repayment' : 'Record Received'}
                       </button>
                       <button
                         type="button"
                         onClick={() => deleteDebt(debt.id)}
-                        className="rounded-xl border border-slate-200 p-2 text-slate-400 hover:text-rose-600"
+                        style={{
+                          borderColor: 'var(--ws-border)',
+                          color: 'var(--ws-text-muted)',
+                        }}
+                        className="rounded-full border p-2 hover:text-rose-500 transition cursor-pointer"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   </div>
@@ -647,21 +871,23 @@ export function PlanPage({ state }: PlanPageProps) {
           )}
 
           {settledDebts.length > 0 && (
-            <div className="space-y-1.5">
-              <div className="text-[11px] font-bold uppercase text-slate-400">
+            <div className="pt-2 border-t space-y-1.5" style={{ borderColor: 'var(--ws-border)' }}>
+              <div className="text-[11px] font-medium" style={{ color: 'var(--ws-text-muted)' }}>
                 Settled ({settledDebts.length})
               </div>
               {settledDebts.map((d) => (
                 <div
                   key={d.id}
-                  className="flex items-center justify-between rounded-xl bg-slate-100 px-3 py-2 text-xs text-slate-500"
+                  style={{
+                    backgroundColor: 'var(--ws-surface-muted)',
+                    color: 'var(--ws-text-muted)',
+                  }}
+                  className="flex items-center justify-between rounded-lg px-3 py-2 text-xs"
                 >
                   <span className="line-through">
                     {d.counterparty_name} ({d.direction === 'OWED_BY_ME' ? 'Paid' : 'Collected'})
                   </span>
-                  <span className="font-bold tabular-nums">
-                    {fmt(d.principal_cents)}
-                  </span>
+                  <span className="font-semibold tabular-nums">{fmt(d.principal_cents)}</span>
                 </div>
               ))}
             </div>
@@ -671,79 +897,91 @@ export function PlanPage({ state }: PlanPageProps) {
 
       {/* Modals */}
       {modal === 'NEW_RULE' && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4">
           <form
             onSubmit={handleAddRule}
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-4"
+            style={{
+              backgroundColor: 'var(--ws-surface)',
+              borderColor: 'var(--ws-border)',
+              color: 'var(--ws-text)',
+            }}
+            className="w-full max-w-md rounded-2xl border p-6 shadow-2xl space-y-4"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900">New Auto-Split Rule</h3>
-              <button type="button" onClick={() => setModal(null)}>
-                <X className="h-5 w-5 text-slate-400" />
+              <h3 className="text-lg font-normal tracking-tight">New Auto-Split Rule</h3>
+              <button
+                type="button"
+                onClick={() => setModal(null)}
+                style={{ color: 'var(--ws-text-muted)' }}
+                className="p-1 cursor-pointer"
+              >
+                <X className="h-5 w-5" />
               </button>
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 mb-1">
+              <label className="block text-xs font-medium mb-1">
                 Rule Name
                 <RequiredMark />
               </label>
               <input
                 type="text"
                 required
-                placeholder="e.g., Emergency Fund, Peer Loan"
+                placeholder="e.g., Emergency Fund, Debt Payoff"
                 value={ruleName}
                 onChange={(e) => setRuleName(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm"
+                style={modalInputStyle}
+                className="w-full rounded-xl border px-3.5 py-2.5 text-sm"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setSplitType('FIXED_AMOUNT')}
-                className={`rounded-xl border py-2 text-xs font-bold ${
-                  splitType === 'FIXED_AMOUNT'
-                    ? 'border-teal-600 bg-teal-50 text-teal-900'
-                    : 'border-slate-200 text-slate-600'
-                }`}
-              >
-                Fixed ₱ Amount
-              </button>
-              <button
-                type="button"
-                onClick={() => setSplitType('PERCENTAGE')}
-                className={`rounded-xl border py-2 text-xs font-bold ${
-                  splitType === 'PERCENTAGE'
-                    ? 'border-teal-600 bg-teal-50 text-teal-900'
-                    : 'border-slate-200 text-slate-600'
-                }`}
-              >
-                Percentage (%)
-              </button>
+              {(
+                [
+                  { v: 'FIXED_AMOUNT', l: `Fixed (${sym})` },
+                  { v: 'PERCENTAGE', l: 'Percentage (%)' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.v}
+                  type="button"
+                  onClick={() => setSplitType(opt.v)}
+                  style={
+                    splitType === opt.v
+                      ? {
+                          backgroundColor: 'var(--ws-accent)',
+                          borderColor: 'var(--ws-accent)',
+                          color: isDarkTheme ? '#09090B' : '#FFFFFF',
+                        }
+                      : { borderColor: 'var(--ws-border)', color: 'var(--ws-text)' }
+                  }
+                  className="rounded-xl border py-2 text-xs font-semibold cursor-pointer"
+                >
+                  {opt.l}
+                </button>
+              ))}
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                {splitType === 'FIXED_AMOUNT' ? 'Fixed Amount (₱)' : 'Percentage (%)'}
+              <label className="block text-xs font-medium mb-1">
+                {splitType === 'FIXED_AMOUNT' ? `Amount (${sym})` : 'Percentage (%)'}
                 <RequiredMark />
               </label>
               <input
                 type="number"
                 inputMode="decimal"
                 required
-                placeholder={
-                  splitType === 'FIXED_AMOUNT' ? 'e.g., 50' : 'e.g., 20'
-                }
+                placeholder={splitType === 'FIXED_AMOUNT' ? '0.00' : '20'}
                 value={splitValue}
                 onChange={(e) => setSplitValue(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base font-bold tabular-nums"
+                style={modalInputStyle}
+                className="w-full rounded-xl border px-3.5 py-2.5 text-base font-bold tabular-nums"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                Destination Bucket (Goal or Debt Payoff)
+              <label className="block text-xs font-medium mb-1">
+                Destination Goal
                 <RequiredMark />
               </label>
               <CustomSelect
@@ -759,7 +997,11 @@ export function PlanPage({ state }: PlanPageProps) {
 
             <button
               type="submit"
-              className="w-full rounded-2xl bg-teal-600 py-3 text-sm font-bold text-white"
+              style={{
+                backgroundColor: 'var(--ws-accent)',
+                color: isDarkTheme ? '#09090B' : '#FFFFFF',
+              }}
+              className="w-full rounded-full py-2.5 text-sm font-semibold hover:opacity-90 cursor-pointer"
             >
               Save Split Rule
             </button>
@@ -768,35 +1010,47 @@ export function PlanPage({ state }: PlanPageProps) {
       )}
 
       {modal === 'NEW_OBLIGATION' && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4">
           <form
             onSubmit={handleAddObligation}
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-4"
+            style={{
+              backgroundColor: 'var(--ws-surface)',
+              borderColor: 'var(--ws-border)',
+              color: 'var(--ws-text)',
+            }}
+            className="w-full max-w-md rounded-2xl border p-6 shadow-2xl space-y-4"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900">Add Fixed Obligation</h3>
-              <button type="button" onClick={() => setModal(null)}>
-                <X className="h-5 w-5 text-slate-400" />
+              <h3 className="text-lg font-normal tracking-tight">Add Upcoming Bill</h3>
+              <button
+                type="button"
+                onClick={() => setModal(null)}
+                style={{ color: 'var(--ws-text-muted)' }}
+                className="p-1 cursor-pointer"
+              >
+                <X className="h-5 w-5" />
               </button>
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                Bill / Obligation Title
+              <label className="block text-xs font-medium mb-1">
+                Bill Title
                 <RequiredMark />
               </label>
               <input
                 type="text"
                 required
-                placeholder="e.g., Rent, Fiber Internet, Insurance, Membership"
+                placeholder="e.g., Rent, Internet, Electricity"
                 value={obTitle}
                 onChange={(e) => setObTitle(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm"
+                style={modalInputStyle}
+                className="w-full rounded-xl border px-3.5 py-2.5 text-sm"
               />
             </div>
+
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                Amount (₱)
+              <label className="block text-xs font-medium mb-1">
+                Amount ({sym})
                 <RequiredMark />
               </label>
               <input
@@ -806,12 +1060,14 @@ export function PlanPage({ state }: PlanPageProps) {
                 placeholder="0.00"
                 value={obAmount}
                 onChange={(e) => setObAmount(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base font-bold tabular-nums"
+                style={modalInputStyle}
+                className="w-full rounded-xl border px-3.5 py-2.5 text-base font-bold tabular-nums"
               />
             </div>
-            <div className="grid grid-cols-2 gap-2.5">
+
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-medium mb-1">
                   Due Date
                   <RequiredMark />
                 </label>
@@ -827,8 +1083,8 @@ export function PlanPage({ state }: PlanPageProps) {
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                  Recurrence
+                <label className="block text-xs font-medium mb-1">
+                  Repeats
                   <RequiredMark />
                 </label>
                 <CustomSelect
@@ -846,24 +1102,38 @@ export function PlanPage({ state }: PlanPageProps) {
 
             <button
               type="submit"
-              className="w-full rounded-2xl bg-amber-600 py-3 text-sm font-bold text-white"
+              style={{
+                backgroundColor: 'var(--ws-primary)',
+                color: 'var(--ws-primary-fg)',
+              }}
+              className="w-full rounded-full py-2.5 text-sm font-semibold hover:opacity-90 cursor-pointer"
             >
-              Reserve Obligation
+              Save Bill
             </button>
           </form>
         </div>
       )}
 
       {modal === 'NEW_DEBT' && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4">
           <form
             onSubmit={handleAddDebt}
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-4"
+            style={{
+              backgroundColor: 'var(--ws-surface)',
+              borderColor: 'var(--ws-border)',
+              color: 'var(--ws-text)',
+            }}
+            className="w-full max-w-md rounded-2xl border p-6 shadow-2xl space-y-4"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900">Record Debt / Borrowing</h3>
-              <button type="button" onClick={() => setModal(null)}>
-                <X className="h-5 w-5 text-slate-400" />
+              <h3 className="text-lg font-normal tracking-tight">Record Debt or Loan</h3>
+              <button
+                type="button"
+                onClick={() => setModal(null)}
+                style={{ color: 'var(--ws-text-muted)' }}
+                className="p-1 cursor-pointer"
+              >
+                <X className="h-5 w-5" />
               </button>
             </div>
 
@@ -871,29 +1141,35 @@ export function PlanPage({ state }: PlanPageProps) {
               <button
                 type="button"
                 onClick={() => setDebtDirection('OWED_BY_ME')}
-                className={`rounded-xl border py-2.5 text-xs font-bold ${
+                style={
                   debtDirection === 'OWED_BY_ME'
-                    ? 'border-rose-600 bg-rose-50 text-rose-900'
-                    : 'border-slate-200 text-slate-600'
-                }`}
+                    ? { backgroundColor: '#E11D48', borderColor: '#E11D48', color: '#FFFFFF' }
+                    : { borderColor: 'var(--ws-border)', color: 'var(--ws-text)' }
+                }
+                className="rounded-xl border py-2 text-xs font-semibold cursor-pointer"
               >
                 I Owe Someone
               </button>
               <button
                 type="button"
                 onClick={() => setDebtDirection('OWED_TO_ME')}
-                className={`rounded-xl border py-2.5 text-xs font-bold ${
+                style={
                   debtDirection === 'OWED_TO_ME'
-                    ? 'border-emerald-600 bg-emerald-50 text-emerald-900'
-                    : 'border-slate-200 text-slate-600'
-                }`}
+                    ? {
+                        backgroundColor: 'var(--ws-accent)',
+                        borderColor: 'var(--ws-accent)',
+                        color: isDarkTheme ? '#09090B' : '#FFFFFF',
+                      }
+                    : { borderColor: 'var(--ws-border)', color: 'var(--ws-text)' }
+                }
+                className="rounded-xl border py-2 text-xs font-semibold cursor-pointer"
               >
                 Someone Owes Me
               </button>
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 mb-1">
+              <label className="block text-xs font-medium mb-1">
                 Person / Lender Name
                 <RequiredMark />
               </label>
@@ -903,13 +1179,15 @@ export function PlanPage({ state }: PlanPageProps) {
                 placeholder="e.g., Marco, Landlady"
                 value={counterparty}
                 onChange={(e) => setCounterparty(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm"
+                style={modalInputStyle}
+                className="w-full rounded-xl border px-3.5 py-2.5 text-sm"
               />
             </div>
-            <div className="grid grid-cols-2 gap-2.5">
+
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                  Amount (₱)
+                <label className="block text-xs font-medium mb-1">
+                  Amount ({sym})
                   <RequiredMark />
                 </label>
                 <input
@@ -919,11 +1197,12 @@ export function PlanPage({ state }: PlanPageProps) {
                   placeholder="0.00"
                   value={debtPrincipal}
                   onChange={(e) => setDebtPrincipal(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-bold tabular-nums"
+                  style={modalInputStyle}
+                  className="w-full rounded-xl border px-3.5 py-2 text-sm font-bold tabular-nums"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                <label className="block text-xs font-medium mb-1" style={{ color: 'var(--ws-text-muted)' }}>
                   Target Due Date
                   <OptionalTag />
                 </label>
@@ -931,7 +1210,8 @@ export function PlanPage({ state }: PlanPageProps) {
                   size="sm"
                   value={debtDueDate}
                   onChange={setDebtDueDate}
-                  placeholder="Optional due date"
+                  clearable
+                  placeholder="Optional"
                   quickPresets={[
                     { label: 'In 7 days', daysFromToday: 7 },
                     { label: 'In 14 days', daysFromToday: 14 },
@@ -940,23 +1220,31 @@ export function PlanPage({ state }: PlanPageProps) {
                 />
               </div>
             </div>
+
             <div>
-              <label className="block text-[11px] font-bold text-slate-500 mb-1">
+              <label className="block text-xs font-medium mb-1" style={{ color: 'var(--ws-text-muted)' }}>
                 Note
                 <OptionalTag />
               </label>
               <input
                 type="text"
-                placeholder="e.g., Shared lab materials"
+                placeholder="e.g., Shared dinner, supplies"
                 value={debtNote}
                 onChange={(e) => setDebtNote(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs focus:bg-white"
+                style={modalInputStyle}
+                className="w-full rounded-xl border px-3.5 py-2 text-xs"
               />
             </div>
 
             {debtDirection === 'OWED_BY_ME' && (
-              <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700">
-                <span>Create linked Debt Payoff jar (for auto-splits)</span>
+              <div
+                style={{
+                  backgroundColor: 'var(--ws-surface-muted)',
+                  borderColor: 'var(--ws-border)',
+                }}
+                className="flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs font-medium"
+              >
+                <span>Create linked Debt Payoff jar</span>
                 <CustomSwitch
                   checked={linkPayoffBucket}
                   onChange={setLinkPayoffBucket}
@@ -967,9 +1255,11 @@ export function PlanPage({ state }: PlanPageProps) {
 
             <button
               type="submit"
-              className={`w-full rounded-2xl py-3 text-sm font-bold text-white ${
-                debtDirection === 'OWED_BY_ME' ? 'bg-rose-600' : 'bg-emerald-600'
-              }`}
+              style={{
+                backgroundColor: 'var(--ws-primary)',
+                color: 'var(--ws-primary-fg)',
+              }}
+              className="w-full rounded-full py-2.5 text-sm font-semibold hover:opacity-90 cursor-pointer"
             >
               Save to Debt Ledger
             </button>
@@ -978,30 +1268,40 @@ export function PlanPage({ state }: PlanPageProps) {
       )}
 
       {modal === 'REPAY_DEBT' && activeDebt && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4">
           <form
             onSubmit={handleRepaySubmit}
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-4"
+            style={{
+              backgroundColor: 'var(--ws-surface)',
+              borderColor: 'var(--ws-border)',
+              color: 'var(--ws-text)',
+            }}
+            className="w-full max-w-md rounded-2xl border p-6 shadow-2xl space-y-4"
           >
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base font-bold text-slate-900">
+                <h3 className="text-lg font-normal tracking-tight">
                   {activeDebt.direction === 'OWED_BY_ME'
                     ? `Repay ${activeDebt.counterparty_name}`
                     : `Collect from ${activeDebt.counterparty_name}`}
                 </h3>
-                <p className="text-xs text-slate-500 tabular-nums">
-                  Remaining balance: {fmt(activeDebt.remaining_cents)}
+                <p className="text-xs tabular-nums" style={{ color: 'var(--ws-text-muted)' }}>
+                  Remaining: {fmt(activeDebt.remaining_cents)}
                 </p>
               </div>
-              <button type="button" onClick={() => setModal(null)}>
-                <X className="h-5 w-5 text-slate-400" />
+              <button
+                type="button"
+                onClick={() => setModal(null)}
+                style={{ color: 'var(--ws-text-muted)' }}
+                className="p-1 cursor-pointer"
+              >
+                <X className="h-5 w-5" />
               </button>
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                Repayment Amount (₱)
+              <label className="block text-xs font-medium mb-1">
+                Amount ({sym})
                 <RequiredMark />
               </label>
               <input
@@ -1011,13 +1311,14 @@ export function PlanPage({ state }: PlanPageProps) {
                 placeholder="0.00"
                 value={repayAmount}
                 onChange={(e) => setRepayAmount(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-lg font-extrabold tabular-nums"
+                style={modalInputStyle}
+                className="w-full rounded-xl border px-3.5 py-2.5 text-lg font-bold tabular-nums"
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-medium mb-1">
                   Wallet
                   <RequiredMark />
                 </label>
@@ -1032,7 +1333,7 @@ export function PlanPage({ state }: PlanPageProps) {
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-medium mb-1">
                   Bucket
                   <RequiredMark />
                 </label>
@@ -1052,7 +1353,11 @@ export function PlanPage({ state }: PlanPageProps) {
 
             <button
               type="submit"
-              className="w-full rounded-2xl bg-slate-900 py-3 text-sm font-bold text-white"
+              style={{
+                backgroundColor: 'var(--ws-primary)',
+                color: 'var(--ws-primary-fg)',
+              }}
+              className="w-full rounded-full py-2.5 text-sm font-semibold hover:opacity-90 cursor-pointer"
             >
               Confirm Repayment
             </button>
