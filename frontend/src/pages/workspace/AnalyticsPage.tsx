@@ -266,14 +266,14 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
       </div>
 
       {/* Row 1: Weekly Burn-Rate (7 cols) + Savings Benchmark (5 cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         <div className="lg:col-span-7">
           <BurnRateChart data={weeklyBurnRate} currencyCode={state.currencyCode} />
         </div>
 
         <section
           style={{ backgroundColor: 'var(--ws-surface)', borderColor: 'var(--ws-border)' }}
-          className="lg:col-span-5 rounded-2xl border p-5 shadow-2xs space-y-4"
+          className="lg:col-span-5 h-full rounded-2xl border p-5 shadow-2xs flex flex-col justify-between gap-4"
         >
           <div className="flex items-center justify-between gap-2">
             <div>
@@ -356,7 +356,37 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
                 style={{ color: 'var(--ws-accent)' }}
               >
                 <Flame className="h-3.5 w-3.5" />
-                {streaks?.underBudgetStreak ?? 0} days
+                {streaks?.underBudgetStreak ?? 0}{' '}
+                {(streaks?.underBudgetStreak ?? 0) === 1 ? 'day' : 'days'}
+              </div>
+            </div>
+            <div
+              style={{ backgroundColor: 'var(--ws-surface-muted)', borderColor: 'var(--ws-border)' }}
+              className="rounded-xl border p-3"
+            >
+              <div className="text-[11px]" style={{ color: 'var(--ws-text-muted)' }}>
+                No-Spend Streak
+              </div>
+              <div
+                className="mt-0.5 text-sm font-bold tabular-nums"
+                style={{ color: 'var(--ws-text)' }}
+              >
+                {streaks?.noSpendStreak ?? 0}{' '}
+                {(streaks?.noSpendStreak ?? 0) === 1 ? 'day' : 'days'}
+              </div>
+            </div>
+            <div
+              style={{ backgroundColor: 'var(--ws-surface-muted)', borderColor: 'var(--ws-border)' }}
+              className="rounded-xl border p-3"
+            >
+              <div className="text-[11px]" style={{ color: 'var(--ws-text-muted)' }}>
+                Active Goals
+              </div>
+              <div
+                className="mt-0.5 text-sm font-bold tabular-nums"
+                style={{ color: 'var(--ws-text)' }}
+              >
+                {semesterDigest.goalsReachedCount} / {semesterDigest.activeGoalsCount} reached
               </div>
             </div>
           </div>
@@ -371,10 +401,10 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
       </div>
 
       {/* Row 2: Spending Breakdown + Spending Radar */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         <section
           style={{ backgroundColor: 'var(--ws-surface)', borderColor: 'var(--ws-border)' }}
-          className={`${modules.showSpendingRadar ? 'lg:col-span-6' : 'lg:col-span-12'} rounded-2xl border p-5 shadow-2xs space-y-4`}
+          className={`${modules.showSpendingRadar ? 'lg:col-span-6' : 'lg:col-span-12'} h-full rounded-2xl border p-5 shadow-2xs flex flex-col justify-between gap-4`}
         >
           <div className="flex items-center justify-between gap-2">
             <div>
@@ -481,7 +511,7 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
         {modules.showSpendingRadar && (
           <section
             style={{ backgroundColor: 'var(--ws-surface)', borderColor: 'var(--ws-border)' }}
-            className="lg:col-span-6 rounded-2xl border p-5 shadow-2xs space-y-3.5"
+            className="lg:col-span-6 h-full rounded-2xl border p-5 shadow-2xs flex flex-col justify-between gap-3.5"
           >
             <div className="flex items-center justify-between gap-2">
               <h2

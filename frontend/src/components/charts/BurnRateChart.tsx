@@ -19,12 +19,12 @@ export function BurnRateChart({ data, currencyCode = 'PHP' }: BurnRateChartProps
   ) => formatMoney(c, currencyCode, opts);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
 
-  const width = 340;
-  const height = 156;
-  const padL = 12;
-  const padR = 12;
-  const padT = 16;
-  const padB = 26;
+  const width = 520;
+  const height = 142;
+  const padL = 16;
+  const padR = 16;
+  const padT = 14;
+  const padB = 24;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
 
@@ -79,7 +79,7 @@ export function BurnRateChart({ data, currencyCode = 'PHP' }: BurnRateChartProps
         backgroundColor: 'var(--ws-surface)',
         borderColor: 'var(--ws-border)',
       }}
-      className="rounded-2xl border p-5 shadow-2xs space-y-3"
+      className="h-full rounded-2xl border p-5 shadow-2xs flex flex-col justify-between gap-3"
     >
       <div className="flex items-start justify-between gap-2">
         <div>
@@ -135,7 +135,7 @@ export function BurnRateChart({ data, currencyCode = 'PHP' }: BurnRateChartProps
       )}
 
       {/* SVG Curve */}
-      <svg viewBox={`0 0 ${width} ${height}`} className="w-full overflow-visible">
+      <svg viewBox={`0 0 ${width} ${height}`} className="w-full max-h-40 overflow-visible">
         {/* Horizontal guide lines */}
         {[0, 0.5, 1].map((ratio) => {
           const y = padT + plotH * (1 - ratio);
