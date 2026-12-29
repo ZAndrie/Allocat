@@ -16,6 +16,17 @@ import { newId } from './repository';
 import { syncNow } from './sync';
 
 export const LAST_ACTIVITY_STORAGE_KEY = 'allocat_last_activity_at';
+export const TAB_SESSION_USER_KEY = 'allocat_tab_session_user';
+export const TAB_ALIVE_AT_KEY = 'allocat_tab_alive_at';
+export const SESSION_CHANNEL_NAME = 'allocat_session_channel';
+
+const IDLE_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes
+const MAX_RELOAD_GAP_MS = 20_000; // Allows normal F5/chunk reloads while catching PC shutdown / Chrome tab restore
+const TAB_PING_TIMEOUT_MS = 150;
+
+export type SessionBootStatus = 'none' | 'kept' | 'expired_exit' | 'expired_idle';
+
+let bootEnforcementPromise: Promise<SessionBootStatus> | null = null;
 
 export function touchSessionActivity(ts = Date.now()): void {
   try {
@@ -35,6 +46,172 @@ export function clearSessionActivity(): void {
   } catch {
     // Ignore storage failures in restricted contexts
   }
+}
+
+export function markTabSessionActive(userId: string, ts = Date.now()): void {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.setItem(TAB_SESSION_USER_KEY, userId);
+      sessionStorage.setItem(TAB_ALIVE_AT_KEY, String(ts));
+    }
+  } catch {
+    // Ignore storage failures in restricted contexts
+  }
+  touchSessionActivity(ts);
+}
+
+export function touchTabAlive(ts = Date.now()): void {
+  try {
+    if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem(TAB_SESSION_USER_KEY)) {
+      sessionStorage.setItem(TAB_ALIVE_AT_KEY, String(ts));
+    }
+  } catch {
+    // Ignore storage failures in restricted contexts
+  }
+}
+
+export function clearTabSessionMarkers(): void {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.removeItem(TAB_SESSION_USER_KEY);
+      sessionStorage.removeItem(TAB_ALIVE_AT_KEY);
+    }
+  } catch {
+    // Ignore storage failures in restricted contexts
+  }
+}
+
+function broadcastSessionLogout(): void {
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const channel = new BroadcastChannel(SESSION_CHANNEL_NAME);
+      channel.postMessage({ type: 'SESSION_LOGOUT' });
+      channel.close();
+    }
+  } catch {
+    // Ignore BroadcastChannel unavailability
+  }
+}
+
+/**
+ * Checks whether another currently open Allocat tab holds an active session
+ * for the same user (so opening a second tab does not log out the first tab).
+ */
+function queryOtherOpenTabsForSession(expectedUserId: string): Promise<boolean> {
+  if (typeof BroadcastChannel === 'undefined') {
+    return Promise.resolve(false);
+  }
+
+  return new Promise<boolean>((resolve) => {
+    let settled = false;
+    const requestId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    let channel: BroadcastChannel | null = null;
+
+    const finish = (alive: boolean) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      try {
+        channel?.close();
+      } catch {
+        // Ignore close errors
+      }
+      resolve(alive);
+    };
+
+    const timer = window.setTimeout(() => finish(false), TAB_PING_TIMEOUT_MS);
+
+    try {
+      channel = new BroadcastChannel(SESSION_CHANNEL_NAME);
+      channel.onmessage = (event: MessageEvent) => {
+        const data = event.data as
+          | { type?: string; requestId?: string; userId?: string }
+          | undefined;
+        if (
+          data?.type === 'SESSION_ALIVE' &&
+          data.requestId === requestId &&
+          data.userId === expectedUserId
+        ) {
+          finish(true);
+        }
+      };
+      channel.postMessage({ type: 'SESSION_PING', requestId });
+    } catch {
+      finish(false);
+    }
+  });
+}
+
+/**
+ * Runs once on document boot before any workspace route renders.
+ * Automatically ends the session if:
+ * 1. The user was idle for >= 10 minutes, OR
+ * 2. The website/browser was closed or the PC was shut down (no active tab marker,
+ *    or stale restored tab > 20s old with no other live Allocat tab open).
+ * Normal in-tab refreshes (F5 / stale-chunk reload) stay logged in seamlessly.
+ */
+export function enforceBrowserSessionOnBoot(): Promise<SessionBootStatus> {
+  if (!bootEnforcementPromise) {
+    bootEnforcementPromise = (async (): Promise<SessionBootStatus> => {
+      const session = await db.authSession.get('current');
+      if (!session) {
+        clearTabSessionMarkers();
+        return 'none';
+      }
+
+      const now = Date.now();
+
+      // 1. Check 10-minute idle expiry across browser restarts / tab closes
+      try {
+        const rawLastActivity =
+          typeof localStorage !== 'undefined'
+            ? localStorage.getItem(LAST_ACTIVITY_STORAGE_KEY)
+            : null;
+        const lastActivity = rawLastActivity ? Number(rawLastActivity) : NaN;
+        if (Number.isFinite(lastActivity) && lastActivity > 0 && now - lastActivity >= IDLE_TIMEOUT_MS) {
+          await logoutAccount({ backgroundRemoteRevoke: true });
+          return 'expired_idle';
+        }
+      } catch {
+        // Ignore storage read failures
+      }
+
+      // 2. Check active browser-tab session marker (survives F5 reload, cleared on tab/browser exit)
+      try {
+        if (typeof sessionStorage !== 'undefined') {
+          const tabUser = sessionStorage.getItem(TAB_SESSION_USER_KEY);
+          const tabAliveRaw = sessionStorage.getItem(TAB_ALIVE_AT_KEY);
+          const tabAliveAt = tabAliveRaw ? Number(tabAliveRaw) : NaN;
+
+          const isRecentReload =
+            tabUser === session.user_id &&
+            Number.isFinite(tabAliveAt) &&
+            tabAliveAt > 0 &&
+            now - tabAliveAt <= MAX_RELOAD_GAP_MS;
+
+          if (isRecentReload) {
+            touchTabAlive(now);
+            return 'kept';
+          }
+        }
+      } catch {
+        // Ignore storage read failures
+      }
+
+      // 3. No fresh marker in this tab — check if another Allocat tab is currently open right now
+      const anotherTabAlive = await queryOtherOpenTabsForSession(session.user_id);
+      if (anotherTabAlive) {
+        markTabSessionActive(session.user_id, now);
+        return 'kept';
+      }
+
+      // 4. Website was exited / browser was closed / PC was shut down → auto-logout
+      await logoutAccount({ backgroundRemoteRevoke: true });
+      return 'expired_exit';
+    })();
+  }
+
+  return bootEnforcementPromise;
 }
 
 async function hashPassword(password: string, salt: string): Promise<string> {
@@ -96,7 +273,7 @@ async function persistRemoteAuthSession(
     });
   });
 
-  touchSessionActivity();
+  markTabSessionActive(record.id);
 
   return record;
 }
@@ -216,7 +393,7 @@ export async function registerAccount(input: {
     });
   });
 
-  touchSessionActivity();
+  markTabSessionActive(account.id);
 
   return account;
 }
@@ -268,7 +445,7 @@ export async function loginAccount(input: {
     signed_in_at: ts,
   });
 
-  touchSessionActivity();
+  markTabSessionActive(account.id);
 
   return account;
 }
@@ -300,6 +477,8 @@ export async function verifyRemoteSession(): Promise<boolean> {
   } catch (err) {
     if (err instanceof ApiHttpError && err.status === 401) {
       clearSessionActivity();
+      clearTabSessionMarkers();
+      broadcastSessionLogout();
       await db.authSession.delete('current');
       return false;
     }
@@ -497,17 +676,27 @@ export async function deleteCurrentAccount(input: { password: string }): Promise
     }
   );
   clearSessionActivity();
+  clearTabSessionMarkers();
+  broadcastSessionLogout();
 }
 
-export async function logoutAccount(): Promise<void> {
+export async function logoutAccount(opts?: {
+  backgroundRemoteRevoke?: boolean;
+}): Promise<void> {
   const session = await db.authSession.get('current');
-  if (session?.token && isApiConfigured()) {
-    try {
-      await apiLogout(session.token);
-    } catch {
-      // Best-effort token revocation; always clear local session even if offline
+  const token = session?.token ?? null;
+
+  clearSessionActivity();
+  clearTabSessionMarkers();
+  broadcastSessionLogout();
+  await db.authSession.delete('current');
+
+  if (token && isApiConfigured()) {
+    const revokePromise = apiLogout(token).catch(() => {
+      // Best-effort token revocation; local session is already cleared
+    });
+    if (!opts?.backgroundRemoteRevoke) {
+      await revokePromise;
     }
   }
-  clearSessionActivity();
-  await db.authSession.delete('current');
 }

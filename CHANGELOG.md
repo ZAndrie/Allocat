@@ -33,6 +33,15 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v1.4.3-exit-auto-logout` — Automatic Logout on Website Exit / PC Shutdown (2026-12-29)
+- **Summary**: Bound authenticated sessions to the active browser session so closing the website, closing the browser, or shutting down the PC automatically ends the session before any workspace screen can render on return.
+- **Highlights**:
+  - **Session-Bound Tab Markers (`db/auth.ts`, `db/hooks.ts`)**: Added `enforceBrowserSessionOnBoot()` using per-tab `sessionStorage` markers (`allocat_tab_session_user` and `allocat_tab_alive_at`) checked before `useAllocatState()` finishes loading.
+  - **Handles PC Shutdown & Chrome Tab Restore**: Even if the browser has *"Continue where you left off"* enabled and restores `sessionStorage` after a PC shutdown, a stale `allocat_tab_alive_at` gap (> 20s) or 10-minute idle expiry immediately revokes the Sanctum token and clears the local Dexie session before `/dashboard` can render.
+  - **Seamless Refresh & Multi-Tab Support**: Normal in-tab refreshes (`F5`, `Ctrl+R`, and stale-chunk auto-reloads) stay signed in, and a `BroadcastChannel` (`allocat_session_channel`) lets sibling tabs share an active session while logging out all tabs together on sign-out.
+
+---
+
 ## `v1.4.2-stale-chunk-recovery` — Permanent Stale-Chunk & PWA Cache Recovery (2026-12-29)
 - **Summary**: Eliminated blank white screens after fresh Vercel deployments caused by stale cached `index.html` / PWA chunks requesting deleted hashed JS/CSS assets.
 - **Highlights**:

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   DEFAULT_TRACKER_MODULES,
@@ -32,7 +32,14 @@ import {
   type UserProfile,
   type WeeklyBurnRateResult,
 } from '../core';
-import { verifyRemoteSession } from './auth';
+import {
+  clearTabSessionMarkers,
+  enforceBrowserSessionOnBoot,
+  markTabSessionActive,
+  SESSION_CHANNEL_NAME,
+  touchTabAlive,
+  verifyRemoteSession,
+} from './auth';
 import { db, type AuthAccountRecord } from './database';
 import { syncNow } from './sync';
 
@@ -72,10 +79,19 @@ export interface AllocatState {
 
 export function useAllocatState(): AllocatState {
   const todayDateKey = toLocalDateKey();
+  const [bootChecked, setBootChecked] = useState(false);
 
   useEffect(() => {
-    void verifyRemoteSession().then((valid) => {
-      if (valid) void syncNow();
+    let active = true;
+
+    void enforceBrowserSessionOnBoot().then((status) => {
+      if (!active) return;
+      setBootChecked(true);
+      if (status === 'kept') {
+        void verifyRemoteSession().then((valid) => {
+          if (valid) void syncNow();
+        });
+      }
     });
 
     const onOnline = () => {
@@ -85,7 +101,10 @@ export function useAllocatState(): AllocatState {
     };
 
     window.addEventListener('online', onOnline);
-    return () => window.removeEventListener('online', onOnline);
+    return () => {
+      active = false;
+      window.removeEventListener('online', onOnline);
+    };
   }, []);
 
   const raw = useLiveQuery(async () => {
@@ -275,7 +294,55 @@ export function useAllocatState(): AllocatState {
     opts?: { showSign?: boolean; omitDecimalsIfZero?: boolean }
   ) => formatMoney(cents, currencyCode, opts);
 
-  if (!raw) {
+  const authenticatedUserId =
+    bootChecked && raw?.isAuthenticated && raw.authAccount ? raw.authAccount.id : null;
+
+  // Keep this tab's alive marker fresh (survives F5 reloads; catches tab/browser close & PC shutdown)
+  // and respond to sibling tabs so opening a second tab does not log out an active session.
+  useEffect(() => {
+    if (!authenticatedUserId) return;
+
+    markTabSessionActive(authenticatedUserId);
+
+    const stampAlive = () => touchTabAlive();
+    const interval = window.setInterval(stampAlive, 5_000);
+    window.addEventListener('pagehide', stampAlive);
+    window.addEventListener('beforeunload', stampAlive);
+
+    let channel: BroadcastChannel | null = null;
+    if (typeof BroadcastChannel !== 'undefined') {
+      try {
+        channel = new BroadcastChannel(SESSION_CHANNEL_NAME);
+        channel.onmessage = (event: MessageEvent) => {
+          const data = event.data as { type?: string; requestId?: string } | undefined;
+          if (data?.type === 'SESSION_PING' && data.requestId) {
+            channel?.postMessage({
+              type: 'SESSION_ALIVE',
+              requestId: data.requestId,
+              userId: authenticatedUserId,
+            });
+          } else if (data?.type === 'SESSION_LOGOUT') {
+            clearTabSessionMarkers();
+          }
+        };
+      } catch {
+        channel = null;
+      }
+    }
+
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('pagehide', stampAlive);
+      window.removeEventListener('beforeunload', stampAlive);
+      try {
+        channel?.close();
+      } catch {
+        // Ignore close errors
+      }
+    };
+  }, [authenticatedUserId]);
+
+  if (!raw || !bootChecked) {
     return {
       isLoading: true,
       isAuthenticated: false,
