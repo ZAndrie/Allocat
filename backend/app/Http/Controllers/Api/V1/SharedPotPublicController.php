@@ -18,6 +18,12 @@ class SharedPotPublicController extends Controller
      */
     public function createShareLink(Request $request, string $bucketId): JsonResponse
     {
+        if (! Str::isUuid($bucketId)) {
+            return response()->json([
+                'message' => 'Shared group pot not found.',
+            ], 404);
+        }
+
         /** @var User $user */
         $user = $request->user();
 
@@ -52,6 +58,12 @@ class SharedPotPublicController extends Controller
      */
     public function show(string $shareToken): JsonResponse
     {
+        if (preg_match('/^[A-Za-z0-9]{16,64}$/', $shareToken) !== 1) {
+            return response()->json([
+                'message' => 'Shared group pot link not found or expired.',
+            ], 404);
+        }
+
         /** @var Bucket|null $pot */
         $pot = Bucket::query()
             ->with('user:id,display_name,currency_code')

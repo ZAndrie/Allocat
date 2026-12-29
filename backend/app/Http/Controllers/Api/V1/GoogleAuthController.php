@@ -98,6 +98,7 @@ class GoogleAuthController extends Controller
             $this->google->persistTokens($user, $tokens);
         }
 
+        $user->pruneExpiredIdleTokens();
         $tokenName = trim((string) ($validated['device_name'] ?? 'allocat-web')) ?: 'allocat-web';
         $sanctumToken = $user->createToken($tokenName)->plainTextToken;
 

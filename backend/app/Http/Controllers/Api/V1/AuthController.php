@@ -64,6 +64,7 @@ class AuthController extends Controller
             ]);
         }
 
+        $user->pruneExpiredIdleTokens();
         $tokenName = $validated['device_name'] ?? 'allocat-web';
         $token = $user->createToken($tokenName)->plainTextToken;
 
@@ -75,6 +76,12 @@ class AuthController extends Controller
 
     public function demo(Request $request): JsonResponse
     {
+        if (! config('app.demo_enabled', false)) {
+            return response()->json([
+                'message' => 'Demo authentication is disabled in this environment.',
+            ], 404);
+        }
+
         $user = User::query()->firstOrCreate(
             ['email' => DatabaseSeeder::DEMO_EMAIL],
             [
@@ -165,6 +172,13 @@ class AuthController extends Controller
             'has_password' => true,
             'auth_provider' => $user->google_id ? 'both' : 'email',
         ])->save();
+
+        // OWASP session hygiene: invalidate all other active device tokens on password change
+        $currentToken = $user->currentAccessToken();
+        $currentTokenId = $currentToken && isset($currentToken->id) ? $currentToken->id : null;
+        $user->tokens()
+            ->when($currentTokenId !== null, fn ($q) => $q->where('id', '!=', $currentTokenId))
+            ->delete();
 
         return response()->json([
             'message' => 'Password updated successfully.',

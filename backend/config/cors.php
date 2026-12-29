@@ -11,17 +11,18 @@ $origins = array_values(array_filter(array_map(
 return [
     'paths' => ['api/*', 'up'],
 
-    'allowed_methods' => ['*'],
+    'allowed_methods' => ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
 
     'allowed_origins' => $origins,
 
     'allowed_origins_patterns' => [],
 
-    'allowed_headers' => ['*'],
+    'allowed_headers' => ['Accept', 'Authorization', 'Content-Type', 'X-Requested-With'],
 
     'exposed_headers' => [],
 
-    'max_age' => 0,
+    // Cache CORS preflight responses for 24h to avoid redundant OPTIONS round-trips on writes
+    'max_age' => 86400,
 
     'supports_credentials' => false,
 ];

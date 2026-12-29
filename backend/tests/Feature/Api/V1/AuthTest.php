@@ -146,8 +146,15 @@ class AuthTest extends TestCase
         $this->assertDatabaseCount('personal_access_tokens', 0);
     }
 
-    public function test_demo_endpoint_issues_sanctum_token_idempotently(): void
+    public function test_demo_endpoint_is_disabled_by_default_and_works_idempotently_when_enabled(): void
     {
+        // Disabled by default for production safety
+        $this->postJson('/api/v1/auth/demo')->assertNotFound();
+        $this->assertDatabaseCount('users', 0);
+
+        // Explicitly enabled only when DEMO_AUTH_ENABLED=true
+        config()->set('app.demo_enabled', true);
+
         $first = $this->postJson('/api/v1/auth/demo');
         $first
             ->assertOk()

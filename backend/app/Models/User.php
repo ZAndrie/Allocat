@@ -74,6 +74,32 @@ class User extends Authenticatable
     }
 
     /**
+     * Opportunistically prune this user's personal access tokens that have
+     * already exceeded the configured sliding idle timeout.
+     */
+    public function pruneExpiredIdleTokens(): void
+    {
+        $idleMinutes = (int) config('sanctum.idle_timeout_minutes', 10);
+        if ($idleMinutes <= 0) {
+            return;
+        }
+
+        $cutoff = now()->subMinutes($idleMinutes);
+
+        $this->tokens()
+            ->where(function ($query) use ($cutoff): void {
+                $query
+                    ->where(function ($q) use ($cutoff): void {
+                        $q->whereNotNull('last_used_at')->where('last_used_at', '<', $cutoff);
+                    })
+                    ->orWhere(function ($q) use ($cutoff): void {
+                        $q->whereNull('last_used_at')->where('created_at', '<', $cutoff);
+                    });
+            })
+            ->delete();
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

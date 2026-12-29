@@ -33,6 +33,15 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v1.5.2-backend-production-hardening` — Production Backend Audit & Security Hardening (2026-12-29)
+- **Summary**: Completed a full backend security, logic, and API audit and applied 8 production-readiness hardening improvements with automated PHPUnit regression tests (`SecurityHardeningTest.php`).
+- **Highlights**:
+  - **Production Demo Gate & Session Hygiene (`config/app.php`, `AuthController.php`, `GoogleAuthController.php`, `User.php`, `routes/api.php`)**: Disabled `POST /api/v1/auth/demo` by default (`DEMO_AUTH_ENABLED=false`), revoked all other device Sanctum tokens upon password change (OWASP best practice), added opportunistic pruning of expired idle tokens on login, and added rate limits to `/auth/profile`, `/auth/password`, `/auth/account`, `/google/connect`, `/google/disconnect`, and `/shared-pots/{id}/share-link`.
+  - **Sync & Query Hardening (`SyncController.php`, `TransactionController.php`, `SharedPotPublicController.php`, `ReceiptController.php`)**: Removed client-writable `share_token` from bucket sync, enforced `http(s)://` URL sanitization on `receipt_remote_url`, enforced cross-user bucket ownership on `shared_pot_contributors`, sanitized `user_profile` sync enums/ranges, validated UUID query/route parameters to prevent PostgreSQL `500` errors, escaped `LIKE` wildcards, and switched receipt file extensions to MIME-derived `$file->extension()`.
+  - **Security Headers, CORS Caching & Zero Closure Routes (`AddSecurityHeaders.php`, `bootstrap/app.php`, `Caddyfile`, `cors.php`, `HealthController.php`, `RootController.php`, `routes/web.php`)**: Added `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-Permitted-Cross-Domain-Policies`, and HTTPS `HSTS`, stripped Caddy `Server`/`X-Powered-By` headers, cached CORS preflights for 24h (`max_age: 86400`), hid exact Laravel version in production health checks, and eliminated the last closure route.
+
+---
+
 ## `v1.5.1-google-auth-fastpath` — Faster Google Sign-In Without Weakening Security (2026-12-29)
 - **Summary**: Reduced Google Sign-In latency by preloading the official Google Identity Services script on auth pages and reading strictly validated OIDC `id_token` claims directly from Google's TLS token-exchange response (per OpenID Connect Core 1.0 §3.1.3.7).
 - **Highlights**:

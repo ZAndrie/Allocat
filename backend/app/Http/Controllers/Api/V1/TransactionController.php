@@ -8,6 +8,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class TransactionController extends Controller
 {
@@ -39,16 +40,23 @@ class TransactionController extends Controller
         }
 
         if ($bucketId !== '') {
+            if (! Str::isUuid($bucketId)) {
+                return response()->json(['message' => 'Invalid bucket_id filter. Expected UUID.'], 422);
+            }
             $query->where('bucket_id', $bucketId);
         }
 
         if ($categoryId !== '') {
+            if (! Str::isUuid($categoryId)) {
+                return response()->json(['message' => 'Invalid category_id filter. Expected UUID.'], 422);
+            }
             $query->where('category_id', $categoryId);
         }
 
         if ($search !== '') {
-            $pattern = '%'.strtolower($search).'%';
-            $query->whereRaw('LOWER(COALESCE(note, \'\')) LIKE ?', [$pattern]);
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], strtolower(substr($search, 0, 120)));
+            $pattern = '%'.$escaped.'%';
+            $query->whereRaw("LOWER(COALESCE(note, '')) LIKE ? ESCAPE '\\'", [$pattern]);
         }
 
         $paginator = $query

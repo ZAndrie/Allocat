@@ -26,7 +26,8 @@ class ReceiptController extends Controller
         $file = $request->file('receipt');
         $diskName = (string) config('filesystems.receipt_disk', 'public');
         $id = (string) Str::uuid();
-        $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+        $mimeExt = strtolower((string) ($file->extension() ?: 'jpg'));
+        $ext = in_array($mimeExt, ['jpg', 'jpeg', 'png', 'webp'], true) ? $mimeExt : 'jpg';
         $path = "receipts/{$user->id}/{$id}.{$ext}";
 
         $disk = Storage::disk($diskName);

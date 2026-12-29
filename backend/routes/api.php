@@ -27,9 +27,9 @@ Route::prefix('v1')->group(function (): void {
 
         Route::middleware('auth:sanctum')->group(function (): void {
             Route::get('/me', [AuthController::class, 'me']);
-            Route::patch('/profile', [AuthController::class, 'updateProfile']);
-            Route::put('/password', [AuthController::class, 'changePassword']);
-            Route::delete('/account', [AuthController::class, 'deleteAccount']);
+            Route::patch('/profile', [AuthController::class, 'updateProfile'])->middleware('throttle:30,1');
+            Route::put('/password', [AuthController::class, 'changePassword'])->middleware('throttle:10,1');
+            Route::delete('/account', [AuthController::class, 'deleteAccount'])->middleware('throttle:10,1');
             Route::post('/logout', [AuthController::class, 'logout']);
         });
     });
@@ -38,8 +38,8 @@ Route::prefix('v1')->group(function (): void {
         // Google Account linking & Google Workspace sync (Drive, Sheets, Calendar)
         Route::prefix('google')->group(function (): void {
             Route::get('/status', [GoogleSyncController::class, 'status']);
-            Route::post('/connect', [GoogleSyncController::class, 'connect']);
-            Route::post('/disconnect', [GoogleSyncController::class, 'disconnect']);
+            Route::post('/connect', [GoogleSyncController::class, 'connect'])->middleware('throttle:10,1');
+            Route::post('/disconnect', [GoogleSyncController::class, 'disconnect'])->middleware('throttle:10,1');
             Route::post('/sync/drive', [GoogleSyncController::class, 'syncDrive'])->middleware('throttle:20,1');
             Route::post('/sync/sheets', [GoogleSyncController::class, 'syncSheets'])->middleware('throttle:20,1');
             Route::post('/sync/calendar', [GoogleSyncController::class, 'syncCalendar'])->middleware('throttle:20,1');
@@ -56,6 +56,7 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/receipts', [ReceiptController::class, 'store'])->middleware('throttle:30,1');
 
         // Shared group pot share-link generation
-        Route::post('/shared-pots/{bucketId}/share-link', [SharedPotPublicController::class, 'createShareLink']);
+        Route::post('/shared-pots/{bucketId}/share-link', [SharedPotPublicController::class, 'createShareLink'])
+            ->middleware('throttle:20,1');
     });
 });

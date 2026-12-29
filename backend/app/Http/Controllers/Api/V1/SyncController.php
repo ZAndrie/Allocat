@@ -23,9 +23,30 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class SyncController extends Controller
 {
+    private const ALLOWED_CURRENCIES = ['PHP', 'USD', 'EUR', 'GBP', 'JPY', 'SGD', 'AUD'];
+    private const ALLOWED_PRESETS = ['GENERAL', 'PROFESSIONAL', 'FREELANCER', 'STUDENT', 'MINIMAL'];
+    private const ALLOWED_CYCLES = ['DAILY', 'WEEKLY', 'BIWEEKLY', 'MONTHLY', 'IRREGULAR'];
+    private const ALLOWED_ROLLOVER_MODES = ['SPREAD_REMAINING', 'CARRY_TOMORROW'];
+    private const ALLOWED_COLOR_THEMES = [
+        'charcoal-emerald',
+        'navy-sage',
+        'forest-ivory',
+        'espresso-linen',
+        'burgundy-cream',
+        'slate-cobalt',
+        'plum-sand',
+        'olive-parchment',
+        'terracotta-oat',
+        'graphite-teal',
+        'midnight-dark',
+        'obsidian-gold',
+        'ocean-night',
+        'evergreen-dark',
+    ];
     /**
      * Map of sync entity_type => [Eloquent class, allowed payload columns].
      *
@@ -47,7 +68,6 @@ class SyncController extends Controller
                 'is_locked',
                 'icon',
                 'color',
-                'share_token',
             ],
         ],
         'categories' => [
@@ -300,13 +320,117 @@ class SyncController extends Controller
             return;
         }
 
-        $fields = Arr::only($payload, self::PROFILE_COLUMNS);
+        $raw = Arr::only($payload, self::PROFILE_COLUMNS);
+        if ($raw === []) {
+            return;
+        }
+
+        $fields = $this->sanitizeProfileFields($raw);
         if ($fields === []) {
             return;
         }
 
         $user->fill($fields);
         $user->save();
+    }
+
+    /**
+     * Validate and sanitize client-pushed user_profile attributes so malformed
+     * offline payloads can never corrupt preferences or cause DB type errors.
+     *
+     * @param  array<string, mixed>  $raw
+     * @return array<string, mixed>
+     */
+    private function sanitizeProfileFields(array $raw): array
+    {
+        $clean = [];
+
+        if (array_key_exists('display_name', $raw) && is_string($raw['display_name'])) {
+            $name = substr(trim($raw['display_name']), 0, 140);
+            if ($name !== '') {
+                $clean['display_name'] = $name;
+            }
+        }
+        if (array_key_exists('currency_code', $raw) && is_string($raw['currency_code']) && in_array($raw['currency_code'], self::ALLOWED_CURRENCIES, true)) {
+            $clean['currency_code'] = $raw['currency_code'];
+        }
+        if (array_key_exists('tracker_preset', $raw) && is_string($raw['tracker_preset']) && in_array($raw['tracker_preset'], self::ALLOWED_PRESETS, true)) {
+            $clean['tracker_preset'] = $raw['tracker_preset'];
+        }
+        if (array_key_exists('color_theme', $raw) && is_string($raw['color_theme']) && in_array($raw['color_theme'], self::ALLOWED_COLOR_THEMES, true)) {
+            $clean['color_theme'] = $raw['color_theme'];
+        }
+        if (array_key_exists('savings_target_percent', $raw) && is_numeric($raw['savings_target_percent'])) {
+            $clean['savings_target_percent'] = max(0, min(90, (int) $raw['savings_target_percent']));
+        }
+        if (array_key_exists('enabled_modules', $raw) && ($raw['enabled_modules'] === null || is_array($raw['enabled_modules']))) {
+            $clean['enabled_modules'] = $raw['enabled_modules'];
+        }
+        if (array_key_exists('allowance_cycle', $raw) && is_string($raw['allowance_cycle']) && in_array($raw['allowance_cycle'], self::ALLOWED_CYCLES, true)) {
+            $clean['allowance_cycle'] = $raw['allowance_cycle'];
+        }
+        if (array_key_exists('next_allowance_date', $raw)) {
+            $clean['next_allowance_date'] = $this->sanitizeDateKey($raw['next_allowance_date']);
+        }
+        if (array_key_exists('rollover_mode', $raw) && is_string($raw['rollover_mode']) && in_array($raw['rollover_mode'], self::ALLOWED_ROLLOVER_MODES, true)) {
+            $clean['rollover_mode'] = $raw['rollover_mode'];
+        }
+        if (array_key_exists('essential_daily_floor_cents', $raw) && is_numeric($raw['essential_daily_floor_cents'])) {
+            $clean['essential_daily_floor_cents'] = max(0, (int) $raw['essential_daily_floor_cents']);
+        }
+        if (array_key_exists('sweep_prompt_hour', $raw) && is_numeric($raw['sweep_prompt_hour'])) {
+            $clean['sweep_prompt_hour'] = max(0, min(23, (int) $raw['sweep_prompt_hour']));
+        }
+        if (array_key_exists('default_sweep_bucket_id', $raw)) {
+            $val = $raw['default_sweep_bucket_id'];
+            $clean['default_sweep_bucket_id'] = (is_string($val) && Str::isUuid($val)) ? $val : null;
+        }
+        if (array_key_exists('simple_wallet_mode', $raw)) {
+            $clean['simple_wallet_mode'] = (bool) $raw['simple_wallet_mode'];
+        }
+        if (array_key_exists('cycle_base_daily_cents', $raw)) {
+            $val = $raw['cycle_base_daily_cents'];
+            $clean['cycle_base_daily_cents'] = ($val === null || ! is_numeric($val)) ? null : max(0, (int) $val);
+        }
+        if (array_key_exists('yesterday_rollover_cents', $raw) && is_numeric($raw['yesterday_rollover_cents'])) {
+            $clean['yesterday_rollover_cents'] = (int) $raw['yesterday_rollover_cents'];
+        }
+        if (array_key_exists('last_rollover_date', $raw)) {
+            $clean['last_rollover_date'] = $this->sanitizeDateKey($raw['last_rollover_date']);
+        }
+        if (array_key_exists('onboarding_completed', $raw)) {
+            $clean['onboarding_completed'] = (bool) $raw['onboarding_completed'];
+        }
+
+        return $clean;
+    }
+
+    private function sanitizeDateKey(mixed $value): ?string
+    {
+        if (! is_string($value)) {
+            return null;
+        }
+        $trimmed = trim($value);
+
+        return preg_match('/^\d{4}-\d{2}-\d{2}$/', $trimmed) === 1 ? $trimmed : null;
+    }
+
+    private function sanitizeHttpUrl(mixed $value): ?string
+    {
+        if (! is_string($value)) {
+            return null;
+        }
+        $trimmed = trim($value);
+        if ($trimmed === '' || strlen($trimmed) > 512) {
+            return null;
+        }
+
+        $scheme = strtolower((string) parse_url($trimmed, PHP_URL_SCHEME));
+        if ($scheme !== 'https' && $scheme !== 'http') {
+            return null;
+        }
+
+        return filter_var($trimmed, FILTER_VALIDATE_URL) !== false ? $trimmed : null;
     }
 
     /**
@@ -341,8 +465,28 @@ class SyncController extends Controller
 
         $attributes = Arr::only($payload, $allowedColumns);
 
-        if ($modelClass === Transaction::class && isset($attributes['occurred_at'])) {
-            $attributes['occurred_at'] = $this->parseTimestamp($attributes['occurred_at']) ?? CarbonImmutable::now('UTC');
+        // Enforce cross-user ownership on shared_pot_contributors.bucket_id
+        if ($modelClass === SharedPotContributor::class) {
+            $bucketId = $attributes['bucket_id'] ?? $existing?->getAttribute('bucket_id');
+            if (! is_string($bucketId) || ! Str::isUuid($bucketId)) {
+                return false;
+            }
+            $ownsBucket = Bucket::withTrashed()
+                ->where('id', $bucketId)
+                ->where('user_id', $user->id)
+                ->exists();
+            if (! $ownsBucket) {
+                return false;
+            }
+        }
+
+        if ($modelClass === Transaction::class) {
+            if (isset($attributes['occurred_at'])) {
+                $attributes['occurred_at'] = $this->parseTimestamp($attributes['occurred_at']) ?? CarbonImmutable::now('UTC');
+            }
+            if (array_key_exists('receipt_remote_url', $attributes)) {
+                $attributes['receipt_remote_url'] = $this->sanitizeHttpUrl($attributes['receipt_remote_url']);
+            }
         }
 
         $deletedAt = $operation === 'DELETE'
