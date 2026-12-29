@@ -2,10 +2,12 @@ import type { ReactNode } from 'react';
 import { Link, NavLink, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3,
+  CheckCircle2,
   Home,
   LayoutDashboard,
   LogOut,
   ReceiptText,
+  RefreshCw,
   Settings,
   Split,
   Wallet,
@@ -17,9 +19,19 @@ import { useToast } from '../../context/ToastContext';
 import { AllocatLogo } from '../../components';
 import { OnboardingPage } from '../../pages';
 
+const ROUTE_TITLES: Record<string, string> = {
+  '/dashboard': 'Dashboard',
+  '/analytics': 'Analytics',
+  '/wallets': 'Wallets & Pots',
+  '/plan': 'Plan & Debts',
+  '/ledger': 'Ledger',
+  '/settings': 'Settings',
+};
+
 /**
  * Signed-in app frame: guards auth + onboarding, applies each account's
- * personal color theme and active feature modules, and renders navigation.
+ * personal color theme and active feature modules, and renders navigation
+ * with an always-accessible top bar (account + Log out).
  */
 export function WorkspaceLayout({
   state,
@@ -43,20 +55,24 @@ export function WorkspaceLayout({
   }
 
   const isDarkTheme = isColorThemeDark(state.colorTheme);
+  const currentPageTitle = ROUTE_TITLES[location.pathname] ?? 'Workspace';
+
+  const initials = (state.profile.display_name || 'U')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? '')
+    .join('');
+
   const navItems = [
     { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, visible: true },
-    {
-      to: '/analytics',
-      label: 'Analytics',
-      icon: BarChart3,
-      visible: state.modules.showAnalytics,
-    },
     {
       to: '/wallets',
       label: state.modules.showSharedPots ? 'Wallets & Pots' : 'Wallets & Goals',
       icon: Wallet,
       visible: true,
     },
+    { to: '/ledger', label: 'Ledger', icon: ReceiptText, visible: true },
     {
       to: '/plan',
       label:
@@ -68,14 +84,17 @@ export function WorkspaceLayout({
       icon: Split,
       visible: state.modules.showPlan || state.modules.showDebtLedger,
     },
-    { to: '/ledger', label: 'Ledger', icon: ReceiptText, visible: true },
+    {
+      to: '/analytics',
+      label: 'Analytics',
+      icon: BarChart3,
+      visible: state.modules.showAnalytics,
+    },
   ].filter((item) => item.visible);
 
   const sidebarLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
-      isActive
-        ? 'shadow-2xs'
-        : 'opacity-75 hover:opacity-100'
+    `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
+      isActive ? 'shadow-2xs' : 'opacity-75 hover:opacity-100'
     }`;
 
   const sidebarLinkStyle = ({ isActive }: { isActive: boolean }) =>
@@ -106,176 +125,159 @@ export function WorkspaceLayout({
       data-theme-mode={isDarkTheme ? 'dark' : 'light'}
       className="allocat-workspace min-h-dvh flex flex-col md:flex-row"
     >
-      {/* Desktop Left Sidebar */}
+      {/* Clean, Slim Desktop Left Sidebar */}
       <aside
         style={{
           backgroundColor: 'var(--ws-surface)',
           borderColor: 'var(--ws-border)',
         }}
-        className="hidden md:flex md:w-64 lg:w-68 md:shrink-0 md:flex-col md:sticky md:top-0 md:h-dvh border-r"
+        className="hidden md:flex md:w-56 lg:w-60 md:shrink-0 md:flex-col md:sticky md:top-0 md:h-dvh border-r"
       >
-        {/* Brand — links back to Homepage */}
+        {/* Brand */}
         <Link
           to="/"
           style={{ borderColor: 'var(--ws-border)' }}
-          className="flex items-center gap-3 px-5 py-5 border-b transition hover:opacity-90"
+          className="flex items-center gap-2.5 px-5 h-16 border-b transition hover:opacity-90"
         >
-          <AllocatLogo size="lg" variant={isDarkTheme ? 'inverted' : 'filled'} />
+          <AllocatLogo size="md" variant={isDarkTheme ? 'inverted' : 'filled'} />
           <div className="min-w-0">
-            <div className="text-lg font-normal tracking-tight" style={{ color: 'var(--ws-text)' }}>
+            <div
+              className="text-lg font-normal tracking-tight leading-none"
+              style={{ color: 'var(--ws-text)' }}
+            >
               Allocat
             </div>
-            <div className="text-xs truncate" style={{ color: 'var(--ws-text-muted)' }}>
+            <div className="text-[11px] mt-0.5 truncate" style={{ color: 'var(--ws-text-muted)' }}>
               Personal Finance
             </div>
           </div>
         </Link>
 
-        {/* Navigation Links */}
+        {/* Primary Navigation */}
         <nav aria-label="Primary navigation" className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-          <NavLink to="/" end className={sidebarLinkClass} style={sidebarLinkStyle}>
-            <Home className="h-4.5 w-4.5 shrink-0" />
-            <span>Homepage</span>
-          </NavLink>
-
-          <div
-            className="pt-2 pb-1 px-3.5 text-[10px] font-bold uppercase tracking-wider"
-            style={{ color: 'var(--ws-text-muted)' }}
-          >
-            Workspace
-          </div>
-
           {navItems.map(({ to, label, icon: Icon }) => (
             <NavLink key={to} to={to} className={sidebarLinkClass} style={sidebarLinkStyle}>
-              <Icon className="h-4.5 w-4.5 shrink-0" />
-              <span>{label}</span>
+              <Icon className="h-4 w-4 shrink-0" />
+              <span className="truncate">{label}</span>
             </NavLink>
           ))}
 
-          <div className="pt-4 mt-4 border-t" style={{ borderColor: 'var(--ws-border)' }}>
+          <div className="pt-4 mt-4 border-t space-y-1" style={{ borderColor: 'var(--ws-border)' }}>
             <NavLink to="/settings" className={sidebarLinkClass} style={sidebarLinkStyle}>
-              <Settings className="h-4.5 w-4.5 shrink-0" />
-              <span>Preferences &amp; Settings</span>
+              <Settings className="h-4 w-4 shrink-0" />
+              <span>Settings</span>
+            </NavLink>
+            <NavLink to="/" end className={sidebarLinkClass} style={sidebarLinkStyle}>
+              <Home className="h-4 w-4 shrink-0" />
+              <span>Homepage</span>
             </NavLink>
           </div>
         </nav>
 
-        {/* Sidebar Live Summary & Account Footer */}
-        <div className="p-4 border-t space-y-3" style={{ borderColor: 'var(--ws-border)' }}>
-          {state.safeToSpend && (
-            <div
-              style={{
-                backgroundColor: 'var(--ws-primary)',
-                color: 'var(--ws-primary-fg)',
-              }}
-              className="rounded-2xl p-3.5"
-            >
-              <div className="flex items-center justify-between text-[11px] opacity-75">
-                <span>Safe to Spend Today</span>
-                <span className="font-semibold" style={{ color: 'var(--ws-accent)' }}>
-                  {state.safeToSpend.daysRemaining}d left
-                </span>
-              </div>
-              <div className="mt-1 text-xl font-extrabold tabular-nums">
-                {state.fmt(state.safeToSpend.remainingTodayCents)}
-              </div>
-              <div className="mt-1 text-[11px] opacity-75 tabular-nums">
-                Liquid:{' '}
-                {state.fmt(state.safeToSpend.liquidCashCents, { omitDecimalsIfZero: true })}
-              </div>
-            </div>
-          )}
-
-          <div className="flex items-center justify-between gap-2 px-1">
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="truncate text-xs font-bold" style={{ color: 'var(--ws-text)' }}>
-                  {state.profile.display_name}
-                </span>
-                {state.authAccount?.is_demo && (
-                  <span
-                    style={{
-                      backgroundColor: 'var(--ws-accent-soft)',
-                      color: 'var(--ws-accent-text)',
-                    }}
-                    className="rounded px-1.5 py-0.5 text-[9px] font-extrabold uppercase"
-                  >
-                    Demo
-                  </span>
-                )}
-              </div>
-              <div className="truncate text-[11px]" style={{ color: 'var(--ws-text-muted)' }}>
-                {state.authAccount?.email}
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              title="Sign Out"
-              aria-label="Sign Out"
-              style={{ borderColor: 'var(--ws-border)', color: 'var(--ws-text-muted)' }}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border hover:border-rose-300 hover:text-rose-500 transition cursor-pointer"
-            >
-              <LogOut className="h-4 w-4" />
-            </button>
-          </div>
-
-          {!isOnline && (
-            <div className="flex items-center gap-1.5 px-1 text-[11px] font-semibold text-amber-600">
-              <WifiOff className="h-3.5 w-3.5" />
-              Offline mode active
-            </div>
+        {/* Quiet Sync Status Footer */}
+        <div
+          className="px-4 py-3 border-t flex items-center gap-2 text-[11px]"
+          style={{ borderColor: 'var(--ws-border)', color: 'var(--ws-text-muted)' }}
+        >
+          {!isOnline ? (
+            <>
+              <WifiOff className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+              <span>Offline — saved locally</span>
+            </>
+          ) : state.pendingSyncCount > 0 ? (
+            <>
+              <RefreshCw className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--ws-accent)' }} />
+              <span>Syncing {state.pendingSyncCount} changes…</span>
+            </>
+          ) : (
+            <>
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--ws-accent)' }} />
+              <span>{state.hasRemoteSession ? 'Cloud synced' : 'Saved on device'}</span>
+            </>
           )}
         </div>
       </aside>
 
-      {/* Mobile Compact Header (< md) */}
-      <header
-        style={{
-          backgroundColor: 'var(--ws-surface)',
-          borderColor: 'var(--ws-border)',
-        }}
-        className="md:hidden sticky top-0 z-30 flex items-center justify-between border-b px-4 py-3"
-      >
-        <Link to="/" className="flex items-center gap-2">
-          <AllocatLogo size="sm" variant={isDarkTheme ? 'inverted' : 'filled'} />
-          <span className="text-lg font-normal" style={{ color: 'var(--ws-text)' }}>
-            Allocat
-          </span>
-        </Link>
-        <div className="flex items-center gap-1.5">
-          <Link
-            to="/"
-            style={{ borderColor: 'var(--ws-border)', color: 'var(--ws-text-muted)' }}
-            className="rounded-xl border px-2.5 py-1.5 text-xs font-bold"
-          >
-            Home
-          </Link>
-          <NavLink
-            to="/settings"
-            style={{ borderColor: 'var(--ws-border)', color: 'var(--ws-text-muted)' }}
-            className="flex h-8 w-8 items-center justify-center rounded-xl border"
-            aria-label="Settings"
-          >
-            <Settings className="h-4 w-4" />
-          </NavLink>
-          <button
-            type="button"
-            onClick={handleLogout}
-            aria-label="Sign Out"
-            style={{ borderColor: 'var(--ws-border)', color: 'var(--ws-text-muted)' }}
-            className="flex h-8 w-8 items-center justify-center rounded-xl border hover:text-rose-500"
-          >
-            <LogOut className="h-4 w-4" />
-          </button>
-        </div>
-      </header>
+      {/* Right Column: Top Utility Bar + Main Content */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Always-Visible Top Bar (Desktop + Mobile) with Prominent Log Out */}
+        <header
+          style={{
+            backgroundColor: 'var(--ws-surface)',
+            borderColor: 'var(--ws-border)',
+          }}
+          className="sticky top-0 z-30 h-16 border-b px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3"
+        >
+          {/* Left: Mobile Brand OR Desktop Page Context */}
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Link to="/" className="flex md:hidden items-center gap-2 shrink-0">
+              <AllocatLogo size="sm" variant={isDarkTheme ? 'inverted' : 'filled'} />
+              <span className="text-base font-normal" style={{ color: 'var(--ws-text)' }}>
+                Allocat
+              </span>
+            </Link>
+            <span
+              className="hidden md:inline-block text-sm font-semibold truncate"
+              style={{ color: 'var(--ws-text)' }}
+            >
+              {currentPageTitle}
+            </span>
+            {!isOnline && (
+              <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-600">
+                <WifiOff className="h-3 w-3" />
+                Offline
+              </span>
+            )}
+          </div>
 
-      {/* Main Content Canvas */}
-      <main className="flex-1 min-w-0 pb-24 md:pb-10">
-        <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8 py-5 md:py-7">{children}</div>
-      </main>
+          {/* Right: Account Profile Link + Immediately Accessible Log Out Button */}
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            <NavLink
+              to="/settings"
+              title="Account & Settings"
+              style={{
+                borderColor: 'var(--ws-border)',
+                backgroundColor: 'var(--ws-surface-muted)',
+                color: 'var(--ws-text)',
+              }}
+              className="inline-flex items-center gap-2 rounded-full border pl-1.5 pr-3 py-1 text-xs font-semibold hover:opacity-90 transition"
+            >
+              <span
+                style={{
+                  backgroundColor: 'var(--ws-primary)',
+                  color: 'var(--ws-primary-fg)',
+                }}
+                className="flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold"
+              >
+                {initials}
+              </span>
+              <span className="hidden sm:inline max-w-[160px] truncate">
+                {state.profile.display_name}
+              </span>
+            </NavLink>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              style={{
+                borderColor: 'var(--ws-border)',
+                color: 'var(--ws-text)',
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold hover:border-rose-400 hover:text-rose-600 transition cursor-pointer"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>Log out</span>
+            </button>
+          </div>
+        </header>
+
+        {/* Main Content Canvas */}
+        <main className="flex-1 min-w-0 pb-24 md:pb-8">
+          <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-5 md:py-6">
+            {children}
+          </div>
+        </main>
+      </div>
 
       {/* Mobile Bottom Nav (< md only) */}
       <nav

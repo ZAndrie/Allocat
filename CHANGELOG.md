@@ -33,6 +33,12 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v1.3.5-calm-dashboard-topbar-logout` — Calm Balanced Dashboard & Top-Bar Log Out (2026-12-29)
+- **Summary**: Redesigned the signed-in Workspace shell and Dashboard for everyday simplicity, zero wasted screen space, and immediate access to Log Out at the top-right of every page.
+- **Highlights**:
+  - **Always-Visible Top Utility Bar (`WorkspaceLayout.tsx`)**: Added a sticky top bar across desktop and mobile with the current section title, clickable account pill, and clearly labeled **Log out** button right at the top-right; slimmed the sidebar (`w-56`) and removed the redundant bottom dark summary card and buried logout icon
+  - **Calm, Zero-Dead-Space Dashboard (`DashboardPage.tsx`)**: Replaced the noisy 4-card rainbow streak ribbon and oversized gauge card with a unified, theme-aware hero balance card (`+ Add Money`, `Record Expense`, clean progress bar, integrated 4-stat summary strip) above a balanced 2-column grid (**Recent Activity** with starter action buttons on the left; **Your Wallets**, **Quick Shortcuts**, and quiet **Habits** strip on the right)
+
 ## `v1.3.4-flexible-dynamic-budget` — Dynamic Flexible Budgeting (Optional Payday) & Compact Calendar (2026-12-29)
 - **Summary**: Made payday schedule and next income date completely optional so users without a fixed paycheck or allowance can budget dynamically without forced dates, and resized the custom calendar popover for all screen sizes.
 - **Highlights**:
