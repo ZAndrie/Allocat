@@ -33,6 +33,13 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v1.3.6-bento-overview-dashboard` — 5-Card Bento Overview Dashboard & Top-Bar Search (2026-12-29)
+- **Summary**: Rebuilt the Dashboard into a crisp 2-row, 5-card editorial bento layout—featuring a segmented balance donut ring, category spending bars, architectural wallet cards with privacy hide/show toggle, a 7-day mirrored Income vs. Spent capsule chart, and a Goals checklist—styled natively across all 14 Allocat themes.
+- **Highlights**:
+  - **Row 1 (3 Equal Cards)**: Segmented **Available Balance** donut ring (Spendable / Savings / Shared Pots), **Total Spent** horizontal category progress bars (30-day breakdown), and themed **Wallets** cards with one-click balance hide/show eye toggle
+  - **Row 2 (8/4 Split)**: **Compare Income & Spent** mirrored 7-day vertical capsule chart (with instant toggle to **Recent Transactions**) alongside a clean **Goals** checklist card and a compact single-line **Quick log** shortcut strip
+  - **Top Bar Quick Search & Clean Sidebar**: Added live transaction search (`Search transactions...` → `/ledger?q=...`) in the sticky top bar alongside Settings, account pill, and **Log out**, plus floating active nav pills and monthly entry count in `WorkspaceLayout.tsx`
+
 ## `v1.3.5-calm-dashboard-topbar-logout` — Calm Balanced Dashboard & Top-Bar Log Out (2026-12-29)
 - **Summary**: Redesigned the signed-in Workspace shell and Dashboard for everyday simplicity, zero wasted screen space, and immediate access to Log Out at the top-right of every page.
 - **Highlights**:

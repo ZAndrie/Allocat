@@ -3,18 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowDownLeft,
-  ArrowRight,
   ArrowUpRight,
   CalendarClock,
-  Flame,
-  Lock,
-  MoonStar,
-  PiggyBank,
+  CheckCircle2,
+  Circle,
+  Eye,
+  EyeOff,
   Plus,
-  Sparkles,
   Trash2,
-  Users,
-  Wallet,
   Zap,
 } from 'lucide-react';
 import {
@@ -26,7 +22,6 @@ import {
 import {
   deleteTransaction,
   logExpense,
-  transferBetweenBuckets,
   type AllocatState,
 } from '../../db';
 import { useToast } from '../../context/ToastContext';
@@ -36,13 +31,29 @@ interface DashboardPageProps {
   state: AllocatState;
 }
 
+const SPENT_BAR_COLORS = [
+  'var(--ws-accent)',
+  '#F59E0B',
+  '#0EA5E9',
+  '#8B5CF6',
+  '#E11D48',
+];
+
+function compactCurrency(cents: number, symbol: string): string {
+  const abs = Math.abs(cents) / 100;
+  if (abs >= 1_000_000) return `${symbol}${(abs / 1_000_000).toFixed(1)}M`;
+  if (abs >= 1_000) return `${symbol}${(abs / 1_000).toFixed(abs >= 10_000 ? 0 : 1)}k`;
+  return `${symbol}${Math.round(abs)}`;
+}
+
 export function DashboardPage({ state }: DashboardPageProps) {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const [expenseOpen, setExpenseOpen] = useState(false);
   const [incomeOpen, setIncomeOpen] = useState(false);
+  const [hideBalances, setHideBalances] = useState(false);
+  const [bottomView, setBottomView] = useState<'CHART' | 'ACTIVITY'>('CHART');
   const [busyPresetId, setBusyPresetId] = useState<string | null>(null);
-  const [sweeping, setSweeping] = useState(false);
 
   const { profile, safeToSpend, defaultAccount, personalBucket, fmt, modules } = state;
 
@@ -50,43 +61,129 @@ export function DashboardPage({ state }: DashboardPageProps) {
     () => new Map(state.categories.map((c) => [c.id, c])),
     [state.categories]
   );
-  const bucketMap = useMemo(
-    () => new Map(state.buckets.map((b) => [b.id, b])),
-    [state.buckets]
-  );
-
-  const todayTransactions = useMemo(
-    () =>
-      state.transactions.filter(
-        (tx) => toLocalDateKey(tx.occurred_at) === state.todayDateKey
-      ),
-    [state.transactions, state.todayDateKey]
-  );
 
   const recentTransactions = useMemo(
-    () => (todayTransactions.length > 0 ? todayTransactions : state.transactions.slice(0, 8)),
-    [todayTransactions, state.transactions]
+    () => state.transactions.slice(0, 6),
+    [state.transactions]
   );
 
-  const sweepTargetBucket = useMemo(() => {
-    if (profile?.default_sweep_bucket_id) {
-      const match = state.buckets.find((b) => b.id === profile.default_sweep_bucket_id);
-      if (match) return match;
+  // Build real 7-day mirrored Income vs Spent series ending today
+  const sevenDaySeries = useMemo(() => {
+    const days: Array<{
+      dateKey: string;
+      weekday: string;
+      incomeCents: number;
+      spentCents: number;
+      isToday: boolean;
+    }> = [];
+
+    const [ty, tm, td] = state.todayDateKey.split('-').map(Number);
+    for (let offset = 6; offset >= 0; offset--) {
+      const dt = new Date(ty, tm - 1, td - offset);
+      const dateKey = toLocalDateKey(dt);
+      const weekday = dt.toLocaleDateString('en-US', { weekday: 'short' });
+      days.push({
+        dateKey,
+        weekday,
+        incomeCents: 0,
+        spentCents: 0,
+        isToday: offset === 0,
+      });
     }
-    return state.buckets.find((b) => b.bucket_type === 'SAVINGS_GOAL') ?? null;
-  }, [profile, state.buckets]);
+
+    const byKey = new Map(days.map((d) => [d.dateKey, d]));
+    for (const tx of state.transactions) {
+      if (tx.deleted_at || tx.is_shared_pot) continue;
+      const bucket = byKey.get(toLocalDateKey(tx.occurred_at));
+      if (!bucket) continue;
+      if (tx.transaction_type === 'INCOME') {
+        bucket.incomeCents += tx.amount_cents;
+      } else if (tx.transaction_type === 'EXPENSE') {
+        bucket.spentCents += tx.amount_cents;
+      }
+    }
+
+    const maxCents = Math.max(
+      1,
+      ...days.map((d) => Math.max(d.incomeCents, d.spentCents))
+    );
+    const hasAnyData = days.some((d) => d.incomeCents > 0 || d.spentCents > 0);
+    return { days, maxCents, hasAnyData };
+  }, [state.transactions, state.todayDateKey]);
+
+  const goalBuckets = useMemo(
+    () => state.buckets.filter((b) => b.bucket_type !== 'PERSONAL_SPENDING'),
+    [state.buckets]
+  );
 
   if (!profile || !safeToSpend || !defaultAccount || !personalBucket) {
     return null;
   }
 
   const isDarkTheme = isColorThemeDark(state.colorTheme);
-  const firstName = profile.display_name.trim().split(/\s+/)[0] || profile.display_name;
+  const symbol =
+    state.currencyCode === 'PHP'
+      ? '₱'
+      : state.currencyCode === 'USD'
+        ? '$'
+        : state.currencyCode === 'EUR'
+          ? '€'
+          : state.currencyCode === 'GBP'
+            ? '£'
+            : `${state.currencyCode} `;
+
   const readableToday = new Date().toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'short',
     day: 'numeric',
+    month: 'long',
+    year: 'numeric',
   });
+
+  const mask = (formatted: string) => (hideBalances ? '••••••' : formatted);
+
+  // Donut ring geometry (Total Balance breakdown: Spendable / Locked Savings / Shared Pots)
+  const spendableVal = Math.max(0, safeToSpend.spendablePoolCents);
+  const savingsVal = Math.max(0, safeToSpend.lockedBucketsCents);
+  const sharedVal = Math.max(0, safeToSpend.sharedPotsCents);
+  const totalRingCents = spendableVal + savingsVal + sharedVal;
+
+  const ringRadius = 56;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const segments = [
+    {
+      label: 'Spendable',
+      cents: spendableVal,
+      color: 'var(--ws-accent)',
+    },
+    {
+      label: 'Savings',
+      cents: savingsVal,
+      color: isDarkTheme ? '#60A5FA' : 'var(--ws-primary)',
+    },
+    {
+      label: 'Shared Pots',
+      cents: sharedVal,
+      color: '#F59E0B',
+    },
+  ];
+
+  let cumulativeFraction = 0;
+  const ringArcs =
+    totalRingCents > 0
+      ? segments
+          .filter((s) => s.cents > 0)
+          .map((seg) => {
+            const frac = seg.cents / totalRingCents;
+            const dash = Math.max(4, frac * ringCircumference - 4);
+            const offset = -cumulativeFraction * ringCircumference;
+            cumulativeFraction += frac;
+            return { ...seg, dash, offset };
+          })
+      : [];
+
+  // Spending breakdown top categories (30 days)
+  const totalSpent30d = state.spendingBreakdown?.totalExpenseCents ?? 0;
+  const topCategories = (state.spendingBreakdown?.byCategory ?? []).slice(0, 5);
+  const fallbackCategoryNames = state.categories.slice(0, 4).map((c) => c.name);
 
   const handleQuickLog = async (preset: QuickLogPreset) => {
     if (busyPresetId) return;
@@ -119,434 +216,606 @@ export function DashboardPage({ state }: DashboardPageProps) {
     }
   };
 
-  const handlePocketSweep = async () => {
-    if (!sweepTargetBucket || safeToSpend.rolloverSurplusCents <= 0 || sweeping) return;
-    setSweeping(true);
-    try {
-      const amount = safeToSpend.rolloverSurplusCents;
-      const tx = await transferBetweenBuckets({
-        fromBucketId: personalBucket.id,
-        toBucketId: sweepTargetBucket.id,
-        amountCents: amount,
-        isSweep: true,
-        note: `Pocket Sweep → ${sweepTargetBucket.name}`,
-      });
-      showToast({
-        message: `Swept ${fmt(amount)} to ${sweepTargetBucket.name}!`,
-        tone: 'success',
-        undoLabel: 'Undo',
-        onUndo: async () => {
-          await deleteTransaction(tx.id);
-          showToast({ message: 'Pocket sweep undone', tone: 'info' });
-        },
-      });
-    } finally {
-      setSweeping(false);
-    }
-  };
-
-  const currentHour = new Date().getHours();
-  const isSweepTime = currentHour >= (profile.sweep_prompt_hour ?? 21);
-
-  const isOver =
-    safeToSpend.status === 'DEFICIT' || safeToSpend.status === 'OVERSPENT_TODAY';
-  const isCaution = safeToSpend.status === 'CAUTION';
-  const progressPct = Math.max(0, Math.min(100, safeToSpend.percentRemaining));
-
-  const statusLabel = isOver
-    ? safeToSpend.status === 'DEFICIT'
-      ? 'Overcommitted'
-      : 'Over today’s budget'
-    : isCaution
-      ? 'Running low today'
-      : safeToSpend.isFlexibleBudget
-        ? 'Available to spend'
-        : 'Safe to spend today';
-
-  const statusColor = isOver ? '#E11D48' : isCaution ? '#D97706' : 'var(--ws-accent)';
-
-  const summaryItems = [
-    {
-      label: 'Total in wallets',
-      value: fmt(safeToSpend.liquidCashCents, { omitDecimalsIfZero: true }),
-      icon: Wallet,
-      onClick: () => navigate('/wallets'),
-    },
-    {
-      label: 'Locked savings',
-      value: fmt(safeToSpend.lockedBucketsCents, { omitDecimalsIfZero: true }),
-      icon: Lock,
-      onClick: () => navigate('/wallets'),
-    },
-    ...(modules.showSharedPots
-      ? [
-          {
-            label: 'Shared pots',
-            value: fmt(safeToSpend.sharedPotsCents, { omitDecimalsIfZero: true }),
-            icon: Users,
-            onClick: () => navigate('/wallets'),
-          },
-        ]
-      : []),
-    {
-      label: 'Upcoming bills',
-      value: fmt(safeToSpend.fixedObligationsCents, { omitDecimalsIfZero: true }),
-      icon: CalendarClock,
-      onClick: () => navigate(modules.showPlan ? '/plan' : '/settings'),
-    },
-  ];
-
   return (
-    <div className="space-y-5">
-      {/* HERO OVERVIEW CARD: Balance + Primary Actions + Clean Summary Strip */}
-      <section
-        style={{
-          backgroundColor: 'var(--ws-surface)',
-          borderColor: 'var(--ws-border)',
-        }}
-        className="rounded-2xl border shadow-2xs overflow-hidden"
-      >
-        <div className="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
-          {/* Left: Greeting + Main Number + Progress Bar */}
-          <div className="space-y-3 min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="text-xs font-medium" style={{ color: 'var(--ws-text-muted)' }}>
-                Welcome back, <strong style={{ color: 'var(--ws-text)' }}>{firstName}</strong> ·{' '}
-                {readableToday}
-              </span>
-              <button
-                type="button"
-                onClick={() => navigate('/settings')}
-                style={{
-                  borderColor: 'var(--ws-border)',
-                  backgroundColor: 'var(--ws-surface-muted)',
-                  color: 'var(--ws-text-muted)',
-                }}
-                className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium hover:opacity-85 transition cursor-pointer"
-              >
-                <CalendarClock className="h-3 w-3" />
-                {safeToSpend.isFlexibleBudget || !profile.next_allowance_date
-                  ? 'Flexible budget · Set payday'
-                  : safeToSpend.isCycleOverdue
-                    ? 'Payday reached — update date'
-                    : `${safeToSpend.daysRemaining}d left · Next ${formatShortDate(profile.next_allowance_date)}`}
-              </button>
-            </div>
-
-            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-              <div
-                className="text-4xl sm:text-[2.75rem] font-normal tracking-[-0.03em] leading-none tabular-nums"
-                style={{ color: isOver ? '#E11D48' : 'var(--ws-text)' }}
-              >
-                {fmt(safeToSpend.remainingTodayCents)}
-              </div>
-              <span
-                className="inline-flex items-center gap-1.5 text-xs font-semibold"
-                style={{ color: statusColor }}
-              >
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: statusColor }}
-                />
-                {statusLabel}
-              </span>
-            </div>
-
-            {/* Clean Progress Bar + Plain-English Subtitle */}
-            <div className="max-w-md space-y-1.5">
-              <div
-                className="h-1.5 w-full rounded-full overflow-hidden"
-                style={{ backgroundColor: 'var(--ws-surface-muted)' }}
-              >
-                <div
-                  className="h-full rounded-full transition-all duration-500"
-                  style={{
-                    width: `${progressPct}%`,
-                    backgroundColor: statusColor,
-                  }}
-                />
-              </div>
-              <p className="text-xs tabular-nums" style={{ color: 'var(--ws-text-muted)' }}>
-                {safeToSpend.isFlexibleBudget
-                  ? `Spent today: ${fmt(safeToSpend.spentTodayCents)} · Remaining spendable pool: ${fmt(safeToSpend.spendablePoolCents)}`
-                  : `Today’s limit: ${fmt(safeToSpend.dailyCeilingCents)} · Spent today: ${fmt(safeToSpend.spentTodayCents)}`}
-              </p>
-            </div>
-          </div>
-
-          {/* Right: 2 Clear Everyday Action Buttons */}
-          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => setIncomeOpen(true)}
-              style={{
-                backgroundColor: 'var(--ws-accent)',
-                color: isDarkTheme ? '#09090B' : '#FFFFFF',
-              }}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold shadow-2xs hover:opacity-90 transition cursor-pointer"
-            >
-              <ArrowDownLeft className="h-4 w-4" />
-              Add Money
-            </button>
-            <button
-              type="button"
-              onClick={() => setExpenseOpen(true)}
-              style={{
-                backgroundColor: 'var(--ws-primary)',
-                color: 'var(--ws-primary-fg)',
-              }}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold shadow-2xs hover:opacity-90 transition cursor-pointer"
-            >
-              <ArrowUpRight className="h-4 w-4" />
-              Record Expense
-            </button>
-          </div>
+    <div className="space-y-4">
+      {/* Top Overview Header Row */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1
+            className="text-2xl font-normal tracking-[-0.02em] leading-tight"
+            style={{ color: 'var(--ws-text)' }}
+          >
+            Overview
+          </h1>
+          <p className="text-xs mt-0.5" style={{ color: 'var(--ws-text-muted)' }}>
+            Today is {readableToday}
+          </p>
         </div>
 
-        {safeToSpend.status === 'DEFICIT' && (
-          <div className="mx-5 sm:mx-6 mb-4 flex items-start gap-2 rounded-xl bg-rose-500/10 border border-rose-500/25 px-3.5 py-2.5 text-xs text-rose-600">
-            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-            <span>
-              Your locked savings and upcoming bills exceed your wallet cash by{' '}
-              <strong className="tabular-nums">
-                {fmt(Math.abs(safeToSpend.spendablePoolCents))}
-              </strong>
-              . Add money or adjust a reserve to balance it out.
-            </span>
-          </div>
-        )}
-
-        {/* Quiet Integrated Bottom Breakdown Strip (No Rainbow Clutter) */}
-        <div
-          style={{
-            borderColor: 'var(--ws-border)',
-            backgroundColor: 'var(--ws-surface-muted)',
-          }}
-          className={`grid border-t divide-y sm:divide-y-0 sm:divide-x ${
-            summaryItems.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-1 sm:grid-cols-3'
-          }`}
-        >
-          {summaryItems.map(({ label, value, icon: Icon, onClick }) => (
-            <button
-              key={label}
-              type="button"
-              onClick={onClick}
-              style={{ borderColor: 'var(--ws-border)' }}
-              className="px-5 py-3 text-left flex items-center justify-between gap-2 hover:opacity-85 transition cursor-pointer"
-            >
-              <div className="min-w-0">
-                <div className="text-[11px]" style={{ color: 'var(--ws-text-muted)' }}>
-                  {label}
-                </div>
-                <div
-                  className="mt-0.5 text-base font-bold tabular-nums truncate"
-                  style={{ color: 'var(--ws-text)' }}
-                >
-                  {value}
-                </div>
-              </div>
-              <Icon className="h-4 w-4 shrink-0 opacity-45" style={{ color: 'var(--ws-text)' }} />
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* Optional Pocket Sweep Strip (Only appears when there is unused daily surplus in payday mode) */}
-      {modules.showPocketSweep &&
-        !safeToSpend.isFlexibleBudget &&
-        sweepTargetBucket &&
-        safeToSpend.rolloverSurplusCents > 0 && (
-          <section
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => navigate('/settings')}
             style={{
               backgroundColor: 'var(--ws-surface)',
-              borderColor: isSweepTime ? 'var(--ws-accent)' : 'var(--ws-border)',
+              borderColor: 'var(--ws-border)',
+              color: 'var(--ws-text-muted)',
             }}
-            className="rounded-2xl border px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs"
+            className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium hover:opacity-85 transition cursor-pointer"
           >
-            <div className="flex items-center gap-3">
-              <span
-                style={{
-                  backgroundColor: 'var(--ws-accent-soft)',
-                  color: 'var(--ws-accent)',
-                }}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
-              >
-                {isSweepTime ? <MoonStar className="h-4.5 w-4.5" /> : <Sparkles className="h-4.5 w-4.5" />}
-              </span>
-              <div>
-                <div className="text-sm font-semibold" style={{ color: 'var(--ws-text)' }}>
-                  {isSweepTime ? 'End-of-day savings sweep ready' : 'Move leftover budget to savings'}
-                </div>
-                <p className="text-xs" style={{ color: 'var(--ws-text-muted)' }}>
-                  Save{' '}
-                  <strong className="tabular-nums" style={{ color: 'var(--ws-accent)' }}>
-                    {fmt(safeToSpend.rolloverSurplusCents)}
-                  </strong>{' '}
-                  of today’s unused budget into <strong>{sweepTargetBucket.name}</strong>.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              disabled={sweeping}
-              onClick={handlePocketSweep}
-              style={{
-                backgroundColor: 'var(--ws-primary)',
-                color: 'var(--ws-primary-fg)',
-              }}
-              className="shrink-0 rounded-full px-4 py-2 text-xs font-semibold hover:opacity-90 transition cursor-pointer disabled:opacity-50"
-            >
-              Sweep to savings
-            </button>
-          </section>
-        )}
+            <CalendarClock className="h-3.5 w-3.5" style={{ color: 'var(--ws-accent)' }} />
+            {safeToSpend.isFlexibleBudget || !profile.next_allowance_date
+              ? 'Flexible budget · Set payday'
+              : safeToSpend.isCycleOverdue
+                ? 'Payday reached · Update date'
+                : `${safeToSpend.daysRemaining}d left · Next ${formatShortDate(profile.next_allowance_date)}`}
+          </button>
 
-      {/* BALANCED 2-COLUMN WORKSPACE GRID (Zero Unused Dead Space) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left Main Column (7 cols): Recent Activity */}
+          <button
+            type="button"
+            onClick={() => setIncomeOpen(true)}
+            style={{
+              backgroundColor: 'var(--ws-accent)',
+              color: isDarkTheme ? '#09090B' : '#FFFFFF',
+            }}
+            className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold shadow-2xs hover:opacity-90 transition cursor-pointer"
+          >
+            <ArrowDownLeft className="h-3.5 w-3.5" />
+            Add Money
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setExpenseOpen(true)}
+            style={{
+              backgroundColor: 'var(--ws-primary)',
+              color: 'var(--ws-primary-fg)',
+            }}
+            className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold shadow-2xs hover:opacity-90 transition cursor-pointer"
+          >
+            <ArrowUpRight className="h-3.5 w-3.5" />
+            Record Expense
+          </button>
+        </div>
+      </div>
+
+      {safeToSpend.status === 'DEFICIT' && (
+        <div className="flex items-start gap-2 rounded-xl bg-rose-500/10 border border-rose-500/25 px-4 py-2.5 text-xs text-rose-600">
+          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+          <span>
+            Locked savings and upcoming bills exceed your wallet cash by{' '}
+            <strong className="tabular-nums">
+              {fmt(Math.abs(safeToSpend.spendablePoolCents))}
+            </strong>
+            .
+          </span>
+        </div>
+      )}
+
+      {/* ROW 1 — 3 EQUAL BENTO CARDS (Total Balance Donut, Total Spent Bars, Wallet Cards) */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        {/* Card 1: Total Balance Donut Ring */}
         <section
           style={{
             backgroundColor: 'var(--ws-surface)',
             borderColor: 'var(--ws-border)',
           }}
-          className="lg:col-span-7 rounded-2xl border p-5 shadow-2xs space-y-4"
+          className="rounded-2xl border p-5 shadow-2xs flex flex-col justify-between gap-4"
         >
           <div className="flex items-center justify-between gap-2">
-            <div>
-              <h2 className="text-base font-semibold" style={{ color: 'var(--ws-text)' }}>
-                {todayTransactions.length > 0
-                  ? `Today’s Activity (${todayTransactions.length})`
-                  : 'Recent Activity'}
-              </h2>
-              <p className="text-xs" style={{ color: 'var(--ws-text-muted)' }}>
-                {todayTransactions.length > 0
-                  ? 'Every entry updates your available balance right away'
-                  : 'Your latest income and expenses will show up here'}
-              </p>
+            <h2 className="text-sm font-semibold" style={{ color: 'var(--ws-text)' }}>
+              {safeToSpend.isFlexibleBudget ? 'Available Balance' : 'Safe to Spend'}
+            </h2>
+            <span className="text-[11px]" style={{ color: 'var(--ws-text-muted)' }}>
+              All wallets
+            </span>
+          </div>
+
+          {/* Segmented Donut Ring */}
+          <div className="relative flex items-center justify-center py-1">
+            <svg
+              viewBox="0 0 144 144"
+              className="h-36 w-36 -rotate-90"
+              aria-label="Balance breakdown ring"
+            >
+              <circle
+                cx="72"
+                cy="72"
+                r={ringRadius}
+                fill="none"
+                stroke="var(--ws-surface-muted)"
+                strokeWidth="10"
+              />
+              {ringArcs.map((arc) => (
+                <circle
+                  key={arc.label}
+                  cx="72"
+                  cy="72"
+                  r={ringRadius}
+                  fill="none"
+                  stroke={arc.color}
+                  strokeWidth="10"
+                  strokeLinecap="round"
+                  strokeDasharray={`${arc.dash} ${ringCircumference}`}
+                  strokeDashoffset={arc.offset}
+                  className="transition-all duration-500"
+                />
+              ))}
+            </svg>
+
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-4">
+              <div
+                className="text-2xl font-normal tracking-tight tabular-nums leading-none"
+                style={{ color: 'var(--ws-text)' }}
+              >
+                {mask(fmt(safeToSpend.remainingTodayCents, { omitDecimalsIfZero: true }))}
+              </div>
+              <span className="mt-1 text-[10px]" style={{ color: 'var(--ws-text-muted)' }}>
+                {safeToSpend.isFlexibleBudget ? 'Available now' : 'Left today'}
+              </span>
             </div>
+          </div>
+
+          {/* 3-Dot Breakdown Legend */}
+          <div className="flex items-center justify-center gap-4 text-[11px]">
+            {segments.map((seg) => (
+              <div key={seg.label} className="inline-flex items-center gap-1.5">
+                <span
+                  className="h-2.5 w-2.5 rounded-full shrink-0"
+                  style={{ backgroundColor: seg.color }}
+                />
+                <span style={{ color: 'var(--ws-text-muted)' }}>{seg.label}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Card 2: Total Spent + Horizontal Category Progress Bars */}
+        <section
+          style={{
+            backgroundColor: 'var(--ws-surface)',
+            borderColor: 'var(--ws-border)',
+          }}
+          className="rounded-2xl border p-5 shadow-2xs flex flex-col justify-between gap-3"
+        >
+          <div className="space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold" style={{ color: 'var(--ws-text)' }}>
+                Total Spent
+              </h2>
+              <span className="text-[11px]" style={{ color: 'var(--ws-text-muted)' }}>
+                Last 30 days
+              </span>
+            </div>
+            <div
+              className="text-2xl font-normal tracking-tight tabular-nums"
+              style={{ color: 'var(--ws-text)' }}
+            >
+              {mask(fmt(totalSpent30d, { omitDecimalsIfZero: true }))}
+            </div>
+          </div>
+
+          {topCategories.length > 0 ? (
+            <div className="space-y-2.5">
+              {topCategories.map((item, idx) => {
+                const color = SPENT_BAR_COLORS[idx % SPENT_BAR_COLORS.length];
+                return (
+                  <div key={item.categoryId} className="space-y-1">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="truncate">
+                        <strong className="tabular-nums mr-1.5" style={{ color }}>
+                          {item.sharePercent}%
+                        </strong>
+                        <span style={{ color: 'var(--ws-text-muted)' }}>
+                          {item.name}
+                        </span>
+                      </span>
+                      <span
+                        className="text-[11px] font-medium tabular-nums shrink-0"
+                        style={{ color: 'var(--ws-text)' }}
+                      >
+                        {mask(fmt(item.totalCents, { omitDecimalsIfZero: true }))}
+                      </span>
+                    </div>
+                    <div
+                      className="h-1 w-full rounded-full overflow-hidden"
+                      style={{ backgroundColor: 'var(--ws-surface-muted)' }}
+                    >
+                      <div
+                        className="h-full rounded-full transition-all duration-500"
+                        style={{
+                          width: `${Math.max(4, item.sharePercent)}%`,
+                          backgroundColor: color,
+                        }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {fallbackCategoryNames.map((name, idx) => (
+                <div key={name} className="space-y-1 opacity-65">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="truncate">
+                      <strong
+                        className="tabular-nums mr-1.5"
+                        style={{ color: SPENT_BAR_COLORS[idx % SPENT_BAR_COLORS.length] }}
+                      >
+                        0%
+                      </strong>
+                      <span style={{ color: 'var(--ws-text-muted)' }}>{name}</span>
+                    </span>
+                  </div>
+                  <div
+                    className="h-1 w-full rounded-full"
+                    style={{ backgroundColor: 'var(--ws-surface-muted)' }}
+                  />
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={() => setExpenseOpen(true)}
+                style={{ color: 'var(--ws-accent)' }}
+                className="text-xs font-medium underline underline-offset-4 hover:opacity-80 cursor-pointer"
+              >
+                Record an expense to see breakdown
+              </button>
+            </div>
+          )}
+        </section>
+
+        {/* Card 3: Wallets (Architectural Cards with Privacy Eye Toggle) */}
+        <section
+          style={{
+            backgroundColor: 'var(--ws-surface)',
+            borderColor: 'var(--ws-border)',
+          }}
+          className="rounded-2xl border p-5 shadow-2xs flex flex-col justify-between gap-3"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold" style={{ color: 'var(--ws-text)' }}>
+              Wallets
+            </h2>
             <button
               type="button"
-              onClick={() => navigate('/ledger')}
+              onClick={() => navigate('/wallets')}
               style={{ color: 'var(--ws-accent)' }}
-              className="inline-flex items-center gap-1 text-xs font-semibold hover:underline cursor-pointer shrink-0"
+              className="text-[11px] font-semibold hover:underline cursor-pointer"
             >
-              View all
-              <ArrowRight className="h-3.5 w-3.5" />
+              All wallets →
             </button>
           </div>
 
-          {recentTransactions.length === 0 ? (
+          <div className="space-y-2.5 flex-1 flex flex-col justify-between">
+            {state.accounts.slice(0, 2).map((acc, idx) => {
+              const isPrimaryCard = idx === 0;
+              return (
+                <div
+                  key={acc.id}
+                  style={
+                    isPrimaryCard
+                      ? {
+                          backgroundColor: 'var(--ws-primary)',
+                          color: 'var(--ws-primary-fg)',
+                        }
+                      : {
+                          backgroundColor: 'var(--ws-accent-soft)',
+                          borderColor: 'var(--ws-accent-border)',
+                          color: 'var(--ws-text)',
+                        }
+                  }
+                  className={`relative overflow-hidden rounded-xl p-3.5 flex flex-col justify-between gap-2.5 ${
+                    isPrimaryCard ? '' : 'border'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="text-[11px] opacity-75">{acc.name}</div>
+                      <div className="mt-0.5 flex items-center gap-2">
+                        <span className="text-xl font-bold tabular-nums leading-tight">
+                          {mask(fmt(acc.current_balance_cents, { omitDecimalsIfZero: true }))}
+                        </span>
+                        {isPrimaryCard && (
+                          <button
+                            type="button"
+                            onClick={() => setHideBalances((v) => !v)}
+                            aria-label={hideBalances ? 'Show balances' : 'Hide balances'}
+                            className="opacity-70 hover:opacity-100 transition cursor-pointer"
+                          >
+                            {hideBalances ? (
+                              <Eye className="h-3.5 w-3.5" />
+                            ) : (
+                              <EyeOff className="h-3.5 w-3.5" />
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <span
+                      className="rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+                      style={
+                        isPrimaryCard
+                          ? { backgroundColor: 'rgba(255,255,255,0.14)' }
+                          : {
+                              backgroundColor: 'var(--ws-surface)',
+                              color: 'var(--ws-text-muted)',
+                            }
+                      }
+                    >
+                      {acc.account_type === 'EWALLET' ? 'E-Wallet' : acc.account_type}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => navigate('/wallets')}
+                      style={
+                        isPrimaryCard
+                          ? { backgroundColor: 'rgba(255,255,255,0.16)', color: 'inherit' }
+                          : {
+                              backgroundColor: 'var(--ws-surface)',
+                              color: 'var(--ws-text)',
+                            }
+                      }
+                      className="rounded-full px-3 py-1 text-[11px] font-semibold hover:opacity-90 transition cursor-pointer"
+                    >
+                      See wallet details
+                    </button>
+                    {isPrimaryCard && (
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ backgroundColor: 'var(--ws-accent)' }}
+                      />
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+
+            {state.accounts.length === 1 && (
+              <button
+                type="button"
+                onClick={() => navigate('/wallets')}
+                style={{
+                  borderColor: 'var(--ws-border)',
+                  backgroundColor: 'var(--ws-surface-muted)',
+                  color: 'var(--ws-text-muted)',
+                }}
+                className="flex-1 rounded-xl border border-dashed px-4 py-3 text-xs font-medium flex items-center justify-center gap-1.5 hover:opacity-85 transition cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" style={{ color: 'var(--ws-accent)' }} />
+                Add E-Wallet or Bank
+              </button>
+            )}
+          </div>
+        </section>
+      </div>
+
+      {/* ROW 2 — COMPARE INCOME & SPENT (8 cols) + GOALS CHECKLIST (4 cols) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        {/* Left Card (8 cols): Mirrored 7-Day Income vs Spent Capsule Chart (with Activity toggle) */}
+        <section
+          style={{
+            backgroundColor: 'var(--ws-surface)',
+            borderColor: 'var(--ws-border)',
+          }}
+          className="lg:col-span-8 rounded-2xl border p-5 shadow-2xs flex flex-col justify-between gap-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-4">
+              <h2 className="text-sm font-semibold" style={{ color: 'var(--ws-text)' }}>
+                {bottomView === 'CHART' ? 'Compare Income & Spent' : 'Recent Transactions'}
+              </h2>
+              {bottomView === 'CHART' && (
+                <div className="flex items-center gap-3 text-[11px]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: 'var(--ws-accent)' }}
+                    />
+                    <span style={{ color: 'var(--ws-text-muted)' }}>Income</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-[#F59E0B]" />
+                    <span style={{ color: 'var(--ws-text-muted)' }}>Spent</span>
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div
+              className="inline-flex rounded-full border p-0.5 text-[11px]"
+              style={{
+                borderColor: 'var(--ws-border)',
+                backgroundColor: 'var(--ws-surface-muted)',
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => setBottomView('CHART')}
+                style={
+                  bottomView === 'CHART'
+                    ? {
+                        backgroundColor: 'var(--ws-surface)',
+                        color: 'var(--ws-text)',
+                      }
+                    : { color: 'var(--ws-text-muted)' }
+                }
+                className="rounded-full px-2.5 py-0.5 font-semibold transition cursor-pointer"
+              >
+                7-Day Chart
+              </button>
+              <button
+                type="button"
+                onClick={() => setBottomView('ACTIVITY')}
+                style={
+                  bottomView === 'ACTIVITY'
+                    ? {
+                        backgroundColor: 'var(--ws-surface)',
+                        color: 'var(--ws-text)',
+                      }
+                    : { color: 'var(--ws-text-muted)' }
+                }
+                className="rounded-full px-2.5 py-0.5 font-semibold transition cursor-pointer"
+              >
+                Activity ({state.transactions.length})
+              </button>
+            </div>
+          </div>
+
+          {bottomView === 'CHART' ? (
+            <div className="relative pt-1">
+              {/* Mirrored Vertical Capsule Bars */}
+              <div className="relative grid grid-cols-7 gap-2 items-center">
+                {/* Horizontal center zero-axis line */}
+                <div
+                  aria-hidden="true"
+                  style={{ backgroundColor: 'var(--ws-border)' }}
+                  className="pointer-events-none absolute left-0 right-0 top-[96px] h-px"
+                />
+
+                {sevenDaySeries.days.map((day) => {
+                  const incHeight =
+                    day.incomeCents > 0
+                      ? Math.max(10, Math.round((day.incomeCents / sevenDaySeries.maxCents) * 68))
+                      : 0;
+                  const expHeight =
+                    day.spentCents > 0
+                      ? Math.max(10, Math.round((day.spentCents / sevenDaySeries.maxCents) * 68))
+                      : 0;
+
+                  return (
+                    <div key={day.dateKey} className="flex flex-col items-center">
+                      {/* Upper half: Income */}
+                      <div className="h-[96px] flex flex-col items-center justify-end pb-1.5">
+                        {day.incomeCents > 0 && (
+                          <span
+                            className="mb-1 text-[10px] font-semibold tabular-nums"
+                            style={{ color: 'var(--ws-accent)' }}
+                          >
+                            +{mask(compactCurrency(day.incomeCents, symbol))}
+                          </span>
+                        )}
+                        <div
+                          className="w-2.5 sm:w-3 rounded-t-full transition-all duration-500"
+                          style={{
+                            height: `${incHeight}px`,
+                            backgroundColor: 'var(--ws-accent)',
+                            opacity: incHeight > 0 ? 1 : 0,
+                          }}
+                        />
+                      </div>
+
+                      {/* Lower half: Spent */}
+                      <div className="h-[96px] flex flex-col items-center justify-start pt-1.5">
+                        <div
+                          className="w-2.5 sm:w-3 rounded-b-full transition-all duration-500 bg-[#F59E0B]"
+                          style={{
+                            height: `${expHeight}px`,
+                            opacity: expHeight > 0 ? 0.88 : 0,
+                          }}
+                        />
+                        {day.spentCents > 0 && (
+                          <span className="mt-1 text-[10px] font-semibold tabular-nums text-[#D97706]">
+                            -{mask(compactCurrency(day.spentCents, symbol))}
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Weekday label */}
+                      <span
+                        className="mt-1 text-[11px] font-medium"
+                        style={{
+                          color: day.isToday ? 'var(--ws-text)' : 'var(--ws-text-muted)',
+                          fontWeight: day.isToday ? 700 : 500,
+                        }}
+                      >
+                        {day.weekday}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {!sevenDaySeries.hasAnyData && (
+                <div className="pointer-events-none absolute inset-x-0 top-[82px] flex justify-center">
+                  <span
+                    style={{
+                      backgroundColor: 'var(--ws-surface)',
+                      borderColor: 'var(--ws-border)',
+                      color: 'var(--ws-text-muted)',
+                    }}
+                    className="rounded-full border px-3 py-1 text-[11px]"
+                  >
+                    Add money or record an expense to see your 7-day cashflow
+                  </span>
+                </div>
+              )}
+            </div>
+          ) : recentTransactions.length === 0 ? (
             <div
               style={{
                 borderColor: 'var(--ws-border)',
                 backgroundColor: 'var(--ws-surface-muted)',
               }}
-              className="rounded-xl border border-dashed px-5 py-9 text-center space-y-3"
+              className="rounded-xl border border-dashed py-10 text-center space-y-2"
             >
               <p className="text-sm font-medium" style={{ color: 'var(--ws-text)' }}>
                 No transactions yet
               </p>
-              <p
-                className="text-xs max-w-xs mx-auto leading-relaxed"
-                style={{ color: 'var(--ws-text-muted)' }}
-              >
-                Start by adding money to your wallet or recording your first expense.
+              <p className="text-xs" style={{ color: 'var(--ws-text-muted)' }}>
+                Click Add Money or Record Expense above to log your first entry.
               </p>
-              <div className="pt-1 flex flex-wrap items-center justify-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIncomeOpen(true)}
-                  style={{
-                    backgroundColor: 'var(--ws-accent)',
-                    color: isDarkTheme ? '#09090B' : '#FFFFFF',
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold hover:opacity-90 transition cursor-pointer"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  Add money
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setExpenseOpen(true)}
-                  style={{
-                    borderColor: 'var(--ws-border)',
-                    backgroundColor: 'var(--ws-surface)',
-                    color: 'var(--ws-text)',
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold hover:opacity-85 transition cursor-pointer"
-                >
-                  Record expense
-                </button>
-              </div>
             </div>
           ) : (
             <div className="divide-y" style={{ borderColor: 'var(--ws-border)' }}>
               {recentTransactions.map((tx) => {
                 const cat = tx.category_id ? categoryMap.get(tx.category_id) : null;
-                const bkt = tx.bucket_id ? bucketMap.get(tx.bucket_id) : null;
-                const isExpense = tx.transaction_type === 'EXPENSE';
                 const isIncome = tx.transaction_type === 'INCOME';
-
+                const isExpense = tx.transaction_type === 'EXPENSE';
                 return (
                   <div
                     key={tx.id}
                     style={{ borderColor: 'var(--ws-border)' }}
-                    className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                    className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
                   >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
                         style={{
                           backgroundColor: isIncome
                             ? 'var(--ws-accent-soft)'
                             : 'var(--ws-surface-muted)',
                           color: isIncome ? 'var(--ws-accent)' : 'var(--ws-text-muted)',
                         }}
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
                       >
                         <AppIcon
                           name={cat?.icon ?? (isIncome ? 'Banknote' : 'Wallet')}
                           className="h-4 w-4"
                         />
-                      </div>
+                      </span>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span
-                            className="truncate text-sm font-medium"
-                            style={{ color: 'var(--ws-text)' }}
-                          >
-                            {tx.note || cat?.name || tx.transaction_type}
-                          </span>
-                          {tx.is_shared_pot && (
-                            <span
-                              style={{
-                                backgroundColor: 'var(--ws-accent-soft)',
-                                color: 'var(--ws-accent-text)',
-                              }}
-                              className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold"
-                            >
-                              Shared
-                            </span>
-                          )}
-                        </div>
                         <div
-                          className="text-xs truncate"
-                          style={{ color: 'var(--ws-text-muted)' }}
+                          className="truncate text-xs font-semibold"
+                          style={{ color: 'var(--ws-text)' }}
                         >
-                          {cat?.name ?? bkt?.name ?? tx.transaction_type} ·{' '}
-                          {toLocalDateKey(tx.occurred_at)}
+                          {tx.note || cat?.name || tx.transaction_type}
+                        </div>
+                        <div className="text-[11px]" style={{ color: 'var(--ws-text-muted)' }}>
+                          {cat?.name ?? tx.transaction_type} · {toLocalDateKey(tx.occurred_at)}
                         </div>
                       </div>
                     </div>
-
                     <div className="flex items-center gap-2 shrink-0">
                       <span
-                        className="text-sm font-semibold tabular-nums"
-                        style={{
-                          color: isIncome ? 'var(--ws-accent)' : 'var(--ws-text)',
-                        }}
+                        className="text-xs font-bold tabular-nums"
+                        style={{ color: isIncome ? 'var(--ws-accent)' : 'var(--ws-text)' }}
                       >
                         {isIncome ? '+' : isExpense ? '-' : ''}
-                        {fmt(tx.amount_cents)}
+                        {mask(fmt(tx.amount_cents))}
                       </span>
                       <button
                         type="button"
@@ -559,7 +828,7 @@ export function DashboardPage({ state }: DashboardPageProps) {
                           });
                         }}
                         style={{ color: 'var(--ws-text-muted)' }}
-                        className="rounded-lg p-1.5 opacity-55 hover:opacity-100 hover:text-rose-500 transition cursor-pointer"
+                        className="rounded-md p-1 opacity-55 hover:opacity-100 hover:text-rose-500 transition cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -571,201 +840,149 @@ export function DashboardPage({ state }: DashboardPageProps) {
           )}
         </section>
 
-        {/* Right Side Column (5 cols): Wallets + Quick Shortcuts + Quiet Habits */}
-        <div className="lg:col-span-5 space-y-5">
-          {/* Your Wallets Card */}
-          <section
-            style={{
-              backgroundColor: 'var(--ws-surface)',
-              borderColor: 'var(--ws-border)',
-            }}
-            className="rounded-2xl border p-5 shadow-2xs space-y-3"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-semibold" style={{ color: 'var(--ws-text)' }}>
-                Your Wallets
-              </h2>
-              <button
-                type="button"
-                onClick={() => navigate('/wallets')}
-                style={{ color: 'var(--ws-accent)' }}
-                className="text-xs font-semibold hover:underline cursor-pointer"
-              >
-                Manage →
-              </button>
-            </div>
+        {/* Right Card (4 cols): Goals Checklist */}
+        <section
+          style={{
+            backgroundColor: 'var(--ws-surface)',
+            borderColor: 'var(--ws-border)',
+          }}
+          className="lg:col-span-4 rounded-2xl border p-5 shadow-2xs flex flex-col justify-between gap-4"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold" style={{ color: 'var(--ws-text)' }}>
+              Goals
+            </h2>
+            <button
+              type="button"
+              onClick={() => navigate('/wallets')}
+              style={{ color: 'var(--ws-accent)' }}
+              className="text-[11px] font-semibold hover:underline cursor-pointer"
+            >
+              Manage →
+            </button>
+          </div>
 
-            <div className="space-y-2">
-              {state.accounts.map((acc) => (
-                <div
-                  key={acc.id}
-                  style={{
-                    backgroundColor: 'var(--ws-surface-muted)',
-                    borderColor: 'var(--ws-border)',
-                  }}
-                  className="flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5"
+          <div className="space-y-3.5 flex-1">
+            {goalBuckets.slice(0, 4).map((bucket) => {
+              const target = bucket.target_amount_cents ?? 0;
+              const isComplete = target > 0 && bucket.current_balance_cents >= target;
+              const pct =
+                target > 0
+                  ? Math.min(100, Math.round((bucket.current_balance_cents / target) * 100))
+                  : 0;
+
+              return (
+                <button
+                  key={bucket.id}
+                  type="button"
+                  onClick={() => navigate('/wallets')}
+                  className="w-full text-left flex items-start gap-2.5 group cursor-pointer"
                 >
-                  <div className="min-w-0">
+                  {isComplete ? (
+                    <CheckCircle2
+                      className="h-4 w-4 shrink-0 mt-0.5"
+                      style={{ color: 'var(--ws-accent)' }}
+                    />
+                  ) : (
+                    <Circle
+                      className="h-4 w-4 shrink-0 mt-0.5"
+                      style={{
+                        color:
+                          bucket.bucket_type === 'SHARED_POT' ? '#F59E0B' : 'var(--ws-accent)',
+                      }}
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
                     <div
-                      className="text-sm font-medium truncate"
+                      className="text-xs font-semibold truncate group-hover:underline"
                       style={{ color: 'var(--ws-text)' }}
                     >
-                      {acc.name}
+                      {bucket.name}
                     </div>
-                    <div
-                      className="text-[11px] capitalize"
+                    <p
+                      className="text-[11px] leading-relaxed mt-0.5 tabular-nums"
                       style={{ color: 'var(--ws-text-muted)' }}
                     >
-                      {acc.account_type === 'EWALLET'
-                        ? 'E-Wallet'
-                        : acc.account_type.toLowerCase()}
-                    </div>
+                      {target > 0
+                        ? `${mask(fmt(bucket.current_balance_cents, { omitDecimalsIfZero: true }))} saved of ${mask(fmt(target, { omitDecimalsIfZero: true }))} (${pct}%)`
+                        : `${mask(fmt(bucket.current_balance_cents, { omitDecimalsIfZero: true }))} saved · Tap to set a target`}
+                    </p>
                   </div>
-                  <div
-                    className="text-sm font-bold tabular-nums shrink-0"
-                    style={{ color: 'var(--ws-text)' }}
-                  >
-                    {fmt(acc.current_balance_cents)}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* 1-Tap Quick Shortcuts (Respects Quick Log toggle) */}
-          {modules.showQuickLog && state.quickLogPresets.length > 0 && (
-            <section
-              style={{
-                backgroundColor: 'var(--ws-surface)',
-                borderColor: 'var(--ws-border)',
-              }}
-              className="rounded-2xl border p-5 shadow-2xs space-y-3"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <h2
-                  className="inline-flex items-center gap-1.5 text-base font-semibold"
-                  style={{ color: 'var(--ws-text)' }}
-                >
-                  <Zap className="h-4 w-4" style={{ color: 'var(--ws-accent)' }} />
-                  Quick Shortcuts
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => navigate('/settings')}
-                  style={{ color: 'var(--ws-accent)' }}
-                  className="text-xs font-semibold hover:underline cursor-pointer"
-                >
-                  Edit
                 </button>
-              </div>
+              );
+            })}
 
-              <div className="grid grid-cols-2 gap-2">
-                {state.quickLogPresets.slice(0, 6).map((preset) => (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    disabled={busyPresetId !== null}
-                    onClick={() => handleQuickLog(preset)}
-                    style={{
-                      backgroundColor: 'var(--ws-surface-muted)',
-                      borderColor: 'var(--ws-border)',
-                    }}
-                    className="group flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition hover:opacity-90 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span
-                        style={{
-                          backgroundColor: 'var(--ws-accent-soft)',
-                          color: 'var(--ws-accent)',
-                        }}
-                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
-                      >
-                        <AppIcon name={preset.icon} className="h-3.5 w-3.5" />
-                      </span>
-                      <div className="min-w-0">
-                        <div
-                          className="truncate text-xs font-semibold"
-                          style={{ color: 'var(--ws-text)' }}
-                        >
-                          {preset.label}
-                        </div>
-                        <div
-                          className="text-[11px] font-bold tabular-nums"
-                          style={{ color: 'var(--ws-accent)' }}
-                        >
-                          {fmt(preset.amount_cents, { omitDecimalsIfZero: true })}
-                        </div>
-                      </div>
-                    </div>
-                    <Plus
-                      className="h-3.5 w-3.5 shrink-0 opacity-45 group-hover:opacity-100"
-                      style={{ color: 'var(--ws-text)' }}
-                    />
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
+            {goalBuckets.length === 0 && (
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--ws-text-muted)' }}>
+                Create savings goals or shared group pots to keep money set aside for what matters.
+              </p>
+            )}
+          </div>
 
-          {/* Quiet Habits Strip (Respects Streaks toggle) */}
-          {modules.showStreaks && state.streaks && state.netSavingsRate && (
-            <section
-              style={{
-                backgroundColor: 'var(--ws-surface)',
-                borderColor: 'var(--ws-border)',
-              }}
-              className="rounded-2xl border p-4 shadow-2xs grid grid-cols-2 gap-3"
-            >
-              <div className="flex items-center gap-2.5">
-                <span
-                  style={{
-                    backgroundColor: 'var(--ws-accent-soft)',
-                    color: 'var(--ws-accent)',
-                  }}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
-                >
-                  <Flame className="h-4 w-4" />
-                </span>
-                <div className="min-w-0">
-                  <div
-                    className="text-sm font-bold tabular-nums"
-                    style={{ color: 'var(--ws-text)' }}
-                  >
-                    {state.streaks.underBudgetStreak}{' '}
-                    {state.streaks.underBudgetStreak === 1 ? 'day' : 'days'}
-                  </div>
-                  <div className="text-[11px] truncate" style={{ color: 'var(--ws-text-muted)' }}>
-                    On-budget streak
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2.5">
-                <span
-                  style={{
-                    backgroundColor: 'var(--ws-accent-soft)',
-                    color: 'var(--ws-accent)',
-                  }}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
-                >
-                  <PiggyBank className="h-4 w-4" />
-                </span>
-                <div className="min-w-0">
-                  <div
-                    className="text-sm font-bold tabular-nums"
-                    style={{ color: 'var(--ws-text)' }}
-                  >
-                    {state.netSavingsRate.ratePercent}%
-                  </div>
-                  <div className="text-[11px] truncate" style={{ color: 'var(--ws-text-muted)' }}>
-                    30-day savings rate
-                  </div>
-                </div>
-              </div>
-            </section>
-          )}
-        </div>
+          <button
+            type="button"
+            onClick={() => navigate('/wallets')}
+            style={{
+              borderColor: 'var(--ws-border)',
+              backgroundColor: 'var(--ws-surface-muted)',
+              color: 'var(--ws-text)',
+            }}
+            className="w-full rounded-xl border py-2 text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:opacity-85 transition cursor-pointer"
+          >
+            <Plus className="h-3.5 w-3.5" style={{ color: 'var(--ws-accent)' }} />
+            Add savings goal
+          </button>
+        </section>
       </div>
+
+      {/* Optional Compact 1-Line Quick Shortcuts Strip (Respects Quick Log toggle) */}
+      {modules.showQuickLog && state.quickLogPresets.length > 0 && (
+        <section
+          style={{
+            backgroundColor: 'var(--ws-surface)',
+            borderColor: 'var(--ws-border)',
+          }}
+          className="rounded-2xl border px-4 py-3 shadow-2xs flex flex-wrap items-center justify-between gap-2.5"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className="inline-flex items-center gap-1.5 text-xs font-semibold mr-1"
+              style={{ color: 'var(--ws-text-muted)' }}
+            >
+              <Zap className="h-3.5 w-3.5" style={{ color: 'var(--ws-accent)' }} />
+              Quick log:
+            </span>
+            {state.quickLogPresets.slice(0, 6).map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                disabled={busyPresetId !== null}
+                onClick={() => handleQuickLog(preset)}
+                style={{
+                  backgroundColor: 'var(--ws-surface-muted)',
+                  borderColor: 'var(--ws-border)',
+                  color: 'var(--ws-text)',
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium hover:opacity-85 transition cursor-pointer disabled:opacity-50"
+              >
+                <AppIcon name={preset.icon} className="h-3 w-3" />
+                <span>{preset.label}</span>
+                <span className="font-bold tabular-nums" style={{ color: 'var(--ws-accent)' }}>
+                  {fmt(preset.amount_cents, { omitDecimalsIfZero: true })}
+                </span>
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/settings')}
+            style={{ color: 'var(--ws-accent)' }}
+            className="text-[11px] font-semibold hover:underline cursor-pointer"
+          >
+            Edit shortcuts
+          </button>
+        </section>
+      )}
 
       {/* Centered Modals */}
       <ExpenseSheet

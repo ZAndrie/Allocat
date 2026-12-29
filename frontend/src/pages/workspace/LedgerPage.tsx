@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   ChevronLeft,
   ChevronRight,
@@ -38,10 +39,19 @@ const PAGE_SIZE_OPTIONS = [20, 50, 100] as const;
 
 export function LedgerPage({ state }: LedgerPageProps) {
   const { showToast } = useToast();
+  const [searchParams] = useSearchParams();
   const { fmt } = state;
   const [filter, setFilter] = useState<FilterTab>('ALL');
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(() => searchParams.get('q') ?? '');
   const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    const qParam = searchParams.get('q');
+    if (qParam !== null) {
+      setQuery(qParam);
+      setPage(1);
+    }
+  }, [searchParams]);
   const [pageSize, setPageSize] = useState<number>(20);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [editNote, setEditNote] = useState('');
