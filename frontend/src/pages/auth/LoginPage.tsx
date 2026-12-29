@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, ArrowLeft, Eye, EyeOff } from 'lucide-react';
-import { GOOGLE_AUTH_SCOPES, requestGoogleAuthCode, warmUpApi } from '../../api';
+import {
+  GOOGLE_AUTH_SCOPES,
+  preloadGoogleIdentityScript,
+  requestGoogleAuthCode,
+  warmUpApi,
+} from '../../api';
 import { loginAccount, loginWithGoogleAccount } from '../../db';
 import { useToast } from '../../context/ToastContext';
 import { AllocatLogo, GoogleAuthButton, RequiredMark } from '../../components';
@@ -24,9 +29,10 @@ export function LoginPage() {
   const [googleBusy, setGoogleBusy] = useState(false);
   const [wakingServer, setWakingServer] = useState(false);
 
-  // Pre-warm Azure Container Apps & Neon PostgreSQL in the background while the user types
+  // Pre-warm Azure Container Apps, Neon PostgreSQL, and Google's sign-in script while the user types
   useEffect(() => {
     warmUpApi();
+    preloadGoogleIdentityScript();
   }, []);
 
   useEffect(() => {

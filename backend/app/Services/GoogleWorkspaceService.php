@@ -80,6 +80,14 @@ class GoogleWorkspaceService
     /**
      * Fetch verified Google user identity using an access token or ID token.
      *
+     * Security note (OpenID Connect Core 1.0 §3.1.3.7):
+     * - When `$idTokenFromDirectExchange` is true, `$idToken` was just received directly
+     *   over verified TLS from `https://oauth2.googleapis.com/token` using our server
+     *   client secret. After strictly validating `iss`, `aud`, `exp`, `sub`, and
+     *   `email_verified`, we can avoid a redundant second HTTPS call to `userinfo`.
+     * - When `$idTokenFromDirectExchange` is false (client-supplied credential), we ALWAYS
+     *   verify the token remotely via Google's `tokeninfo` endpoint.
+     *
      * @return array{
      *   google_id: string,
      *   email: string,
@@ -89,11 +97,19 @@ class GoogleWorkspaceService
      *   avatar_url: ?string
      * }
      */
-    public function fetchVerifiedProfile(?string $accessToken, ?string $idToken = null): array
-    {
+    public function fetchVerifiedProfile(
+        ?string $accessToken,
+        ?string $idToken = null,
+        bool $idTokenFromDirectExchange = false
+    ): array {
         $data = null;
 
-        if ($accessToken !== null && $accessToken !== '') {
+        // Fast path: strictly validate OIDC claims on a TLS-exchanged id_token (saves 1 HTTPS round-trip)
+        if ($idTokenFromDirectExchange && $idToken !== null && $idToken !== '') {
+            $data = $this->extractVerifiedDirectIdTokenClaims($idToken);
+        }
+
+        if (! is_array($data) && $accessToken !== null && $accessToken !== '') {
             $response = Http::withToken($accessToken)
                 ->timeout(12)
                 ->get('https://openidconnect.googleapis.com/v1/userinfo');
@@ -161,6 +177,62 @@ class GoogleWorkspaceService
             'display_name' => substr($displayName, 0, 140),
             'avatar_url' => $avatarUrl !== '' ? $avatarUrl : null,
         ];
+    }
+
+    /**
+     * Strictly validates claims on an `id_token` returned directly over TLS from
+     * Google's token endpoint (`https://oauth2.googleapis.com/token`).
+     * Returns null (triggering the `userinfo` fallback) if any claim is missing or invalid.
+     *
+     * @return ?array<string, mixed>
+     */
+    private function extractVerifiedDirectIdTokenClaims(string $idToken): ?array
+    {
+        $parts = explode('.', $idToken);
+        if (count($parts) !== 3 || $parts[1] === '') {
+            return null;
+        }
+
+        $b64 = strtr($parts[1], '-_', '+/');
+        $padLen = strlen($b64) % 4;
+        if ($padLen > 0) {
+            $b64 .= str_repeat('=', 4 - $padLen);
+        }
+
+        $decoded = base64_decode($b64, true);
+        if ($decoded === false) {
+            return null;
+        }
+
+        $claims = json_decode($decoded, true);
+        if (! is_array($claims)) {
+            return null;
+        }
+
+        $iss = (string) ($claims['iss'] ?? '');
+        if ($iss !== 'https://accounts.google.com' && $iss !== 'accounts.google.com') {
+            return null;
+        }
+
+        $expectedClientId = trim((string) config('services.google.client_id'));
+        if ($expectedClientId === '' || (string) ($claims['aud'] ?? '') !== $expectedClientId) {
+            return null;
+        }
+
+        $exp = (int) ($claims['exp'] ?? 0);
+        if ($exp < (time() - 60)) {
+            return null;
+        }
+
+        $sub = trim((string) ($claims['sub'] ?? ''));
+        $email = strtolower(trim((string) ($claims['email'] ?? '')));
+        $emailVerified = filter_var($claims['email_verified'] ?? false, FILTER_VALIDATE_BOOLEAN);
+
+        if ($sub === '' || $email === '' || ! $emailVerified) {
+            return null;
+        }
+
+        return $claims;
     }
 
     /**

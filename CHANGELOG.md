@@ -33,6 +33,15 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v1.5.1-google-auth-fastpath` — Faster Google Sign-In Without Weakening Security (2026-12-29)
+- **Summary**: Reduced Google Sign-In latency by preloading the official Google Identity Services script on auth pages and reading strictly validated OIDC `id_token` claims directly from Google's TLS token-exchange response (per OpenID Connect Core 1.0 §3.1.3.7).
+- **Highlights**:
+  - **OIDC-Compliant Fast Path (`GoogleWorkspaceService.php`, `GoogleAuthController.php`, `GoogleSyncController.php`)**: Eliminates the redundant second HTTPS round-trip to Google's `userinfo` endpoint after server-to-server code exchange by strictly validating `iss`, `aud`, `exp`, `sub`, and `email_verified === true` on the TLS-fetched `id_token` (with automatic fallback to `userinfo`); client-supplied `credential` tokens continue to require remote `tokeninfo` signature verification.
+  - **Silent Script Preload (`googleApi.ts`, `LoginPage.tsx`, `RegisterPage.tsx`)**: Preloads `accounts.google.com/gsi/client` silently when `/login` or `/register` mounts (no auto-prompts or side effects) so the Google account chooser opens instantaneously on click.
+  - **Security Test Coverage (`GoogleAuthAndSyncTest.php`)**: Added PHPUnit verification proving direct TLS code exchange skips `userinfo` while client-supplied credentials always undergo remote `tokeninfo` verification.
+
+---
+
 ## `v1.5.0-google-auth-and-sync` — Google Account Auth & Google Workspace Sync (2026-12-29)
 - **Summary**: Added full-stack Google Account Sign-In/Sign-Up (with automatic cross-device sync and email account linking) plus Google Workspace Sync for Google Drive JSON backups, Google Sheets 3-tab ledgers, and Google Calendar bill reminders.
 - **Highlights**:

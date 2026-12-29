@@ -43,10 +43,11 @@ class GoogleAuthController extends Controller
                 $tokens = $this->google->exchangeAuthCode($code);
                 $profile = $this->google->fetchVerifiedProfile(
                     $tokens['access_token'],
-                    $tokens['id_token']
+                    $tokens['id_token'],
+                    true
                 );
             } else {
-                $profile = $this->google->fetchVerifiedProfile(null, $credential);
+                $profile = $this->google->fetchVerifiedProfile(null, $credential, false);
             }
         } catch (RuntimeException $e) {
             return response()->json([

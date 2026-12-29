@@ -243,4 +243,46 @@ class GoogleAuthAndSyncTest extends TestCase
             ->assertJsonPath('status.google_linked', false)
             ->assertJsonPath('status.services_connected', false);
     }
+
+    public function test_direct_tls_id_token_skips_userinfo_call_while_client_credential_always_verifies_remotely(): void
+    {
+        $validPayload = rtrim(strtr(base64_encode((string) json_encode([
+            'iss' => 'https://accounts.google.com',
+            'aud' => 'test-google-client-id.apps.googleusercontent.com',
+            'exp' => time() + 3600,
+            'sub' => 'fast-sub-001',
+            'email' => 'fast@gmail.com',
+            'email_verified' => true,
+            'given_name' => 'Fast',
+            'family_name' => 'User',
+            'name' => 'Fast User',
+        ])), '+/', '-_'), '=');
+        $validJwt = "eyJhbGciOiJSUzI1NiJ9.{$validPayload}.sig";
+
+        Http::fake([
+            'https://oauth2.googleapis.com/token' => Http::response([
+                'access_token' => 'access-fast',
+                'expires_in' => 3600,
+                'scope' => 'openid email profile',
+                'id_token' => $validJwt,
+            ]),
+            'https://oauth2.googleapis.com/tokeninfo*' => Http::response([
+                'error_description' => 'Invalid Value',
+            ], 400),
+        ]);
+
+        // 1. Direct code exchange uses validated id_token claims without making a second userinfo call
+        $this->postJson('/api/v1/auth/google', ['code' => 'fast-code'])
+            ->assertOk()
+            ->assertJsonPath('user.email', 'fast@gmail.com')
+            ->assertJsonPath('user.display_name', 'Fast User');
+
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), 'openidconnect.googleapis.com/v1/userinfo'));
+
+        // 2. Client-supplied credential is NEVER blindly decoded — it must pass remote tokeninfo verification
+        $this->postJson('/api/v1/auth/google', ['credential' => $validJwt])
+            ->assertUnprocessable();
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'oauth2.googleapis.com/tokeninfo'));
+    }
 }

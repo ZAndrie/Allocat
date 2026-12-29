@@ -84,6 +84,18 @@ export function isGoogleClientConfigured(): boolean {
   return getGoogleClientId().length > 0;
 }
 
+/**
+ * Quietly preloads Google's official Identity Services script on /login and /register
+ * so the Google popup opens immediately on click. Does not auto-prompt or access cookies.
+ */
+export function preloadGoogleIdentityScript(): void {
+  if (!isGoogleClientConfigured()) return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+  void loadGoogleIdentityScript().catch(() => {
+    // Silent: email/password sign-in remains unaffected if Google CDN is unreachable
+  });
+}
+
 function loadGoogleIdentityScript(): Promise<void> {
   if (typeof window === 'undefined') {
     return Promise.reject(new Error('Google Sign-In requires a browser environment.'));

@@ -38,7 +38,8 @@ class GoogleSyncController extends Controller
             $tokens = $this->google->exchangeAuthCode(trim($validated['code']));
             $profile = $this->google->fetchVerifiedProfile(
                 $tokens['access_token'],
-                $tokens['id_token']
+                $tokens['id_token'],
+                true
             );
         } catch (RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
