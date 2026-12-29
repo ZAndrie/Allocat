@@ -21,5 +21,7 @@ export { CustomDatePicker } from './ui/CustomDatePicker';
 export { CustomSelect, type SelectOption } from './ui/CustomSelect';
 export { CustomCheckbox, CustomSwitch } from './ui/CustomToggle';
 export { OptionalTag, RequiredMark } from './ui/FieldLabel';
+export { GoogleAuthButton } from './ui/GoogleAuthButton';
+export { GoogleSyncPanel } from './settings/GoogleSyncPanel';
 export { AppIcon, PICKABLE_ICONS } from './ui/Icon';
 export { IdleSessionGuard } from './ui/IdleSessionGuard';

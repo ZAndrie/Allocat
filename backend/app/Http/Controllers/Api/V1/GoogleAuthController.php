@@ -1,0 +1,109 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Http\Resources\Api\V1\UserResource;
+use App\Models\User;
+use App\Services\GoogleWorkspaceService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
+
+class GoogleAuthController extends Controller
+{
+    public function __construct(private readonly GoogleWorkspaceService $google) {}
+
+    /**
+     * Sign in or register via Google Account (GIS popup code or ID token).
+     * Automatically links an existing email account with the same verified email.
+     */
+    public function authenticate(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'code' => ['nullable', 'string', 'max:2048'],
+            'credential' => ['nullable', 'string', 'max:4096'],
+            'device_name' => ['nullable', 'string', 'max:80'],
+        ]);
+
+        $code = isset($validated['code']) ? trim($validated['code']) : '';
+        $credential = isset($validated['credential']) ? trim($validated['credential']) : '';
+
+        if ($code === '' && $credential === '') {
+            throw ValidationException::withMessages([
+                'google' => ['Missing Google sign-in authorization code or credential.'],
+            ]);
+        }
+
+        try {
+            $tokens = null;
+            if ($code !== '') {
+                $tokens = $this->google->exchangeAuthCode($code);
+                $profile = $this->google->fetchVerifiedProfile(
+                    $tokens['access_token'],
+                    $tokens['id_token']
+                );
+            } else {
+                $profile = $this->google->fetchVerifiedProfile(null, $credential);
+            }
+        } catch (RuntimeException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+
+        $isNewUser = false;
+
+        /** @var User|null $user */
+        $user = User::query()
+            ->where('google_id', $profile['google_id'])
+            ->orWhere('email', $profile['email'])
+            ->first();
+
+        if (! $user) {
+            $isNewUser = true;
+            $user = User::query()->create([
+                'first_name' => $profile['first_name'],
+                'middle_initial' => null,
+                'last_name' => $profile['last_name'],
+                'display_name' => $profile['display_name'],
+                'email' => $profile['email'],
+                'google_id' => $profile['google_id'],
+                'google_email' => $profile['email'],
+                'avatar_url' => $profile['avatar_url'],
+                'auth_provider' => 'google',
+                'contact_number' => '',
+                'email_verified_at' => now(),
+                'password' => Str::password(48),
+                'has_password' => false,
+                'is_demo' => false,
+            ]);
+        } else {
+            $updates = [
+                'google_id' => $profile['google_id'],
+                'google_email' => $profile['email'],
+                'avatar_url' => $profile['avatar_url'] ?? $user->avatar_url,
+                'auth_provider' => $user->has_password ? 'both' : 'google',
+            ];
+            if ($user->email_verified_at === null) {
+                $updates['email_verified_at'] = now();
+            }
+            $user->forceFill($updates)->save();
+        }
+
+        if (is_array($tokens)) {
+            $this->google->persistTokens($user, $tokens);
+        }
+
+        $tokenName = trim((string) ($validated['device_name'] ?? 'allocat-web')) ?: 'allocat-web';
+        $sanctumToken = $user->createToken($tokenName)->plainTextToken;
+
+        return response()->json([
+            'token' => $sanctumToken,
+            'is_new_user' => $isNewUser,
+            'user' => (new UserResource($user->refresh()))->resolve($request),
+        ]);
+    }
+}

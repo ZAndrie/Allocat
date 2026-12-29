@@ -30,6 +30,10 @@ export interface AuthAccountRecord {
   last_name?: string;
   contact_number?: string;
   display_name: string;
+  google_linked?: boolean;
+  google_email?: string | null;
+  avatar_url?: string | null;
+  has_password?: boolean;
   password_hash: string; // Salted SHA-256 hex
   is_demo: boolean;
   created_at: string;

@@ -3,6 +3,7 @@ import {
   ApiNetworkError,
   apiChangePassword,
   apiDeleteAccount,
+  apiGoogleAuthenticate,
   apiLogin,
   apiLogout,
   apiMe,
@@ -256,6 +257,10 @@ async function persistRemoteAuthSession(
     last_name: user.last_name,
     contact_number: user.contact_number,
     display_name: user.display_name,
+    google_linked: Boolean(user.google_linked),
+    google_email: user.google_email ?? null,
+    avatar_url: user.avatar_url ?? null,
+    has_password: user.has_password ?? true,
     password_hash: passwordHash,
     is_demo: Boolean(user.is_demo),
     created_at: user.created_at || existing?.created_at || ts,
@@ -450,6 +455,38 @@ export async function loginAccount(input: {
   return account;
 }
 
+export async function loginWithGoogleAccount(code: string): Promise<AuthAccountRecord> {
+  if (!isApiConfigured()) {
+    throw new Error('Google Sign-In requires an active connection to the Allocat server.');
+  }
+
+  const response = await apiGoogleAuthenticate(code);
+  const record = await persistRemoteAuthSession(response.user, response.token);
+  void syncNow({ forceFullPull: true });
+  return record;
+}
+
+export async function refreshAuthAccountFromUser(user: ApiUser): Promise<void> {
+  const existing = await db.authAccounts.get(user.id);
+  await db.authAccounts.put({
+    id: user.id,
+    email: user.email.trim().toLowerCase(),
+    first_name: user.first_name,
+    middle_initial: user.middle_initial ?? '',
+    last_name: user.last_name,
+    contact_number: user.contact_number,
+    display_name: user.display_name,
+    google_linked: Boolean(user.google_linked),
+    google_email: user.google_email ?? null,
+    avatar_url: user.avatar_url ?? null,
+    has_password: user.has_password ?? existing?.has_password ?? true,
+    password_hash: existing?.password_hash ?? '',
+    is_demo: Boolean(user.is_demo),
+    created_at: user.created_at || existing?.created_at || new Date().toISOString(),
+    updated_at: user.updated_at || new Date().toISOString(),
+  });
+}
+
 export async function verifyRemoteSession(): Promise<boolean> {
   if (!isApiConfigured()) return true;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
@@ -459,20 +496,7 @@ export async function verifyRemoteSession(): Promise<boolean> {
 
   try {
     const { user } = await apiMe(session.token);
-    const existing = await db.authAccounts.get(user.id);
-    await db.authAccounts.put({
-      id: user.id,
-      email: user.email,
-      first_name: user.first_name,
-      middle_initial: user.middle_initial,
-      last_name: user.last_name,
-      contact_number: user.contact_number,
-      display_name: user.display_name,
-      password_hash: existing?.password_hash ?? '',
-      is_demo: Boolean(user.is_demo),
-      created_at: user.created_at,
-      updated_at: user.updated_at,
-    });
+    await refreshAuthAccountFromUser(user);
     return true;
   } catch (err) {
     if (err instanceof ApiHttpError && err.status === 401) {
@@ -521,6 +545,7 @@ export async function changeAccountPassword(input: {
     const newHash = await hashPassword(input.password, account.email);
     await db.authAccounts.put({
       ...account,
+      has_password: true,
       password_hash: newHash,
       updated_at: new Date().toISOString(),
     });

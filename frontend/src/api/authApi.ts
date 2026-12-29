@@ -9,6 +9,12 @@ export interface ApiUser {
   last_name: string;
   display_name: string;
   contact_number: string;
+  google_linked?: boolean;
+  google_email?: string | null;
+  avatar_url?: string | null;
+  auth_provider?: string;
+  has_password?: boolean;
+  google_last_synced_at?: string | null;
   is_demo: boolean;
   currency_code: string;
   tracker_preset: string;

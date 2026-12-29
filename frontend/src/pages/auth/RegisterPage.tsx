@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, ArrowLeft, Eye, EyeOff } from 'lucide-react';
-import { warmUpApi } from '../../api';
-import { registerAccount } from '../../db';
+import { GOOGLE_AUTH_SCOPES, requestGoogleAuthCode, warmUpApi } from '../../api';
+import { loginWithGoogleAccount, registerAccount } from '../../db';
 import { useToast } from '../../context/ToastContext';
-import { AllocatLogo, OptionalTag, RequiredMark } from '../../components';
+import { AllocatLogo, GoogleAuthButton, OptionalTag, RequiredMark } from '../../components';
 
 export function RegisterPage() {
   const navigate = useNavigate();
@@ -26,6 +26,7 @@ export function RegisterPage() {
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [wakingServer, setWakingServer] = useState(false);
 
   // Pre-warm Azure Container Apps & Neon PostgreSQL in the background while the user fills the form
@@ -71,6 +72,21 @@ export function RegisterPage() {
       setError(err instanceof Error ? err.message : 'Could not create your account.');
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleGoogleSignUp = async () => {
+    setError(null);
+    setGoogleBusy(true);
+    try {
+      const code = await requestGoogleAuthCode(GOOGLE_AUTH_SCOPES);
+      const account = await loginWithGoogleAccount(code);
+      showToast({ message: `Welcome, ${account.display_name}!`, tone: 'success' });
+      navigate(nextPath, { replace: true });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Google sign-up failed.');
+    } finally {
+      setGoogleBusy(false);
     }
   };
 
@@ -345,18 +361,33 @@ export function RegisterPage() {
               </div>
             </form>
 
-            <p
-              style={{ animationDelay: '180ms' }}
-              className="anim-editorial-rise mt-6 text-center text-[15px] text-[#52525B]"
+            <div
+              style={{ animationDelay: '160ms' }}
+              className="anim-editorial-rise mt-5 space-y-4"
             >
-              Already have an account?{' '}
-              <Link
-                to={loginHref}
-                className="text-[#18181B] underline underline-offset-4 decoration-[#10B981]/75 hover:text-[#059669] transition"
-              >
-                Sign in
-              </Link>
-            </p>
+              <div className="flex items-center gap-3 text-xs uppercase tracking-[0.14em] text-[#71717A]">
+                <span className="h-px flex-1 bg-[#E4E4E7]" />
+                <span>or</span>
+                <span className="h-px flex-1 bg-[#E4E4E7]" />
+              </div>
+
+              <GoogleAuthButton
+                label="Continue with Google"
+                busy={googleBusy}
+                disabled={busy}
+                onClick={() => void handleGoogleSignUp()}
+              />
+
+              <p className="text-center text-[15px] text-[#52525B]">
+                Already have an account?{' '}
+                <Link
+                  to={loginHref}
+                  className="text-[#18181B] underline underline-offset-4 decoration-[#10B981]/75 hover:text-[#059669] transition"
+                >
+                  Sign in
+                </Link>
+              </p>
+            </div>
           </div>
         </div>
       </main>

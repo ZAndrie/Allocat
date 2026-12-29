@@ -18,8 +18,13 @@ use Laravel\Sanctum\HasApiTokens;
     'last_name',
     'display_name',
     'email',
+    'google_id',
+    'google_email',
+    'avatar_url',
+    'auth_provider',
     'contact_number',
     'password',
+    'has_password',
     'is_demo',
     'currency_code',
     'tracker_preset',
@@ -37,8 +42,15 @@ use Laravel\Sanctum\HasApiTokens;
     'yesterday_rollover_cents',
     'last_rollover_date',
     'onboarding_completed',
+    'google_access_token',
+    'google_refresh_token',
+    'google_token_expires_at',
+    'google_scopes',
+    'google_drive_file_id',
+    'google_sheet_id',
+    'google_last_synced_at',
 ])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'google_access_token', 'google_refresh_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -71,6 +83,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'has_password' => 'boolean',
             'is_demo' => 'boolean',
             'savings_target_percent' => 'integer',
             'enabled_modules' => 'array',
@@ -80,6 +93,11 @@ class User extends Authenticatable
             'cycle_base_daily_cents' => 'integer',
             'yesterday_rollover_cents' => 'integer',
             'onboarding_completed' => 'boolean',
+            'google_access_token' => 'encrypted',
+            'google_refresh_token' => 'encrypted',
+            'google_token_expires_at' => 'datetime',
+            'google_scopes' => 'array',
+            'google_last_synced_at' => 'datetime',
         ];
     }
 }

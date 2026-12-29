@@ -55,6 +55,7 @@ import {
   CustomDatePicker,
   CustomSelect,
   CustomSwitch,
+  GoogleSyncPanel,
   OptionalTag,
   PICKABLE_ICONS,
   RequiredMark,
@@ -944,17 +945,24 @@ export function SettingsPage({ state }: SettingsPageProps) {
                 style={{ color: 'var(--ws-text)' }}
               >
                 <KeyRound className="h-4 w-4" style={{ color: 'var(--ws-accent)' }} />
-                Change Password
+                {state.authAccount?.has_password === false ? 'Set Account Password' : 'Change Password'}
               </h2>
-              <input
-                type="password"
-                required
-                placeholder="Current password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                style={inputStyle}
-                className="w-full rounded-xl border px-3.5 py-2 text-xs"
-              />
+              {state.authAccount?.has_password !== false ? (
+                <input
+                  type="password"
+                  required
+                  placeholder="Current password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  style={inputStyle}
+                  className="w-full rounded-xl border px-3.5 py-2 text-xs"
+                />
+              ) : (
+                <p className="text-xs" style={{ color: 'var(--ws-text-muted)' }}>
+                  You signed in with Google. Set a password here if you also want to sign in with
+                  email and password.
+                </p>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <input
                   type="password"
@@ -1004,9 +1012,13 @@ export function SettingsPage({ state }: SettingsPageProps) {
               </p>
               <div className="flex flex-col sm:flex-row gap-2">
                 <input
-                  type="password"
+                  type={state.authAccount?.has_password === false ? 'text' : 'password'}
                   required
-                  placeholder="Confirm password"
+                  placeholder={
+                    state.authAccount?.has_password === false
+                      ? 'Type DELETE to confirm'
+                      : 'Confirm password'
+                  }
                   value={deletePassword}
                   onChange={(e) => setDeletePassword(e.target.value)}
                   style={inputStyle}
@@ -1146,6 +1158,11 @@ export function SettingsPage({ state }: SettingsPageProps) {
               Reset My Budget Data
             </button>
           </section>
+
+          <GoogleSyncPanel
+            hasRemoteSession={state.hasRemoteSession}
+            isDarkTheme={isDarkTheme}
+          />
         </div>
       )}
 

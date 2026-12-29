@@ -52,6 +52,12 @@ class AuthController extends Controller
         /** @var User|null $user */
         $user = User::query()->where('email', $validated['email'])->first();
 
+        if ($user && ! $user->has_password && $user->google_id) {
+            throw ValidationException::withMessages([
+                'email' => ['This account uses Google Sign-In. Click "Continue with Google" to sign in.'],
+            ]);
+        }
+
         if (! $user || ! Hash::check($validated['password'], $user->password)) {
             throw ValidationException::withMessages([
                 'email' => ['Invalid email or password.'],
@@ -148,7 +154,7 @@ class AuthController extends Controller
             ]);
         }
 
-        if (! Hash::check($validated['current_password'], $user->password)) {
+        if ($user->has_password && ! Hash::check((string) ($validated['current_password'] ?? ''), $user->password)) {
             throw ValidationException::withMessages([
                 'current_password' => ['Current password is incorrect.'],
             ]);
@@ -156,6 +162,8 @@ class AuthController extends Controller
 
         $user->forceFill([
             'password' => $validated['password'],
+            'has_password' => true,
+            'auth_provider' => $user->google_id ? 'both' : 'email',
         ])->save();
 
         return response()->json([
@@ -175,9 +183,15 @@ class AuthController extends Controller
         }
 
         $password = (string) $request->input('password', '');
-        if ($password === '' || ! Hash::check($password, $user->password)) {
+        if ($user->has_password) {
+            if ($password === '' || ! Hash::check($password, $user->password)) {
+                throw ValidationException::withMessages([
+                    'password' => ['Please enter your current password to confirm account deletion.'],
+                ]);
+            }
+        } elseif (strtolower(trim($password)) !== strtolower($user->email) && strtoupper(trim($password)) !== 'DELETE') {
             throw ValidationException::withMessages([
-                'password' => ['Please enter your current password to confirm account deletion.'],
+                'password' => ['Please type DELETE or your email address to confirm account deletion.'],
             ]);
         }
 

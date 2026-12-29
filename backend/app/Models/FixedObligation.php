@@ -20,6 +20,7 @@ class FixedObligation extends Model
         'category_id',
         'is_paid',
         'paid_transaction_id',
+        'google_calendar_event_id',
         'created_at',
         'updated_at',
         'deleted_at',

@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\GoogleAuthController;
+use App\Http\Controllers\Api\V1\GoogleSyncController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\ReceiptController;
 use App\Http\Controllers\Api\V1\SharedPotPublicController;
@@ -19,6 +21,7 @@ Route::prefix('v1')->group(function (): void {
         Route::middleware('throttle:auth')->group(function (): void {
             Route::post('/register', [AuthController::class, 'register']);
             Route::post('/login', [AuthController::class, 'login']);
+            Route::post('/google', [GoogleAuthController::class, 'authenticate']);
             Route::post('/demo', [AuthController::class, 'demo']);
         });
 
@@ -32,6 +35,16 @@ Route::prefix('v1')->group(function (): void {
     });
 
     Route::middleware('auth:sanctum')->group(function (): void {
+        // Google Account linking & Google Workspace sync (Drive, Sheets, Calendar)
+        Route::prefix('google')->group(function (): void {
+            Route::get('/status', [GoogleSyncController::class, 'status']);
+            Route::post('/connect', [GoogleSyncController::class, 'connect']);
+            Route::post('/disconnect', [GoogleSyncController::class, 'disconnect']);
+            Route::post('/sync/drive', [GoogleSyncController::class, 'syncDrive'])->middleware('throttle:20,1');
+            Route::post('/sync/sheets', [GoogleSyncController::class, 'syncSheets'])->middleware('throttle:20,1');
+            Route::post('/sync/calendar', [GoogleSyncController::class, 'syncCalendar'])->middleware('throttle:20,1');
+            Route::post('/sync/all', [GoogleSyncController::class, 'syncAll'])->middleware('throttle:20,1');
+        });
         // Offline-first delta sync engine
         Route::post('/sync/push', [SyncController::class, 'push'])->middleware('throttle:120,1');
         Route::get('/sync/pull', [SyncController::class, 'pull'])->middleware('throttle:120,1');

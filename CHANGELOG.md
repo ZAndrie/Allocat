@@ -33,6 +33,15 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v1.5.0-google-auth-and-sync` — Google Account Auth & Google Workspace Sync (2026-12-29)
+- **Summary**: Added full-stack Google Account Sign-In/Sign-Up (with automatic cross-device sync and email account linking) plus Google Workspace Sync for Google Drive JSON backups, Google Sheets 3-tab ledgers, and Google Calendar bill reminders.
+- **Highlights**:
+  - **Database & Security (`2026_12_29_000001_add_google_auth_and_sync_columns.php`, `User.php`, `FixedObligation.php`)**: Added `google_id`, `google_email`, `avatar_url`, `auth_provider`, `has_password`, encrypted `google_access_token` / `google_refresh_token`, `google_scopes`, `google_drive_file_id`, `google_sheet_id`, `google_last_synced_at`, and `google_calendar_event_id` (for idempotent bill reminders).
+  - **Google Auth & Workspace API (`GoogleWorkspaceService.php`, `GoogleAuthController.php`, `GoogleSyncController.php`, `routes/api.php`)**: Implemented `POST /api/v1/auth/google`, `GET /api/v1/google/status`, `POST /api/v1/google/connect`, `POST /api/v1/google/disconnect`, and `POST /api/v1/google/sync/{drive,sheets,calendar,all}` with automatic OAuth token refresh and full PHPUnit coverage (`GoogleAuthAndSyncTest.php`).
+  - **Frontend Google Sign-In & Settings Sync (`googleApi.ts`, `GoogleAuthButton.tsx`, `GoogleSyncPanel.tsx`, `LoginPage.tsx`, `RegisterPage.tsx`, `SettingsPage.tsx`)**: Added editorial **"Continue with Google"** buttons on Sign In and Create Account, Google-first password setup support, and one-click Drive / Sheets / Calendar sync cards under **Settings → Sync & Backup**.
+
+---
+
 ## `v1.4.4-cold-start-warmup` — Faster Sign-In & Cold-Start Optimization (2026-12-29)
 - **Summary**: Minimized perceived login delay on Azure Container Apps (scale-to-zero) and Neon Serverless PostgreSQL by pre-warming the API + database in the background while users view the homepage or type credentials, and trimming redundant PHP CLI boots from container startup.
 - **Highlights**:
