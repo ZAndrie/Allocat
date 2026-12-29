@@ -15,6 +15,7 @@ export { InstallAppModal } from './sheets/InstallAppModal';
 export { SharedPotDetailSheet } from './sheets/SharedPotDetailSheet';
 
 // Generic UI primitives
+export { AppErrorBoundary } from './ui/AppErrorBoundary';
 export { ConfirmDialog } from './ui/ConfirmDialog';
 export { CustomDatePicker } from './ui/CustomDatePicker';
 export { CustomSelect, type SelectOption } from './ui/CustomSelect';

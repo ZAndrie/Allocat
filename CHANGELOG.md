@@ -33,6 +33,15 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v1.4.2-stale-chunk-recovery` — Permanent Stale-Chunk & PWA Cache Recovery (2026-12-29)
+- **Summary**: Eliminated blank white screens after fresh Vercel deployments caused by stale cached `index.html` / PWA chunks requesting deleted hashed JS/CSS assets.
+- **Highlights**:
+  - **Vercel Cache Headers (`frontend/vercel.json`)**: Enforced `Cache-Control: public, max-age=0, must-revalidate` for `/index.html` and non-asset routes while keeping immutable long-term caching on hashed `/assets/*` bundles.
+  - **Workbox PWA Hardening (`frontend/vite.config.ts`)**: Enabled `cleanupOutdatedCaches: true`, `clientsClaim: true`, `skipWaiting: true`, and `navigateFallbackDenylist: [/^\/api\//, /^\/assets\//]` so outdated precaches are evicted cleanly and missing assets never fall back to HTML.
+  - **Automatic Chunk Recovery & Error Boundary (`chunkRecovery.ts`, `AppErrorBoundary.tsx`, `main.tsx`, `App.tsx`)**: Added Vite's `vite:preloadError` listener, `lazyWithRetry()` around every code-split route with a 15-second loop guard, and a top-level `AppErrorBoundary` so stale chunks seamlessly reload once to pull the newest build.
+
+---
+
 ## `v1.4.1-session-lock-idle-timeout` — Workspace Homepage Lock & 10-Minute Idle Auto-Logout (2026-12-29)
 - **Summary**: Prevented authenticated users from returning to the public homepage without explicitly logging out, and enforced a 10-minute sliding idle session timeout across both the React frontend and the Laravel 13 Sanctum backend.
 - **Highlights**:

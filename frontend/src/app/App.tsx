@@ -1,41 +1,42 @@
-import { lazy, Suspense, type ReactElement } from 'react';
+import { Suspense, type ReactElement } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { useAllocatState, type AllocatState } from '../db';
 import { ToastProvider } from '../context/ToastContext';
-import { AllocatLogo, IdleSessionGuard } from '../components';
+import { AllocatLogo, AppErrorBoundary, IdleSessionGuard } from '../components';
+import { lazyWithRetry } from '../utils/chunkRecovery';
 import { WorkspaceLayout } from './layouts/WorkspaceLayout';
 
-// Route-level code splitting so visitors only download the bundle for the screen they open
-const LandingPage = lazy(() =>
+// Route-level code splitting with stale-chunk auto-recovery after new deployments
+const LandingPage = lazyWithRetry(() =>
   import('../pages/public/LandingPage').then((m) => ({ default: m.LandingPage }))
 );
-const SharedPotPublicPage = lazy(() =>
+const SharedPotPublicPage = lazyWithRetry(() =>
   import('../pages/public/SharedPotPublicPage').then((m) => ({
     default: m.SharedPotPublicPage,
   }))
 );
-const LoginPage = lazy(() =>
+const LoginPage = lazyWithRetry(() =>
   import('../pages/auth/LoginPage').then((m) => ({ default: m.LoginPage }))
 );
-const RegisterPage = lazy(() =>
+const RegisterPage = lazyWithRetry(() =>
   import('../pages/auth/RegisterPage').then((m) => ({ default: m.RegisterPage }))
 );
-const DashboardPage = lazy(() =>
+const DashboardPage = lazyWithRetry(() =>
   import('../pages/workspace/DashboardPage').then((m) => ({ default: m.DashboardPage }))
 );
-const AnalyticsPage = lazy(() =>
+const AnalyticsPage = lazyWithRetry(() =>
   import('../pages/workspace/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage }))
 );
-const WalletsPage = lazy(() =>
+const WalletsPage = lazyWithRetry(() =>
   import('../pages/workspace/WalletsPage').then((m) => ({ default: m.WalletsPage }))
 );
-const PlanPage = lazy(() =>
+const PlanPage = lazyWithRetry(() =>
   import('../pages/workspace/PlanPage').then((m) => ({ default: m.PlanPage }))
 );
-const LedgerPage = lazy(() =>
+const LedgerPage = lazyWithRetry(() =>
   import('../pages/workspace/LedgerPage').then((m) => ({ default: m.LedgerPage }))
 );
-const SettingsPage = lazy(() =>
+const SettingsPage = lazyWithRetry(() =>
   import('../pages/workspace/SettingsPage').then((m) => ({ default: m.SettingsPage }))
 );
 
@@ -109,10 +110,12 @@ function AppRoutes() {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <ToastProvider>
-        <AppRoutes />
-      </ToastProvider>
-    </BrowserRouter>
+    <AppErrorBoundary>
+      <BrowserRouter>
+        <ToastProvider>
+          <AppRoutes />
+        </ToastProvider>
+      </BrowserRouter>
+    </AppErrorBoundary>
   );
 }
