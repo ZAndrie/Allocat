@@ -2,7 +2,7 @@ import { lazy, Suspense, type ReactElement } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { useAllocatState, type AllocatState } from '../db';
 import { ToastProvider } from '../context/ToastContext';
-import { AllocatLogo } from '../components';
+import { AllocatLogo, IdleSessionGuard } from '../components';
 import { WorkspaceLayout } from './layouts/WorkspaceLayout';
 
 // Route-level code splitting so visitors only download the bundle for the screen they open
@@ -72,32 +72,38 @@ function AppRoutes() {
     state.isAuthenticated ? <Navigate to="/dashboard" replace /> : page;
 
   return (
-    <Suspense fallback={<LoadingScreen />}>
-      <Routes>
-        {/* Public homepage, shared pot links & authentication */}
-        <Route path="/" element={<LandingPage state={state} />} />
-        <Route path="/shared/:shareToken" element={<SharedPotPublicPage />} />
-        <Route path="/login" element={guestOnly(<LoginPage />)} />
-        <Route path="/register" element={guestOnly(<RegisterPage />)} />
+    <>
+      <IdleSessionGuard enabled={state.isAuthenticated} />
+      <Suspense fallback={<LoadingScreen />}>
+        <Routes>
+          {/* Public homepage, shared pot links & authentication (blocked while signed in) */}
+          <Route path="/" element={guestOnly(<LandingPage state={state} />)} />
+          <Route path="/shared/:shareToken" element={<SharedPotPublicPage />} />
+          <Route path="/login" element={guestOnly(<LoginPage />)} />
+          <Route path="/register" element={guestOnly(<RegisterPage />)} />
 
-        {/* Protected workspace */}
-        {WORKSPACE_ROUTES.map(({ path, render }) => (
+          {/* Protected workspace */}
+          {WORKSPACE_ROUTES.map(({ path, render }) => (
+            <Route
+              key={path}
+              path={path}
+              element={
+                <WorkspaceLayout state={state}>
+                  <Suspense fallback={<LoadingScreen />}>{render(state)}</Suspense>
+                </WorkspaceLayout>
+              }
+            />
+          ))}
+
+          {/* Legacy redirects & fallback */}
+          <Route path="/insights" element={<Navigate to="/analytics" replace />} />
           <Route
-            key={path}
-            path={path}
-            element={
-              <WorkspaceLayout state={state}>
-                <Suspense fallback={<LoadingScreen />}>{render(state)}</Suspense>
-              </WorkspaceLayout>
-            }
+            path="*"
+            element={<Navigate to={state.isAuthenticated ? '/dashboard' : '/'} replace />}
           />
-        ))}
-
-        {/* Legacy redirects & fallback */}
-        <Route path="/insights" element={<Navigate to="/analytics" replace />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </Suspense>
+        </Routes>
+      </Suspense>
+    </>
   );
 }
 

@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft,
   ArrowRight,
   BarChart3,
   Check,
   Flame,
   HandCoins,
+  LogOut,
   PiggyBank,
   Radar,
   Split,
@@ -29,7 +29,7 @@ import {
   type TrackerModulesConfig,
   type TrackerPresetId,
 } from '../../core';
-import { completeOnboarding } from '../../db';
+import { completeOnboarding, logoutAccount } from '../../db';
 import {
   AllocatLogo,
   CustomDatePicker,
@@ -215,10 +215,10 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
         </div>
 
         <div className="relative z-10 space-y-6">
-          <Link to="/" className="inline-flex items-center gap-3 w-fit">
+          <div className="inline-flex items-center gap-3 w-fit">
             <AllocatLogo size="md" variant="inverted" />
             <span className="text-xl font-normal tracking-tight text-white">Allocat</span>
-          </Link>
+          </div>
 
           <div className="space-y-3">
             <div
@@ -304,14 +304,18 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
           className="flex items-center justify-between px-6 sm:px-10 lg:px-12 py-4 border-b"
           style={{ borderColor: 'var(--ws-border)' }}
         >
-          <Link
-            to="/"
+          <button
+            type="button"
+            onClick={async () => {
+              await logoutAccount();
+              navigate('/login', { replace: true });
+            }}
             style={{ color: 'var(--ws-text-muted)' }}
-            className="inline-flex items-center gap-1.5 text-sm hover:opacity-100 transition"
+            className="inline-flex items-center gap-1.5 text-sm hover:opacity-100 hover:text-rose-500 transition cursor-pointer"
           >
-            <ArrowLeft className="h-4 w-4" />
-            Back to homepage
-          </Link>
+            <LogOut className="h-4 w-4" />
+            Log out
+          </button>
           <span className="text-xs tabular-nums" style={{ color: 'var(--ws-text-muted)' }}>
             Step {step} of 3
           </span>

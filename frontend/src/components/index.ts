@@ -21,3 +21,4 @@ export { CustomSelect, type SelectOption } from './ui/CustomSelect';
 export { CustomCheckbox, CustomSwitch } from './ui/CustomToggle';
 export { OptionalTag, RequiredMark } from './ui/FieldLabel';
 export { AppIcon, PICKABLE_ICONS } from './ui/Icon';
+export { IdleSessionGuard } from './ui/IdleSessionGuard';

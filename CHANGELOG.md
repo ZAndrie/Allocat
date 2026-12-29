@@ -33,6 +33,15 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v1.4.1-session-lock-idle-timeout` — Workspace Homepage Lock & 10-Minute Idle Auto-Logout (2026-12-29)
+- **Summary**: Prevented authenticated users from returning to the public homepage without explicitly logging out, and enforced a 10-minute sliding idle session timeout across both the React frontend and the Laravel 13 Sanctum backend.
+- **Highlights**:
+  - **No Homepage Access While Signed In (`App.tsx`, `WorkspaceLayout.tsx`, `OnboardingPage.tsx`)**: Wrapped `/` in `guestOnly` so visiting `/` while authenticated redirects straight to `/dashboard`, removed the `Homepage` link from the workspace sidebar, pointed the workspace brand logo to `/dashboard`, and replaced `"Back to homepage"` during onboarding with an explicit `Log out` button.
+  - **10-Minute Frontend Idle Guard (`IdleSessionGuard.tsx`, `db/auth.ts`)**: Tracks user interaction across tabs via `localStorage` (`allocat_last_activity_at`), displays a calm 60-second countdown warning modal at 9 minutes (`Stay signed in` / `Log out now`), refreshes the backend token with a lightweight active-user heartbeat every 4 minutes, and automatically signs out and redirects to `/login` at 10 minutes idle (including after tab sleep or closing and returning).
+  - **10-Minute Laravel Sanctum Server-Side Idle Expiry (`AppServiceProvider.php`, `config/sanctum.php`, `AuthTest.php`)**: Registered `Sanctum::authenticateAccessTokensUsing` (configurable via `SANCTUM_IDLE_TIMEOUT_MINUTES=10`) to revoke and reject any personal access token inactive for more than 10 minutes before `last_used_at` updates, verified with automated PHPUnit tests.
+
+---
+
 ## `v1.4.0-unified-bento-workspace` — Unified Editorial Bento Design Across Entire Workspace (2026-12-29)
 - **Summary**: Applied the calm, theme-aware editorial bento design system uniformly across every signed-in workspace page and modal (keeping Homepage, Sign In, and Sign Up unchanged).
 - **Highlights**:

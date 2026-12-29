@@ -3,7 +3,6 @@ import { Link, NavLink, Navigate, useLocation, useNavigate } from 'react-router-
 import {
   BarChart3,
   CheckCircle2,
-  Home,
   LayoutDashboard,
   LogOut,
   ReceiptText,
@@ -139,9 +138,9 @@ export function WorkspaceLayout({
         }}
         className="hidden md:flex md:w-56 lg:w-60 md:shrink-0 md:flex-col md:sticky md:top-0 md:h-dvh border-r"
       >
-        {/* Brand */}
+        {/* Brand — stays inside workspace */}
         <Link
-          to="/"
+          to="/dashboard"
           className="flex items-center gap-2.5 px-5 h-16 transition hover:opacity-85"
         >
           <AllocatLogo size="md" variant={isDarkTheme ? 'inverted' : 'filled'} />
@@ -180,10 +179,6 @@ export function WorkspaceLayout({
                   <span>Settings</span>
                 </>
               )}
-            </NavLink>
-            <NavLink to="/" end className={sidebarLinkClass} style={sidebarLinkStyle}>
-              <Home className="h-4 w-4 shrink-0" style={{ color: 'var(--ws-text-muted)' }} />
-              <span>Homepage</span>
             </NavLink>
           </div>
         </nav>
@@ -233,7 +228,7 @@ export function WorkspaceLayout({
         >
           {/* Left: Mobile Logo or Desktop Quick Search */}
           <div className="flex items-center gap-3 flex-1 min-w-0">
-            <Link to="/" className="flex md:hidden items-center gap-2 shrink-0">
+            <Link to="/dashboard" className="flex md:hidden items-center gap-2 shrink-0">
               <AllocatLogo size="sm" variant={isDarkTheme ? 'inverted' : 'filled'} />
               <span className="text-base font-normal" style={{ color: 'var(--ws-text)' }}>
                 Allocat

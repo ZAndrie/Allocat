@@ -154,4 +154,37 @@ class AuthTest extends TestCase
 
         $this->assertDatabaseCount('users', 1);
     }
+
+    public function test_sanctum_token_expires_after_ten_minutes_of_inactivity(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'idle@example.com',
+            'password' => 'mysecret',
+        ]);
+
+        $login = $this->postJson('/api/v1/auth/login', [
+            'email' => 'idle@example.com',
+            'password' => 'mysecret',
+        ])->assertOk();
+
+        $token = (string) $login->json('token');
+        $accessToken = $user->tokens()->firstOrFail();
+
+        // Still active at 5 minutes of inactivity
+        $accessToken->forceFill(['last_used_at' => now()->subMinutes(5)])->save();
+        $this->withToken($token)
+            ->getJson('/api/v1/auth/me')
+            ->assertOk()
+            ->assertJsonPath('user.id', $user->id);
+
+        // Expired and revoked once inactivity passes 10 minutes
+        $accessToken->forceFill(['last_used_at' => now()->subMinutes(11)])->save();
+        $this->app['auth']->forgetGuards();
+
+        $this->withToken($token)
+            ->getJson('/api/v1/auth/me')
+            ->assertUnauthorized();
+
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+    }
 }

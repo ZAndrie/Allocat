@@ -15,6 +15,28 @@ import { db, type AuthAccountRecord, type AuthSessionRecord } from './database';
 import { newId } from './repository';
 import { syncNow } from './sync';
 
+export const LAST_ACTIVITY_STORAGE_KEY = 'allocat_last_activity_at';
+
+export function touchSessionActivity(ts = Date.now()): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(LAST_ACTIVITY_STORAGE_KEY, String(ts));
+    }
+  } catch {
+    // Ignore storage failures in restricted contexts
+  }
+}
+
+export function clearSessionActivity(): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(LAST_ACTIVITY_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage failures in restricted contexts
+  }
+}
+
 async function hashPassword(password: string, salt: string): Promise<string> {
   const input = `${salt}::allocat-v1::${password}`;
   if (typeof crypto !== 'undefined' && crypto.subtle) {
@@ -73,6 +95,8 @@ async function persistRemoteAuthSession(
       signed_in_at: ts,
     });
   });
+
+  touchSessionActivity();
 
   return record;
 }
@@ -192,6 +216,8 @@ export async function registerAccount(input: {
     });
   });
 
+  touchSessionActivity();
+
   return account;
 }
 
@@ -242,6 +268,8 @@ export async function loginAccount(input: {
     signed_in_at: ts,
   });
 
+  touchSessionActivity();
+
   return account;
 }
 
@@ -271,6 +299,7 @@ export async function verifyRemoteSession(): Promise<boolean> {
     return true;
   } catch (err) {
     if (err instanceof ApiHttpError && err.status === 401) {
+      clearSessionActivity();
       await db.authSession.delete('current');
       return false;
     }
@@ -467,6 +496,7 @@ export async function deleteCurrentAccount(input: { password: string }): Promise
       ]);
     }
   );
+  clearSessionActivity();
 }
 
 export async function logoutAccount(): Promise<void> {
@@ -478,5 +508,6 @@ export async function logoutAccount(): Promise<void> {
       // Best-effort token revocation; always clear local session even if offline
     }
   }
+  clearSessionActivity();
   await db.authSession.delete('current');
 }

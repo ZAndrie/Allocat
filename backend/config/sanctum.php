@@ -54,6 +54,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Sliding Idle Session Timeout (Minutes)
+    |--------------------------------------------------------------------------
+    |
+    | Personal access tokens inactive for longer than this number of minutes
+    | (measured from last_used_at, or created_at if never used) are revoked
+    | and rejected automatically on the next API request.
+    |
+    */
+
+    'idle_timeout_minutes' => (int) env('SANCTUM_IDLE_TIMEOUT_MINUTES', 10),
+
+    /*
+    |--------------------------------------------------------------------------
     | Token Prefix
     |--------------------------------------------------------------------------
     |
