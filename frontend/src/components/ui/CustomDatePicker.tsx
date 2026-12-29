@@ -74,6 +74,7 @@ export function CustomDatePicker({
 }: CustomDatePickerProps) {
   const [open, setOpen] = useState(false);
   const [openUpward, setOpenUpward] = useState(false);
+  const [alignRight, setAlignRight] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
   const selectedDate = useMemo(() => parseDateKey(value), [value]);
@@ -150,7 +151,9 @@ export function CustomDatePicker({
     if (!open && rootRef.current) {
       const rect = rootRef.current.getBoundingClientRect();
       const spaceBelow = window.innerHeight - rect.bottom;
-      setOpenUpward(spaceBelow < 320 && rect.top > spaceBelow);
+      const spaceRight = window.innerWidth - rect.left;
+      setOpenUpward(spaceBelow < 260 && rect.top > spaceBelow);
+      setAlignRight(spaceRight < 252 && rect.right > 240);
     }
     setOpen((prev) => !prev);
   };
@@ -187,12 +190,12 @@ export function CustomDatePicker({
             borderColor: 'var(--ws-border, #e4e4e7)',
             color: 'var(--ws-text, #18181b)',
           }}
-          className={`absolute left-0 z-50 w-72 rounded-2xl border p-3.5 shadow-2xl ${
-            openUpward ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
-          }`}
+          className={`absolute z-50 w-60 max-w-[calc(100vw-2rem)] rounded-xl border p-2.5 shadow-xl ${
+            alignRight ? 'right-0' : 'left-0'
+          } ${openUpward ? 'bottom-full mb-1' : 'top-full mt-1'}`}
         >
           {/* Month Header */}
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center justify-between mb-2">
             <button
               type="button"
               onClick={prevMonth}
@@ -201,11 +204,11 @@ export function CustomDatePicker({
                 borderColor: 'var(--ws-border, #e4e4e7)',
                 color: 'var(--ws-text, #18181b)',
               }}
-              className="flex h-7 w-7 items-center justify-center rounded-lg border hover:opacity-80 transition cursor-pointer"
+              className="flex h-6 w-6 items-center justify-center rounded-md border hover:opacity-80 transition cursor-pointer"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-3.5 w-3.5" />
             </button>
-            <span className="text-sm font-semibold tracking-tight">
+            <span className="text-xs font-semibold tracking-tight">
               {MONTHS[viewMonth]} {viewYear}
             </span>
             <button
@@ -216,18 +219,18 @@ export function CustomDatePicker({
                 borderColor: 'var(--ws-border, #e4e4e7)',
                 color: 'var(--ws-text, #18181b)',
               }}
-              className="flex h-7 w-7 items-center justify-center rounded-lg border hover:opacity-80 transition cursor-pointer"
+              className="flex h-6 w-6 items-center justify-center rounded-md border hover:opacity-80 transition cursor-pointer"
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-3.5 w-3.5" />
             </button>
           </div>
 
           {/* Weekday Row */}
-          <div className="grid grid-cols-7 gap-1 mb-1">
+          <div className="grid grid-cols-7 gap-0.5 mb-0.5">
             {WEEKDAYS.map((wd) => (
               <div
                 key={wd}
-                className="text-center text-[10px] font-semibold uppercase tracking-wider py-0.5"
+                className="text-center text-[9px] font-semibold uppercase tracking-wider py-0.5"
                 style={{ color: 'var(--ws-text-muted, #71717a)' }}
               >
                 {wd}
@@ -236,10 +239,10 @@ export function CustomDatePicker({
           </div>
 
           {/* Day Grid */}
-          <div className="grid grid-cols-7 gap-1">
+          <div className="grid grid-cols-7 gap-0.5">
             {calendarDays.map((cell, idx) => {
               if (!cell) {
-                return <div key={`empty-${idx}`} className="h-8" />;
+                return <div key={`empty-${idx}`} className="h-6.5" />;
               }
               const isSelected = cell.key === value;
               const isToday = cell.key === todayKey;
@@ -266,7 +269,7 @@ export function CustomDatePicker({
                           color: 'var(--ws-text, #18181b)',
                         }
                   }
-                  className={`h-8 w-full rounded-lg text-xs font-medium tabular-nums transition cursor-pointer flex items-center justify-center ${
+                  className={`h-6.5 w-full rounded-md text-[11px] font-medium tabular-nums transition cursor-pointer flex items-center justify-center ${
                     isSelected
                       ? 'font-bold shadow-xs'
                       : isToday
@@ -282,7 +285,7 @@ export function CustomDatePicker({
 
           {/* Quick Shortcuts */}
           <div
-            className="mt-3 pt-2.5 border-t flex flex-wrap items-center gap-1.5"
+            className="mt-2 pt-2 border-t flex flex-wrap items-center gap-1"
             style={{ borderColor: 'var(--ws-border, #e4e4e7)' }}
           >
             {(
@@ -303,7 +306,7 @@ export function CustomDatePicker({
                   backgroundColor: 'var(--ws-surface-muted, #f4f4f5)',
                   color: 'var(--ws-text, #18181b)',
                 }}
-                className="rounded-full px-2.5 py-1 text-[11px] font-medium hover:opacity-85 transition cursor-pointer"
+                className="rounded-full px-2 py-0.5 text-[10px] font-medium hover:opacity-85 transition cursor-pointer"
               >
                 {preset.label}
               </button>
