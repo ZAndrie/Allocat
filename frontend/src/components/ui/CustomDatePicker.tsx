@@ -13,6 +13,7 @@ interface CustomDatePickerProps {
   disabled?: boolean;
   size?: 'sm' | 'md';
   className?: string;
+  clearable?: boolean;
   quickPresets?: QuickDatePreset[];
 }
 
@@ -70,6 +71,7 @@ export function CustomDatePicker({
   disabled = false,
   size = 'md',
   className = '',
+  clearable = false,
   quickPresets,
 }: CustomDatePickerProps) {
   const [open, setOpen] = useState(false);
@@ -311,6 +313,19 @@ export function CustomDatePicker({
                 {preset.label}
               </button>
             ))}
+            {clearable && value && (
+              <button
+                type="button"
+                onClick={() => {
+                  onChange('');
+                  setOpen(false);
+                }}
+                style={{ color: 'var(--ws-text-muted, #71717a)' }}
+                className="ml-auto text-[10px] underline underline-offset-2 hover:opacity-80 cursor-pointer"
+              >
+                Clear
+              </button>
+            )}
           </div>
         </div>
       )}

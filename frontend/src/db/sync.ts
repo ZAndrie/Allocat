@@ -7,7 +7,7 @@ import {
   isApiConfigured,
   type SyncMutationDto,
 } from '../api';
-import { DEFAULT_TRACKER_MODULES, toLocalDateKey, type UserProfile } from '../core';
+import { DEFAULT_TRACKER_MODULES, type UserProfile } from '../core';
 import { db } from './database';
 
 export interface SyncResult {
@@ -228,7 +228,7 @@ async function runSyncInternal(options: { forceFullPull?: boolean }): Promise<Sy
             const localProfile = await db.userProfile.get(pullRes.user_profile.id);
             const serverProfile: UserProfile = {
               ...pullRes.user_profile,
-              next_allowance_date: pullRes.user_profile.next_allowance_date || toLocalDateKey(),
+              next_allowance_date: pullRes.user_profile.next_allowance_date ?? null,
               enabled_modules:
                 pullRes.user_profile.enabled_modules ??
                 localProfile?.enabled_modules ??

@@ -126,7 +126,7 @@ export interface OnboardingParams {
   savingsTargetPercent?: number;
   enabledModules?: TrackerModulesConfig;
   allowanceCycle: AllowanceCycle;
-  nextAllowanceDate: string; // YYYY-MM-DD
+  nextAllowanceDate: string | null; // YYYY-MM-DD or null for flexible mode
   rolloverMode: RolloverMode;
   simpleWalletMode: boolean;
   startingCashCents: number;
@@ -152,8 +152,16 @@ export async function completeOnboarding(params: OnboardingParams): Promise<User
   );
   const personalSpendCents = Math.max(0, totalStartingCents - lockedEmergencyCents);
 
-  const days = Math.max(1, calendarDaysBetween(todayKey, params.nextAllowanceDate));
-  const cycleBaseDailyCents = Math.floor(personalSpendCents / days);
+  const normalizedNextDate =
+    params.nextAllowanceDate && params.nextAllowanceDate.trim().length > 0
+      ? params.nextAllowanceDate.trim()
+      : null;
+  const days = normalizedNextDate
+    ? Math.max(1, calendarDaysBetween(todayKey, normalizedNextDate))
+    : 1;
+  const cycleBaseDailyCents = normalizedNextDate
+    ? Math.floor(personalSpendCents / days)
+    : null;
 
   const spendingBucketId = newId();
   const emergencyBucketId = newId();
@@ -315,7 +323,7 @@ export async function completeOnboarding(params: OnboardingParams): Promise<User
     savings_target_percent: params.savingsTargetPercent ?? 20,
     enabled_modules: params.enabledModules ?? DEFAULT_TRACKER_MODULES,
     allowance_cycle: params.allowanceCycle,
-    next_allowance_date: params.nextAllowanceDate,
+    next_allowance_date: normalizedNextDate,
     rollover_mode: params.rolloverMode,
     essential_daily_floor_cents: presetDef.defaultEssentialFloorCents,
     sweep_prompt_hour: 21,

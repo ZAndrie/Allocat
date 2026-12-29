@@ -262,7 +262,7 @@ export function SettingsPage({ state }: SettingsPageProps) {
         Math.min(80, parseInt(savingsTarget || '20', 10) || 20)
       ),
       allowance_cycle: cycle,
-      next_allowance_date: nextDate,
+      next_allowance_date: nextDate.trim() || null,
       rollover_mode: rolloverMode,
       essential_daily_floor_cents: Math.max(0, pesosToCents(floorPesos)),
       simple_wallet_mode: simpleWallet,
@@ -460,19 +460,21 @@ export function SettingsPage({ state }: SettingsPageProps) {
                     { value: 'WEEKLY', label: 'Weekly' },
                     { value: 'BIWEEKLY', label: 'Every 2 weeks' },
                     { value: 'MONTHLY', label: 'Monthly' },
-                    { value: 'IRREGULAR', label: 'Irregular' },
+                    { value: 'IRREGULAR', label: 'Flexible (no fixed schedule)' },
                   ]}
                 />
               </div>
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 mb-1">
                   Next Income Date
-                  <RequiredMark />
+                  <OptionalTag />
                 </label>
                 <CustomDatePicker
                   size="sm"
                   value={nextDate}
                   onChange={setNextDate}
+                  clearable
+                  placeholder="Not set (flexible)"
                   quickPresets={[
                     { label: 'In 7 days', daysFromToday: 7 },
                     { label: 'In 14 days', daysFromToday: 14 },

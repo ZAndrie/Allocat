@@ -266,7 +266,7 @@ export interface UserProfile {
   savings_target_percent?: number; // Default 20
   enabled_modules?: TrackerModulesConfig;
   allowance_cycle: AllowanceCycle;
-  next_allowance_date: string; // YYYY-MM-DD
+  next_allowance_date: string | null; // YYYY-MM-DD, or null for flexible/no-fixed-payday mode
   rollover_mode: RolloverMode;
   essential_daily_floor_cents: number;
   sweep_prompt_hour: number;

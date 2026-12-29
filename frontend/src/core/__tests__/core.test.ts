@@ -229,6 +229,28 @@ describe('computeSafeToSpend (Two-Stage Formula 1 & 2)', () => {
     expect(res.dailyCeilingCents).toBe(0);
     expect(res.status).toBe('DEFICIT');
   });
+
+  it('supports flexible no-payday mode cleanly without forcing a countdown', () => {
+    const res = computeSafeToSpend({
+      todayDateKey: '2026-12-27',
+      nextAllowanceDate: null,
+      rolloverMode: 'SPREAD_REMAINING',
+      accounts: [makeAccount('a1', 250000)], // ₱2,500
+      buckets: [
+        makeBucket('b_spend', 'PERSONAL_SPENDING', 200000),
+        makeBucket('b_save', 'SAVINGS_GOAL', 50000, { is_locked: true }), // ₱500 locked
+      ],
+      fixedObligations: [],
+      transactions: [],
+    });
+
+    expect(res.isFlexibleBudget).toBe(true);
+    expect(res.isCycleOverdue).toBe(false);
+    expect(res.spendablePoolCents).toBe(200000);
+    expect(res.dailyCeilingCents).toBe(200000);
+    expect(res.remainingTodayCents).toBe(200000);
+    expect(res.status).toBe('HEALTHY');
+  });
 });
 
 describe('evaluateSplitRules (Pay Yourself First)', () => {

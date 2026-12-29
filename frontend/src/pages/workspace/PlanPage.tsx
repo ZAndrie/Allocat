@@ -419,8 +419,8 @@ export function PlanPage({ state }: PlanPageProps) {
             ) : (
               <div className="space-y-2">
                 {unpaidObligations.map((ob) => {
-                  const affectsCurrentCycle =
-                    ob.due_date <= state.profile!.next_allowance_date;
+                  const cutoff = state.profile?.next_allowance_date;
+                  const affectsCurrentCycle = cutoff ? ob.due_date <= cutoff : true;
                   return (
                     <div
                       key={ob.id}

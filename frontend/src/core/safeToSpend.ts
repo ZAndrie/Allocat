@@ -16,7 +16,7 @@ export type SafeToSpendStatus =
 
 export interface SafeToSpendInput {
   todayDateKey: string; // YYYY-MM-DD
-  nextAllowanceDate: string; // YYYY-MM-DD
+  nextAllowanceDate: string | null | undefined; // YYYY-MM-DD, or null/empty for flexible mode
   rolloverMode: RolloverMode;
   cycleBaseDailyCents?: number | null;
   yesterdayRolloverCents?: number;
@@ -34,6 +34,7 @@ export interface SafeToSpendResult {
   fixedObligationsCents: number;
   spendablePoolCents: number;
   openingSpendablePoolCents: number;
+  isFlexibleBudget: boolean;
   daysRemaining: number;
   rawDaysRemaining: number;
   isCycleOverdue: boolean;
@@ -97,16 +98,31 @@ export function computeSafeToSpend(input: SafeToSpendInput): SafeToSpendResult {
     }
   }
 
-  // Fixed obligations due on or before next allowance date
+  const normalizedNextDate =
+    typeof input.nextAllowanceDate === 'string' && input.nextAllowanceDate.trim().length > 0
+      ? input.nextAllowanceDate.trim()
+      : null;
+  const isFlexibleBudget = normalizedNextDate === null;
+
+  // In flexible mode (no fixed payday), reserve bills/debts due within the next 30 days
+  const flexibleCutoffKey = (() => {
+    const [y, m, d] = input.todayDateKey.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    dt.setDate(dt.getDate() + 30);
+    return toLocalDateKey(dt);
+  })();
+  const obligationCutoffDate = normalizedNextDate ?? flexibleCutoffKey;
+
+  // Fixed obligations due on or before next allowance date (or next 30 days if flexible)
   const obligationsDueCents = activeObligations
-    .filter((o) => o.due_date <= input.nextAllowanceDate)
+    .filter((o) => o.due_date <= obligationCutoffDate)
     .reduce((sum, o) => sum + o.amount_cents, 0);
 
-  // Upcoming debts owed by the student due on or before next allowance date,
+  // Upcoming debts owed by the user due on or before cutoff,
   // subtracting any locked balance already reserved in a linked DEBT_PAYOFF bucket
   const uncoveredDebtDueCents = activeDebts
     .filter(
-      (d) => d.target_due_date !== null && d.target_due_date <= input.nextAllowanceDate
+      (d) => d.target_due_date !== null && d.target_due_date <= obligationCutoffDate
     )
     .reduce((sum, d) => {
       const reserved = d.linked_bucket_id
@@ -141,17 +157,19 @@ export function computeSafeToSpend(input: SafeToSpendInput): SafeToSpendResult {
   const openingSpendablePoolCents =
     spendablePoolCents + spentTodayCents + sweptTodayCents;
 
-  const rawDaysRemaining = calendarDaysBetween(
-    input.todayDateKey,
-    input.nextAllowanceDate
-  );
-  const isCycleOverdue = rawDaysRemaining <= 0;
-  const daysRemaining = Math.max(1, rawDaysRemaining);
+  const rawDaysRemaining = normalizedNextDate
+    ? calendarDaysBetween(input.todayDateKey, normalizedNextDate)
+    : 1;
+  const isCycleOverdue = normalizedNextDate !== null && rawDaysRemaining <= 0;
+  const daysRemaining = normalizedNextDate ? Math.max(1, rawDaysRemaining) : 1;
 
   let dailyCeilingCents: number;
 
   if (openingSpendablePoolCents <= 0) {
     dailyCeilingCents = 0;
+  } else if (isFlexibleBudget) {
+    // Flexible budget mode: no forced payday division — show full available spendable pool
+    dailyCeilingCents = openingSpendablePoolCents;
   } else if (
     input.rolloverMode === 'CARRY_TOMORROW' &&
     typeof input.cycleBaseDailyCents === 'number' &&
@@ -202,6 +220,7 @@ export function computeSafeToSpend(input: SafeToSpendInput): SafeToSpendResult {
     fixedObligationsCents,
     spendablePoolCents,
     openingSpendablePoolCents,
+    isFlexibleBudget,
     daysRemaining,
     rawDaysRemaining,
     isCycleOverdue,

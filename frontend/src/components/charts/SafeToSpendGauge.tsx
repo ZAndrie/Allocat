@@ -9,7 +9,7 @@ import {
 
 interface SafeToSpendGaugeProps {
   result: SafeToSpendResult;
-  nextAllowanceDate: string;
+  nextAllowanceDate: string | null;
   rolloverMode: RolloverMode;
   currencyCode?: CurrencyCode;
   onUpdateAllowanceDate?: () => void;
@@ -51,7 +51,7 @@ export function SafeToSpendGauge({
             arc: '#0D9488',
             badgeBg: 'bg-teal-50 text-teal-700 border-teal-200',
             amountText: 'text-slate-900',
-            label: 'Safe to spend today',
+            label: result.isFlexibleBudget ? 'Available to spend' : 'Safe to spend today',
           };
 
   return (
@@ -77,9 +77,11 @@ export function SafeToSpendGauge({
           }`}
         >
           <CalendarClock className="h-3.5 w-3.5" />
-          {result.isCycleOverdue
-            ? 'Cycle due — update date'
-            : `${result.daysRemaining} days left · Next: ${formatShortDate(nextAllowanceDate)}`}
+          {result.isFlexibleBudget || !nextAllowanceDate
+            ? 'Flexible budget · Set payday'
+            : result.isCycleOverdue
+              ? 'Cycle due — update date'
+              : `${result.daysRemaining} days left · Next: ${formatShortDate(nextAllowanceDate)}`}
         </button>
       </div>
 
@@ -120,7 +122,8 @@ export function SafeToSpendGauge({
               <span className="font-bold text-slate-700">
                 {fmt(result.dailyCeilingCents)}
               </span>{' '}
-              daily ceiling · {fmt(result.spentTodayCents)} spent
+              {result.isFlexibleBudget ? 'available' : 'daily ceiling'} ·{' '}
+              {fmt(result.spentTodayCents)} spent today
             </p>
           </div>
         </div>

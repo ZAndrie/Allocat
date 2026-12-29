@@ -33,6 +33,13 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v1.3.4-flexible-dynamic-budget` — Dynamic Flexible Budgeting (Optional Payday) & Compact Calendar (2026-12-29)
+- **Summary**: Made payday schedule and next income date completely optional so users without a fixed paycheck or allowance can budget dynamically without forced dates, and resized the custom calendar popover for all screen sizes.
+- **Highlights**:
+  - **Flexible No-Payday Mode**: Defaulted Onboarding Step 3 (`OnboardingPage.tsx`) to **Flexible** (`next_allowance_date: null`) with optional, clearable payday selection; updated `computeSafeToSpend` (`safeToSpend.ts`), `SafeToSpendGauge.tsx`, `PlanPage.tsx`, `SettingsPage.tsx`, `repository.ts`, and `sync.ts` so flexible accounts track their full **Available to spend** pool (with automatic 30-day bill reservation) instead of forcing a countdown
+  - **Compact Viewport-Aware Calendar**: Shrunk `CustomDatePicker.tsx` to `240px` width with tight day cells, automatic upward/rightward edge clamping, and a `Clear` option for optional dates
+  - **Unit Tests**: Added `computeSafeToSpend` Vitest coverage for flexible no-payday mode (`18/18` passing)
+
 ## `v1.3.3-clean-slate-no-mock-data` — Clean-Slate Onboarding, Mock Data Removal & Console Fix (2026-12-29)
 - **Summary**: Removed all prefilled starting balances and built-in demo/sample data flows across Allocat, and eliminated the Chrome `beforeinstallprompt` DevTools console message.
 - **Highlights**:

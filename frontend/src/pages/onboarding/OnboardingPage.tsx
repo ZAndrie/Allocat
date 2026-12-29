@@ -19,7 +19,6 @@ import {
   DEFAULT_TRACKER_MODULES,
   formatMoney,
   getCurrencySymbol,
-  getTrackerPreset,
   isColorThemeDark,
   nextCycleDateKey,
   pesosToCents,
@@ -40,11 +39,11 @@ import {
 } from '../../components';
 
 const CYCLES: Array<{ value: AllowanceCycle; label: string }> = [
+  { value: 'IRREGULAR', label: 'Flexible' },
   { value: 'DAILY', label: 'Daily' },
   { value: 'WEEKLY', label: 'Weekly' },
   { value: 'BIWEEKLY', label: 'Every 2 weeks' },
   { value: 'MONTHLY', label: 'Monthly' },
-  { value: 'IRREGULAR', label: 'Irregular' },
 ];
 
 const QUICK_SETUPS: Array<{ id: TrackerPresetId; label: string }> = [
@@ -112,8 +111,8 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
   const [colorTheme, setColorTheme] = useState<ColorThemeId>('charcoal-emerald');
 
   const [currencyCode, setCurrencyCode] = useState<CurrencyCode>('PHP');
-  const [cycle, setCycle] = useState<AllowanceCycle>('BIWEEKLY');
-  const [nextDate, setNextDate] = useState(nextCycleDateKey(todayKey, 'BIWEEKLY'));
+  const [cycle, setCycle] = useState<AllowanceCycle>('IRREGULAR');
+  const [nextDate, setNextDate] = useState('');
 
   const [splitWallets, setSplitWallets] = useState(false);
   const [cashInput, setCashInput] = useState('');
@@ -130,15 +129,16 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
 
   const handlePresetSelect = (nextPreset: TrackerPresetId) => {
     setPreset(nextPreset);
-    const def = getTrackerPreset(nextPreset);
-    setCycle(def.defaultCycle);
-    setNextDate(nextCycleDateKey(todayKey, def.defaultCycle));
     setModules({ ...PRESET_MODULES[nextPreset] });
   };
 
   const handleCycleSelect = (next: AllowanceCycle) => {
     setCycle(next);
-    setNextDate(nextCycleDateKey(todayKey, next));
+    if (next === 'IRREGULAR') {
+      setNextDate('');
+    } else {
+      setNextDate(nextCycleDateKey(todayKey, next));
+    }
   };
 
   const toggleModule = (key: keyof TrackerModulesConfig) => {
@@ -175,7 +175,7 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
         savingsTargetPercent: 20,
         enabledModules: modules,
         allowanceCycle: cycle,
-        nextAllowanceDate: nextDate,
+        nextAllowanceDate: nextDate.trim() || null,
         rolloverMode: 'SPREAD_REMAINING',
         simpleWalletMode: !splitWallets,
         startingCashCents: Math.max(0, pesosToCents(cashInput)),
@@ -628,7 +628,7 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
               <div>
                 <label className="block text-sm mb-2" style={{ color: 'var(--ws-text)' }}>
                   How often do you get money?
-                  <RequiredMark />
+                  <OptionalTag />
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                   {CYCLES.map((c) => {
@@ -660,7 +660,7 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                 </div>
               </div>
 
-              {/* 2. Currency & Next Payday */}
+              {/* 2. Currency & Optional Next Payday */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm mb-1.5" style={{ color: 'var(--ws-text)' }}>
@@ -679,11 +679,13 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
                 <div>
                   <label className="block text-sm mb-1.5" style={{ color: 'var(--ws-text)' }}>
                     Next payday or allowance
-                    <RequiredMark />
+                    <OptionalTag />
                   </label>
                   <CustomDatePicker
                     value={nextDate}
                     onChange={setNextDate}
+                    clearable
+                    placeholder="Not set (flexible)"
                     quickPresets={[
                       { label: 'In 7 days', daysFromToday: 7 },
                       { label: 'In 14 days', daysFromToday: 14 },
