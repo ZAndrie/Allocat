@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import { warmUpApi } from '../../api';
 import { loginAccount } from '../../db';
 import { useToast } from '../../context/ToastContext';
 import { AllocatLogo, RequiredMark } from '../../components';
@@ -20,6 +21,21 @@ export function LoginPage() {
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [wakingServer, setWakingServer] = useState(false);
+
+  // Pre-warm Azure Container Apps & Neon PostgreSQL in the background while the user types
+  useEffect(() => {
+    warmUpApi();
+  }, []);
+
+  useEffect(() => {
+    if (!busy) {
+      setWakingServer(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setWakingServer(true), 3000);
+    return () => window.clearTimeout(timer);
+  }, [busy]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -182,7 +198,7 @@ export function LoginPage() {
                 disabled={busy}
                 className="w-full rounded-full bg-[#18181B] px-6 py-3 text-base text-white hover:bg-[#27272A] transition cursor-pointer disabled:opacity-50"
               >
-                {busy ? 'Signing in...' : 'Sign in'}
+                {busy ? (wakingServer ? 'Waking up server...' : 'Signing in...') : 'Sign in'}
               </button>
             </form>
 

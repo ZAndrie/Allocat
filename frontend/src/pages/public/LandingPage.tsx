@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, ArrowUp, ChevronDown, Download, Menu, X } from 'lucide-react';
+import { warmUpApi } from '../../api';
 import type { AllocatState } from '../../db';
 import { AllocatLogo, InstallAppModal } from '../../components';
 
@@ -231,6 +232,10 @@ export function LandingPage({ state }: LandingPageProps) {
   const [installModalOpen, setInstallModalOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [hasScrolled, setHasScrolled] = useState(false);
+
+  useEffect(() => {
+    warmUpApi();
+  }, []);
 
   useEffect(() => {
     const onScroll = () => {

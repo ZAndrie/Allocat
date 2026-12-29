@@ -22,6 +22,14 @@ class AuthTest extends TestCase
                 'status' => 'ok',
                 'app' => 'Allocat API',
             ]);
+
+        $this->getJson('/api/v1/health?warm=1')
+            ->assertOk()
+            ->assertJson([
+                'status' => 'ok',
+                'app' => 'Allocat API',
+                'db' => 'ok',
+            ]);
     }
 
     public function test_user_can_register_with_structured_name_email_and_contact_number(): void

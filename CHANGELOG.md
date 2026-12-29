@@ -33,6 +33,15 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v1.4.4-cold-start-warmup` — Faster Sign-In & Cold-Start Optimization (2026-12-29)
+- **Summary**: Minimized perceived login delay on Azure Container Apps (scale-to-zero) and Neon Serverless PostgreSQL by pre-warming the API + database in the background while users view the homepage or type credentials, and trimming redundant PHP CLI boots from container startup.
+- **Highlights**:
+  - **Health Warm-Up Endpoint (`HealthController.php`, `routes/api.php`, `AuthTest.php`)**: Converted `/api/v1/health` into an invokable controller (100% compatible with `php artisan route:cache` / `optimize`) and added `?warm=1` (`SELECT 1`) to wake Neon PostgreSQL alongside the Azure container.
+  - **Faster Container Cold Boot (`Dockerfile`, `docker/start.sh`)**: Pre-created the `public/storage` symlink at Docker build time and consolidated `config:cache` + `route:cache` into a single `php artisan optimize` call, eliminating two redundant PHP CLI startups on every wake-up.
+  - **Silent Frontend Pre-Warm & Status Feedback (`api/client.ts`, `LandingPage.tsx`, `LoginPage.tsx`, `RegisterPage.tsx`)**: Added a throttled fire-and-forget `warmUpApi()` ping on mount so the server wakes before the user clicks **Sign in**, plus a gentle `"Waking up server..."` button label if a cold request exceeds 3 seconds.
+
+---
+
 ## `v1.4.3-exit-auto-logout` — Automatic Logout on Website Exit / PC Shutdown (2026-12-29)
 - **Summary**: Bound authenticated sessions to the active browser session so closing the website, closing the browser, or shutting down the PC automatically ends the session before any workspace screen can render on return.
 - **Highlights**:

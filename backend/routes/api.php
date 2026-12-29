@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\ReceiptController;
 use App\Http\Controllers\Api\V1\SharedPotPublicController;
 use App\Http\Controllers\Api\V1\SyncController;
@@ -8,11 +9,7 @@ use App\Http\Controllers\Api\V1\TransactionController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
-    Route::get('/health', fn () => response()->json([
-        'status' => 'ok',
-        'app' => 'Allocat API',
-        'laravel' => app()->version(),
-    ]));
+    Route::get('/health', HealthController::class);
 
     // Unauthenticated read-only group pot transparency link
     Route::get('/public/shared-pots/{shareToken}', [SharedPotPublicController::class, 'show'])

@@ -20,12 +20,14 @@ RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoload
 
 COPY . .
 
-# Install Caddyfile & production PHP/OPcache config, normalize line endings for Windows checkouts
+# Install Caddyfile & production PHP/OPcache config, normalize line endings for Windows checkouts,
+# and pre-create the public storage symlink so cold starts avoid an extra PHP CLI boot
 RUN cp docker/Caddyfile /etc/caddy/Caddyfile \
     && cp docker/php-opcache.ini /usr/local/etc/php/conf.d/99-allocat-production.ini \
     && sed -i 's/\r$//' docker/start.sh /etc/caddy/Caddyfile \
     && chmod +x docker/start.sh \
     && mkdir -p storage/app/public storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+    && ln -sfn /var/www/html/storage/app/public /var/www/html/public/storage \
     && composer dump-autoload --optimize --no-dev
 
 # Default port for Azure Container Apps, Azure App Service (WEBSITES_PORT=8000), Render, Railway & Compose

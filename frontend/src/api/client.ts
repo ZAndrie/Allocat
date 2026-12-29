@@ -42,6 +42,31 @@ export function buildApiUrl(path: string): string {
   return configuredBase ? `${configuredBase}/api/v1${normalized}` : `/api/v1${normalized}`;
 }
 
+let lastWarmUpAt = 0;
+const WARM_UP_COOLDOWN_MS = 60_000;
+
+/**
+ * Silently pings GET /api/v1/health?warm=1 in the background (at most once per minute)
+ * so Azure Container Apps and Neon PostgreSQL wake up while the user is still typing
+ * their credentials on /login or /register. Never throws or blocks rendering.
+ */
+export function warmUpApi(): void {
+  if (!isApiConfigured()) return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+
+  const now = Date.now();
+  if (now - lastWarmUpAt < WARM_UP_COOLDOWN_MS) return;
+  lastWarmUpAt = now;
+
+  void fetch(buildApiUrl('/health?warm=1'), {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+  }).catch(() => {
+    // Allow retry sooner if the device was momentarily offline
+    lastWarmUpAt = 0;
+  });
+}
+
 function extractErrorMessage(payload: unknown, fallback: string): {
   message: string;
   errors: Record<string, string[]>;

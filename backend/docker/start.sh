@@ -26,8 +26,10 @@ if [ "${DB_CONNECTION:-sqlite}" = "sqlite" ]; then
   touch "${SQLITE_PATH}"
 fi
 
-# Ensure public storage symlink exists for local/public disk receipts
-php artisan storage:link --no-interaction || true
+# Ensure public storage symlink exists (already pre-created in Dockerfile to speed up cold starts)
+if [ ! -L public/storage ]; then
+  php artisan storage:link --no-interaction || true
+fi
 
 # Run migrations safely (prefers Neon DIRECT_DB_URL so PgBouncer transaction pooling never blocks DDL)
 if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then
@@ -57,8 +59,8 @@ fi
 if [ "${APP_ENV:-production}" = "local" ]; then
   php artisan optimize:clear --no-interaction || true
 else
-  php artisan config:cache
-  php artisan route:cache
+  # Cache config, routes & events in a single PHP invocation to minimize cold-start time
+  php artisan optimize --no-interaction
 fi
 
 # Support Azure App Service (WEBSITES_PORT), Azure Container Apps / Render / Railway (PORT), and default 8000
