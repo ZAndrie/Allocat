@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   Archive,
   ArrowLeftRight,
+  Banknote,
   CheckCircle2,
   ChevronRight,
   Coffee,
@@ -75,7 +76,9 @@ const FINANCIAL_NATURE_LABELS: Record<FinancialNature, string> = {
 export function WalletsPage({ state }: WalletsPageProps) {
   const { showToast } = useToast();
   const [sectionTab, setSectionTab] = useState<'GOALS' | 'CATEGORIES' | 'SHARED'>('GOALS');
-  const [categoryFilter, setCategoryFilter] = useState<'ALL' | CategoryDomain>('ALL');
+  const [expenseCategoryFilter, setExpenseCategoryFilter] = useState<
+    'ALL' | Exclude<CategoryDomain, 'INCOME'>
+  >('ALL');
   const [activePot, setActivePot] = useState<Bucket | null>(null);
   const [modal, setModal] = useState<
     | null
@@ -127,11 +130,12 @@ export function WalletsPage({ state }: WalletsPageProps) {
   const sym = getCurrencySymbol(state.currencyCode);
   const personalAndGoals = state.buckets.filter((b) => b.bucket_type !== 'SHARED_POT');
   const sharedPots = state.buckets.filter((b) => b.bucket_type === 'SHARED_POT');
-  const filteredCategories =
-    categoryFilter === 'ALL'
-      ? state.categories
-      : state.categories.filter((c) => c.domain === categoryFilter);
-  const incomeCategoryCount = state.categories.filter((c) => c.domain === 'INCOME').length;
+  const incomeCategories = state.categories.filter((c) => c.domain === 'INCOME');
+  const expenseCategories = state.categories.filter((c) => c.domain !== 'INCOME');
+  const filteredExpenseCategories =
+    expenseCategoryFilter === 'ALL'
+      ? expenseCategories
+      : expenseCategories.filter((c) => c.domain === expenseCategoryFilter);
   const liveActivePot = activePot
     ? state.buckets.find((b) => b.id === activePot.id) ?? null
     : null;
@@ -154,14 +158,20 @@ export function WalletsPage({ state }: WalletsPageProps) {
     setModal('EDIT_ACCOUNT');
   };
 
-  const openNewCategory = () => {
+  const openNewCategory = (kind: 'EXPENSE' | 'INCOME' = 'EXPENSE') => {
     setEditingCategory(null);
     setCatName('');
-    const nextDomain: CategoryDomain =
-      categoryFilter === 'ALL' ? 'PERSONAL_DISCRETIONARY' : categoryFilter;
-    setCatDomain(nextDomain);
-    setCatNature(nextDomain === 'INCOME' ? 'INCOME' : 'DISCRETIONARY');
-    setCatIcon(nextDomain === 'INCOME' ? 'Banknote' : 'Tag');
+    if (kind === 'INCOME') {
+      setCatDomain('INCOME');
+      setCatNature('INCOME');
+      setCatIcon('Banknote');
+    } else {
+      const nextDomain: Exclude<CategoryDomain, 'INCOME'> =
+        expenseCategoryFilter === 'ALL' ? 'PERSONAL_DISCRETIONARY' : expenseCategoryFilter;
+      setCatDomain(nextDomain);
+      setCatNature('DISCRETIONARY');
+      setCatIcon('Tag');
+    }
     setModal('NEW_CATEGORY');
   };
 
@@ -401,7 +411,7 @@ export function WalletsPage({ state }: WalletsPageProps) {
           {sectionTab === 'CATEGORIES' ? (
             <button
               type="button"
-              onClick={openNewCategory}
+              onClick={() => openNewCategory('EXPENSE')}
               style={{
                 backgroundColor: 'var(--ws-accent)',
                 color: isDarkTheme ? '#09090B' : '#FFFFFF',
@@ -835,30 +845,31 @@ export function WalletsPage({ state }: WalletsPageProps) {
           </section>
         </div>
       ) : sectionTab === 'CATEGORIES' ? (
-        /* Categories Manager Bento Card */
-        <section
-          style={{
-            backgroundColor: 'var(--ws-surface)',
-            borderColor: 'var(--ws-border)',
-          }}
-          className="rounded-2xl border p-5 shadow-2xs space-y-4"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2
-                className="inline-flex items-center gap-2 text-sm font-semibold"
-                style={{ color: 'var(--ws-text)' }}
-              >
-                <Tag className="h-4 w-4" style={{ color: 'var(--ws-accent)' }} />
-                Categories ({filteredCategories.length})
-              </h2>
-              <p className="text-xs mt-0.5" style={{ color: 'var(--ws-text-muted)' }}>
-                Organize, rename, or add spending and income categories used across your dashboard and transactions.
-              </p>
-            </div>
+        /* Separated Expense Categories & Income Categories Bento Cards */
+        <div className="space-y-4">
+          {/* Income Categories Card */}
+          <section
+            style={{
+              backgroundColor: 'var(--ws-surface)',
+              borderColor: 'var(--ws-border)',
+            }}
+            className="rounded-2xl border p-5 shadow-2xs space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2
+                  className="inline-flex items-center gap-2 text-sm font-semibold"
+                  style={{ color: 'var(--ws-text)' }}
+                >
+                  <Banknote className="h-4 w-4" style={{ color: 'var(--ws-accent)' }} />
+                  Income Categories ({incomeCategories.length})
+                </h2>
+                <p className="text-xs mt-0.5" style={{ color: 'var(--ws-text-muted)' }}>
+                  Used when recording salary, allowance, freelance payouts, and other money coming in.
+                </p>
+              </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              {incomeCategoryCount === 0 && (
+              {incomeCategories.length === 0 && (
                 <button
                   type="button"
                   onClick={async () => {
@@ -876,12 +887,108 @@ export function WalletsPage({ state }: WalletsPageProps) {
                     backgroundColor: 'var(--ws-surface-muted)',
                     color: 'var(--ws-text)',
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold hover:opacity-85 transition cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold hover:opacity-85 transition cursor-pointer"
                 >
-                  <Plus className="h-3 w-3" style={{ color: 'var(--ws-accent)' }} />
+                  <Plus className="h-3.5 w-3.5" style={{ color: 'var(--ws-accent)' }} />
                   Add default income categories
                 </button>
               )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {incomeCategories.map((cat) => (
+                <div
+                  key={cat.id}
+                  style={{
+                    backgroundColor: 'var(--ws-surface-muted)',
+                    borderColor: 'var(--ws-border)',
+                  }}
+                  className="rounded-xl border p-4 flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span
+                      style={{
+                        backgroundColor: 'var(--ws-accent-soft)',
+                        color: 'var(--ws-accent)',
+                      }}
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                    >
+                      <AppIcon name={cat.icon} className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p
+                        className="text-sm font-semibold truncate"
+                        style={{ color: 'var(--ws-text)' }}
+                      >
+                        {cat.name}
+                      </p>
+                      <p className="text-[11px] truncate" style={{ color: 'var(--ws-text-muted)' }}>
+                        Income
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => openEditCategory(cat)}
+                      aria-label={`Edit ${cat.name}`}
+                      title="Edit income category"
+                      style={{ color: 'var(--ws-text-muted)' }}
+                      className="rounded-lg p-1.5 hover:opacity-100 opacity-75 transition cursor-pointer"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteTarget({ kind: 'CATEGORY', item: cat })}
+                      aria-label={`Delete ${cat.name}`}
+                      title="Delete income category"
+                      className="rounded-lg p-1.5 text-rose-500/75 hover:text-rose-500 transition cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+
+              <button
+                type="button"
+                onClick={() => openNewCategory('INCOME')}
+                style={{
+                  borderColor: 'var(--ws-border)',
+                  backgroundColor: 'var(--ws-surface-muted)',
+                  color: 'var(--ws-text-muted)',
+                }}
+                className="rounded-xl border border-dashed p-4 min-h-[72px] flex items-center justify-center gap-2 text-xs font-semibold hover:opacity-85 transition cursor-pointer"
+              >
+                <Plus className="h-4 w-4" style={{ color: 'var(--ws-accent)' }} />
+                Add Income Category
+              </button>
+            </div>
+          </section>
+
+          {/* Expense Categories Card */}
+          <section
+            style={{
+              backgroundColor: 'var(--ws-surface)',
+              borderColor: 'var(--ws-border)',
+            }}
+            className="rounded-2xl border p-5 shadow-2xs space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2
+                  className="inline-flex items-center gap-2 text-sm font-semibold"
+                  style={{ color: 'var(--ws-text)' }}
+                >
+                  <Tag className="h-4 w-4" style={{ color: 'var(--ws-accent)' }} />
+                  Expense Categories ({filteredExpenseCategories.length})
+                </h2>
+                <p className="text-xs mt-0.5" style={{ color: 'var(--ws-text-muted)' }}>
+                  Used when recording daily spending, bills, and expenses.
+                </p>
+              </div>
 
               <div
                 style={{
@@ -893,7 +1000,6 @@ export function WalletsPage({ state }: WalletsPageProps) {
                 {(
                   [
                     { id: 'ALL', label: 'All' },
-                    { id: 'INCOME', label: 'Income' },
                     { id: 'CAMPUS_ESSENTIALS', label: 'Core Essentials' },
                     { id: 'ACADEMIC_COSTS', label: 'Work & Study' },
                     { id: 'PERSONAL_DISCRETIONARY', label: 'Lifestyle' },
@@ -902,14 +1008,14 @@ export function WalletsPage({ state }: WalletsPageProps) {
                   <button
                     key={f.id}
                     type="button"
-                    onClick={() => setCategoryFilter(f.id)}
+                    onClick={() => setExpenseCategoryFilter(f.id)}
                     style={
-                      categoryFilter === f.id
+                      expenseCategoryFilter === f.id
                         ? { backgroundColor: 'var(--ws-surface)', color: 'var(--ws-text)' }
                         : { color: 'var(--ws-text-muted)' }
                     }
                     className={`rounded-full px-3 py-1 text-[11px] font-semibold transition cursor-pointer ${
-                      categoryFilter === f.id ? 'shadow-2xs' : ''
+                      expenseCategoryFilter === f.id ? 'shadow-2xs' : ''
                     }`}
                   >
                     {f.label}
@@ -917,83 +1023,81 @@ export function WalletsPage({ state }: WalletsPageProps) {
                 ))}
               </div>
             </div>
-          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {filteredCategories.map((cat) => (
-              <div
-                key={cat.id}
-                style={{
-                  backgroundColor: 'var(--ws-surface-muted)',
-                  borderColor: 'var(--ws-border)',
-                }}
-                className="rounded-xl border p-4 flex items-center justify-between gap-3"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span
-                    style={{
-                      backgroundColor:
-                        cat.domain === 'INCOME' ? 'var(--ws-accent-soft)' : 'var(--ws-surface)',
-                      color: 'var(--ws-accent)',
-                    }}
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
-                  >
-                    <AppIcon name={cat.icon} className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0">
-                    <p
-                      className="text-sm font-semibold truncate"
-                      style={{ color: 'var(--ws-text)' }}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {filteredExpenseCategories.map((cat) => (
+                <div
+                  key={cat.id}
+                  style={{
+                    backgroundColor: 'var(--ws-surface-muted)',
+                    borderColor: 'var(--ws-border)',
+                  }}
+                  className="rounded-xl border p-4 flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span
+                      style={{
+                        backgroundColor: 'var(--ws-surface)',
+                        color: 'var(--ws-accent)',
+                      }}
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
                     >
-                      {cat.name}
-                    </p>
-                    <p className="text-[11px] truncate" style={{ color: 'var(--ws-text-muted)' }}>
-                      {cat.domain === 'INCOME'
-                        ? 'Income'
-                        : `${CATEGORY_DOMAIN_LABELS[cat.domain]} · ${FINANCIAL_NATURE_LABELS[cat.financial_nature]}`}
-                    </p>
+                      <AppIcon name={cat.icon} className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p
+                        className="text-sm font-semibold truncate"
+                        style={{ color: 'var(--ws-text)' }}
+                      >
+                        {cat.name}
+                      </p>
+                      <p className="text-[11px] truncate" style={{ color: 'var(--ws-text-muted)' }}>
+                        {CATEGORY_DOMAIN_LABELS[cat.domain]} ·{' '}
+                        {FINANCIAL_NATURE_LABELS[cat.financial_nature]}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => openEditCategory(cat)}
+                      aria-label={`Edit ${cat.name}`}
+                      title="Edit expense category"
+                      style={{ color: 'var(--ws-text-muted)' }}
+                      className="rounded-lg p-1.5 hover:opacity-100 opacity-75 transition cursor-pointer"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteTarget({ kind: 'CATEGORY', item: cat })}
+                      aria-label={`Delete ${cat.name}`}
+                      title="Delete expense category"
+                      className="rounded-lg p-1.5 text-rose-500/75 hover:text-rose-500 transition cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
                   </div>
                 </div>
+              ))}
 
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => openEditCategory(cat)}
-                    aria-label={`Edit ${cat.name}`}
-                    title="Edit category"
-                    style={{ color: 'var(--ws-text-muted)' }}
-                    className="rounded-lg p-1.5 hover:opacity-100 opacity-75 transition cursor-pointer"
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDeleteTarget({ kind: 'CATEGORY', item: cat })}
-                    aria-label={`Delete ${cat.name}`}
-                    title="Delete category"
-                    className="rounded-lg p-1.5 text-rose-500/75 hover:text-rose-500 transition cursor-pointer"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-            ))}
-
-            <button
-              type="button"
-              onClick={openNewCategory}
-              style={{
-                borderColor: 'var(--ws-border)',
-                backgroundColor: 'var(--ws-surface-muted)',
-                color: 'var(--ws-text-muted)',
-              }}
-              className="rounded-xl border border-dashed p-4 min-h-[72px] flex items-center justify-center gap-2 text-xs font-semibold hover:opacity-85 transition cursor-pointer"
-            >
-              <Plus className="h-4 w-4" style={{ color: 'var(--ws-accent)' }} />
-              Add Category
-            </button>
-          </div>
-        </section>
+              <button
+                type="button"
+                onClick={() => openNewCategory('EXPENSE')}
+                style={{
+                  borderColor: 'var(--ws-border)',
+                  backgroundColor: 'var(--ws-surface-muted)',
+                  color: 'var(--ws-text-muted)',
+                }}
+                className="rounded-xl border border-dashed p-4 min-h-[72px] flex items-center justify-center gap-2 text-xs font-semibold hover:opacity-85 transition cursor-pointer"
+              >
+                <Plus className="h-4 w-4" style={{ color: 'var(--ws-accent)' }} />
+                Add Expense Category
+              </button>
+            </div>
+          </section>
+        </div>
       ) : (
         /* Shared Group Pots Bento Card */
         <section
@@ -1582,7 +1686,13 @@ export function WalletsPage({ state }: WalletsPageProps) {
           >
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-semibold">
-                {modal === 'EDIT_CATEGORY' ? 'Edit Category' : 'Add Category'}
+                {modal === 'EDIT_CATEGORY'
+                  ? catDomain === 'INCOME'
+                    ? 'Edit Income Category'
+                    : 'Edit Expense Category'
+                  : catDomain === 'INCOME'
+                    ? 'Add Income Category'
+                    : 'Add Expense Category'}
               </h3>
               <button
                 type="button"
@@ -1592,6 +1702,52 @@ export function WalletsPage({ state }: WalletsPageProps) {
               >
                 <X className="h-4 w-4" />
               </button>
+            </div>
+
+            {/* Separate Expense vs Income toggle */}
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  { id: 'EXPENSE', label: 'Expense Category' },
+                  { id: 'INCOME', label: 'Income Category' },
+                ] as const
+              ).map((kind) => {
+                const isSelected =
+                  kind.id === 'INCOME' ? catDomain === 'INCOME' : catDomain !== 'INCOME';
+                return (
+                  <button
+                    key={kind.id}
+                    type="button"
+                    onClick={() => {
+                      if (kind.id === 'INCOME') {
+                        setCatDomain('INCOME');
+                        setCatNature('INCOME');
+                        if (catIcon === 'Tag') setCatIcon('Banknote');
+                      } else if (catDomain === 'INCOME') {
+                        setCatDomain('PERSONAL_DISCRETIONARY');
+                        setCatNature('DISCRETIONARY');
+                        if (catIcon === 'Banknote') setCatIcon('Tag');
+                      }
+                    }}
+                    style={
+                      isSelected
+                        ? {
+                            backgroundColor: 'var(--ws-accent-soft)',
+                            borderColor: 'var(--ws-accent)',
+                            color: 'var(--ws-accent-text)',
+                          }
+                        : {
+                            backgroundColor: 'var(--ws-surface-muted)',
+                            borderColor: 'var(--ws-border)',
+                            color: 'var(--ws-text-muted)',
+                          }
+                    }
+                    className="rounded-xl border py-2 text-xs font-semibold transition cursor-pointer"
+                  >
+                    {kind.label}
+                  </button>
+                );
+              })}
             </div>
 
             <div>
@@ -1614,30 +1770,21 @@ export function WalletsPage({ state }: WalletsPageProps) {
               />
             </div>
 
-            <div className={catDomain === 'INCOME' ? '' : 'grid grid-cols-2 gap-3'}>
-              <div>
-                <label className="block text-xs font-medium mb-1">Group</label>
-                <CustomSelect
-                  size="sm"
-                  value={catDomain}
-                  onChange={(v) => {
-                    const next = v as CategoryDomain;
-                    setCatDomain(next);
-                    if (next === 'INCOME') {
-                      setCatNature('INCOME');
-                    } else if (catNature === 'INCOME') {
-                      setCatNature('DISCRETIONARY');
-                    }
-                  }}
-                  options={[
-                    { value: 'INCOME', label: 'Income' },
-                    { value: 'CAMPUS_ESSENTIALS', label: 'Core Essentials' },
-                    { value: 'ACADEMIC_COSTS', label: 'Work & Study' },
-                    { value: 'PERSONAL_DISCRETIONARY', label: 'Lifestyle' },
-                  ]}
-                />
-              </div>
-              {catDomain !== 'INCOME' && (
+            {catDomain !== 'INCOME' && (
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium mb-1">Group</label>
+                  <CustomSelect
+                    size="sm"
+                    value={catDomain}
+                    onChange={(v) => setCatDomain(v as CategoryDomain)}
+                    options={[
+                      { value: 'CAMPUS_ESSENTIALS', label: 'Core Essentials' },
+                      { value: 'ACADEMIC_COSTS', label: 'Work & Study' },
+                      { value: 'PERSONAL_DISCRETIONARY', label: 'Lifestyle' },
+                    ]}
+                  />
+                </div>
                 <div>
                   <label className="block text-xs font-medium mb-1">Type</label>
                   <CustomSelect
@@ -1653,8 +1800,8 @@ export function WalletsPage({ state }: WalletsPageProps) {
                     ]}
                   />
                 </div>
-              )}
-            </div>
+              </div>
+            )}
 
             <div>
               <label className="block text-xs font-medium mb-1.5">Icon</label>
