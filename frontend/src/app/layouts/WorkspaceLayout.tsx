@@ -155,49 +155,68 @@ export function WorkspaceLayout({
 
         {/* Primary Navigation */}
         <nav aria-label="Primary navigation" className="flex-1 px-3 py-2 space-y-1 overflow-y-auto">
-          {navItems.map(({ to, label, icon: Icon }) => (
-            <NavLink key={to} to={to} className={sidebarLinkClass} style={sidebarLinkStyle}>
-              {({ isActive }) => (
-                <>
-                  <Icon
-                    className="h-4 w-4 shrink-0"
-                    style={{ color: isActive ? 'var(--ws-accent)' : 'var(--ws-text-muted)' }}
-                  />
-                  <span className="truncate">{label}</span>
-                </>
-              )}
-            </NavLink>
-          ))}
+          {navItems.map(({ to, label, icon: Icon }) => {
+            const isOnArchiveOrTrash =
+              location.pathname === '/ledger' &&
+              (location.search.includes('tab=archive') ||
+                location.search.includes('tab=trash'));
+            const resolveActive = (isActive: boolean) =>
+              to === '/ledger' ? isActive && !isOnArchiveOrTrash : isActive;
+
+            return (
+              <NavLink
+                key={to}
+                to={to}
+                className={({ isActive }) => sidebarLinkClass({ isActive: resolveActive(isActive) })}
+                style={({ isActive }) => sidebarLinkStyle({ isActive: resolveActive(isActive) })}
+              >
+                {({ isActive }) => {
+                  const active = resolveActive(isActive);
+                  return (
+                    <>
+                      <Icon
+                        className="h-4 w-4 shrink-0"
+                        style={{ color: active ? 'var(--ws-accent)' : 'var(--ws-text-muted)' }}
+                      />
+                      <span className="truncate">{label}</span>
+                    </>
+                  );
+                }}
+              </NavLink>
+            );
+          })}
 
           <div className="pt-4 mt-4 border-t space-y-1" style={{ borderColor: 'var(--ws-border)' }}>
-            <NavLink to="/ledger?tab=archive" className={sidebarLinkClass} style={sidebarLinkStyle}>
-              {() => {
-                const isArchiveRoute =
-                  location.pathname === '/ledger' &&
-                  (location.search.includes('tab=archive') ||
-                    location.search.includes('tab=trash'));
-                return (
-                  <>
-                    <Archive
-                      className="h-4 w-4 shrink-0"
-                      style={{ color: isArchiveRoute ? 'var(--ws-accent)' : 'var(--ws-text-muted)' }}
-                    />
-                    <span className="flex-1 truncate">Archive &amp; Trash</span>
-                    {state.trashedRecords.length > 0 && (
-                      <span
-                        style={{
-                          backgroundColor: 'var(--ws-surface-muted)',
-                          color: 'var(--ws-text-muted)',
-                        }}
-                        className="rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums"
-                      >
-                        {state.trashedRecords.length}
-                      </span>
-                    )}
-                  </>
-                );
-              }}
-            </NavLink>
+            {(() => {
+              const isArchiveRoute =
+                location.pathname === '/ledger' &&
+                (location.search.includes('tab=archive') ||
+                  location.search.includes('tab=trash'));
+              return (
+                <NavLink
+                  to="/ledger?tab=archive"
+                  className={() => sidebarLinkClass({ isActive: isArchiveRoute })}
+                  style={() => sidebarLinkStyle({ isActive: isArchiveRoute })}
+                >
+                  <Archive
+                    className="h-4 w-4 shrink-0"
+                    style={{ color: isArchiveRoute ? 'var(--ws-accent)' : 'var(--ws-text-muted)' }}
+                  />
+                  <span className="flex-1 truncate">Archive &amp; Trash</span>
+                  {state.trashedRecords.length > 0 && (
+                    <span
+                      style={{
+                        backgroundColor: 'var(--ws-surface-muted)',
+                        color: 'var(--ws-text-muted)',
+                      }}
+                      className="rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums"
+                    >
+                      {state.trashedRecords.length}
+                    </span>
+                  )}
+                </NavLink>
+              );
+            })()}
             <NavLink to="/settings" className={sidebarLinkClass} style={sidebarLinkStyle}>
               {({ isActive }) => (
                 <>

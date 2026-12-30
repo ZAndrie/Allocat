@@ -266,7 +266,7 @@ export function LedgerPage({ state }: LedgerPageProps) {
               ? `${filtered.length} of ${state.transactions.length} entries · click any row to inspect, archive, or move to Trash`
               : viewMode === 'ARCHIVE'
                 ? 'Old and completed records safely tucked away — restore anytime'
-                : 'Soft-deleted items stay here until you restore or permanently delete them'}
+                : 'Deleted items stay here until you restore or permanently remove them'}
           </p>
         </div>
 
@@ -386,7 +386,7 @@ export function LedgerPage({ state }: LedgerPageProps) {
             >
               {viewMode === 'ARCHIVE'
                 ? 'No archived records yet. Archive old transactions, wallets, or completed goals to keep your workspace clean.'
-                : 'Trash is empty. Soft-deleted records appear here so you can restore or permanently delete them.'}
+                : 'Trash is empty. Deleted records appear here so you can restore or permanently remove them.'}
             </div>
           ) : (
             <div className="divide-y" style={{ borderColor: 'var(--ws-border)' }}>
@@ -479,7 +479,7 @@ export function LedgerPage({ state }: LedgerPageProps) {
                           className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
-                          Delete Forever
+                          Delete permanently
                         </button>
                       </>
                     )}
@@ -947,15 +947,15 @@ export function LedgerPage({ state }: LedgerPageProps) {
         title={
           hardDeleteTarget?.mode === 'EMPTY_ALL'
             ? 'Empty Trash permanently?'
-            : `Delete "${hardDeleteTarget?.item.title ?? ''}" forever?`
+            : `Permanently delete "${hardDeleteTarget?.item.title ?? ''}"?`
         }
         description={
           hardDeleteTarget?.mode === 'EMPTY_ALL'
-            ? 'This permanently deletes every item currently in Trash from both your device and cloud database. This cannot be undone.'
+            ? 'This permanently removes every item in Trash from both your device and cloud database. This cannot be undone.'
             : 'This permanently removes this record from both your device and cloud database. It cannot be restored afterward.'
         }
         confirmLabel={
-          hardDeleteTarget?.mode === 'EMPTY_ALL' ? 'Empty Trash' : 'Delete Forever'
+          hardDeleteTarget?.mode === 'EMPTY_ALL' ? 'Empty Trash' : 'Delete permanently'
         }
         onCancel={() => setHardDeleteTarget(null)}
         onConfirm={() => void handleConfirmHardDelete()}
