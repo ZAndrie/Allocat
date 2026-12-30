@@ -5,6 +5,7 @@ import {
   computeSafeToSpend,
   evaluateSplitRules,
   getTrackerPreset,
+  INCOME_CATEGORIES,
   nextCycleDateKey,
   toLocalDateKey,
   type Account,
@@ -258,7 +259,7 @@ export async function completeOnboarding(params: OnboardingParams): Promise<User
   ];
 
   const presetDef = getTrackerPreset(params.trackerPreset ?? 'GENERAL');
-  const categories: Category[] = presetDef.categories.map((tpl) => ({
+  const categories: Category[] = [...presetDef.categories, ...INCOME_CATEGORIES].map((tpl) => ({
     id: newId(),
     user_id: userId,
     domain: tpl.domain,
@@ -522,6 +523,7 @@ export async function logIncomeWithSplit(input: {
   amountCents: number;
   inflowType: InflowType;
   accountId: string;
+  categoryId?: string | null;
   targetBucketId?: string; // Required when inflowType === 'SHARED_COLLECTION'
   applySplitRules: boolean;
   updateNextAllowanceDate?: boolean;
@@ -649,7 +651,7 @@ export async function logIncomeWithSplit(input: {
           destination_account_id: null,
           bucket_id: destBucket.id,
           destination_bucket_id: null,
-          category_id: null,
+          category_id: input.categoryId ?? null,
           debt_id: alloc.linkedDebtId,
           is_shared_pot: false,
           note: `Auto-split: ${alloc.ruleName}`,
@@ -689,7 +691,7 @@ export async function logIncomeWithSplit(input: {
           destination_account_id: null,
           bucket_id: destPersonal.id,
           destination_bucket_id: null,
-          category_id: null,
+          category_id: input.categoryId ?? null,
           debt_id: null,
           is_shared_pot: false,
           note:
@@ -1525,6 +1527,43 @@ export async function createCategory(input: {
   await db.categories.put(cat);
   await queueSync('categories', cat.id, 'UPSERT', cat);
   return cat;
+}
+
+export async function addDefaultIncomeCategories(): Promise<number> {
+  const profile = await getProfileByUid(await getActiveUserId());
+  if (!profile) throw new Error('Profile not found.');
+
+  const existing = (
+    await db.categories.where('user_id').equals(profile.id).toArray()
+  ).filter((c) => !c.deleted_at && !c.archived_at);
+  const existingNames = new Set(existing.map((c) => c.name.trim().toLowerCase()));
+  const ts = nowIso();
+  let added = 0;
+
+  await db.transaction('rw', [db.categories, db.syncOutbox], async () => {
+    for (const tpl of INCOME_CATEGORIES) {
+      if (existingNames.has(tpl.name.trim().toLowerCase())) continue;
+      const cat: Category = {
+        id: newId(),
+        user_id: profile.id,
+        domain: tpl.domain,
+        name: tpl.name,
+        financial_nature: tpl.financial_nature,
+        icon: tpl.icon,
+        color: tpl.color,
+        is_system: true,
+        sort_order: tpl.sort_order,
+        created_at: ts,
+        updated_at: ts,
+        deleted_at: null,
+      };
+      await db.categories.put(cat);
+      await queueSync('categories', cat.id, 'UPSERT', cat);
+      added += 1;
+    }
+  });
+
+  return added;
 }
 
 export async function updateCategory(

@@ -8,6 +8,7 @@ import {
   toLocalDateKey,
   type Account,
   type Bucket,
+  type Category,
   type InflowType,
   type SplitRule,
   type UserProfile,
@@ -25,6 +26,7 @@ interface IncomeSheetProps {
   profile: UserProfile;
   accounts: Account[];
   buckets: Bucket[];
+  categories?: Category[];
   splitRules: SplitRule[];
   defaultAccountId: string;
 }
@@ -42,13 +44,19 @@ export function IncomeSheet({
   profile,
   accounts,
   buckets,
+  categories = [],
   splitRules,
   defaultAccountId,
 }: IncomeSheetProps) {
   const { showToast } = useToast();
+  const incomeCategories = useMemo(
+    () => categories.filter((c) => c.domain === 'INCOME'),
+    [categories]
+  );
   const [amount, setAmount] = useState('');
   const [inflowType, setInflowType] = useState<InflowType>('ALLOWANCE');
   const [accountId, setAccountId] = useState(defaultAccountId);
+  const [incomeCategoryId, setIncomeCategoryId] = useState(incomeCategories[0]?.id ?? '');
   const sharedPots = buckets.filter((b) => b.bucket_type === 'SHARED_POT');
   const [sharedBucketId, setSharedBucketId] = useState(sharedPots[0]?.id ?? '');
   const [applySplits, setApplySplits] = useState(true);
@@ -109,6 +117,8 @@ export function IncomeSheet({
         amountCents,
         inflowType,
         accountId: accountId || defaultAccountId,
+        categoryId:
+          inflowType !== 'SHARED_COLLECTION' ? incomeCategoryId || null : null,
         targetBucketId:
           inflowType === 'SHARED_COLLECTION' ? sharedBucketId : undefined,
         applySplitRules: inflowType !== 'SHARED_COLLECTION' && applySplits,
@@ -239,6 +249,28 @@ export function IncomeSheet({
                   value: a.id,
                   label: `${a.name} (${formatPHP(a.current_balance_cents)})`,
                 }))}
+              />
+            </div>
+          )}
+
+          {/* Optional Income Category */}
+          {inflowType !== 'SHARED_COLLECTION' && incomeCategories.length > 0 && (
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-700 mb-1">
+                Income Category
+                <OptionalTag />
+              </label>
+              <CustomSelect
+                size="sm"
+                value={incomeCategoryId}
+                onChange={setIncomeCategoryId}
+                options={[
+                  { value: '', label: 'None (General Income)' },
+                  ...incomeCategories.map((c) => ({
+                    value: c.id,
+                    label: c.name,
+                  })),
+                ]}
               />
             </div>
           )}

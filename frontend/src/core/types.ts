@@ -18,14 +18,16 @@ export type BucketType =
 export type CategoryDomain =
   | 'CAMPUS_ESSENTIALS'
   | 'ACADEMIC_COSTS'
-  | 'PERSONAL_DISCRETIONARY';
+  | 'PERSONAL_DISCRETIONARY'
+  | 'INCOME';
 
 export type FinancialNature =
   | 'ESSENTIAL'
   | 'DISCRETIONARY'
   | 'ACADEMIC'
   | 'OBLIGATION'
-  | 'CONTINGENCY';
+  | 'CONTINGENCY'
+  | 'INCOME';
 
 export type TransactionType =
   | 'INCOME'

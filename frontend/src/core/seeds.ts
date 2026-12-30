@@ -406,8 +406,52 @@ export const GOAL_TEMPLATES: SeedGoalTemplate[] = [
 // Backward-compatible alias
 export const STUDENT_GOAL_TEMPLATES = GOAL_TEMPLATES;
 
+export const INCOME_CATEGORIES: SeedCategoryTemplate[] = [
+  {
+    key: 'income_salary_allowance',
+    domain: 'INCOME',
+    name: 'Salary & Allowance',
+    financial_nature: 'INCOME',
+    icon: 'Banknote',
+    color: '#10B981',
+    sort_order: 101,
+    typicalRangeLabel: 'Regular paycheck or allowance',
+  },
+  {
+    key: 'income_freelance_gig',
+    domain: 'INCOME',
+    name: 'Freelance & Side Gig',
+    financial_nature: 'INCOME',
+    icon: 'Briefcase',
+    color: '#0284C7',
+    sort_order: 102,
+    typicalRangeLabel: 'Client work, commissions, business',
+  },
+  {
+    key: 'income_bonus_gifts',
+    domain: 'INCOME',
+    name: 'Bonus & Gifts',
+    financial_nature: 'INCOME',
+    icon: 'Gift',
+    color: '#7C3AED',
+    sort_order: 103,
+    typicalRangeLabel: 'Bonuses, gifts, extra cash',
+  },
+  {
+    key: 'income_refunds',
+    domain: 'INCOME',
+    name: 'Refunds & Cashback',
+    financial_nature: 'INCOME',
+    icon: 'RotateCcw',
+    color: '#0D9488',
+    sort_order: 104,
+    typicalRangeLabel: 'Reimbursements, cashback, interest',
+  },
+];
+
 export const CATEGORY_DOMAIN_LABELS: Record<CategoryDomain, string> = {
   CAMPUS_ESSENTIALS: 'Core Essentials',
   ACADEMIC_COSTS: 'Work, Study & Projects',
   PERSONAL_DISCRETIONARY: 'Lifestyle & Discretionary',
+  INCOME: 'Income',
 };

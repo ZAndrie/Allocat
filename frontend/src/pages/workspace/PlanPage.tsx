@@ -239,7 +239,8 @@ export function PlanPage({ state }: PlanPageProps) {
       amountCents: cents,
       accountId: repayAccountId || state.defaultAccount!.id,
       bucketId: repayBucketId || state.personalBucket!.id,
-      fallbackCategoryId: state.categories[0]?.id ?? '',
+      fallbackCategoryId:
+        state.categories.find((c) => c.domain !== 'INCOME')?.id ?? state.categories[0]?.id ?? '',
     });
     showToast({
       message: `Recorded ${fmt(Math.min(cents, activeDebt.remaining_cents))} repayment`,
@@ -653,7 +654,8 @@ export function PlanPage({ state }: PlanPageProps) {
                               obligationId: ob.id,
                               accountId: state.defaultAccount!.id,
                               bucketId: state.personalBucket!.id,
-                              fallbackCategoryId: state.categories[0]?.id ?? '',
+                              fallbackCategoryId:
+        state.categories.find((c) => c.domain !== 'INCOME')?.id ?? state.categories[0]?.id ?? '',
                             });
                             showToast({
                               message: `Marked "${ob.title}" paid & logged expense`,

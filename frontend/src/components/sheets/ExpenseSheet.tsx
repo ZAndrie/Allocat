@@ -50,8 +50,13 @@ export function ExpenseSheet({
   const [accountId, setAccountId] = useState(defaultAccountId);
   const [bucketId, setBucketId] = useState(defaultBucketId);
   const [occurredDate, setOccurredDate] = useState(toLocalDateKey());
+  const expenseCategories = useMemo(
+    () => categories.filter((c) => c.domain !== 'INCOME'),
+    [categories]
+  );
+
   const [rows, setRows] = useState<DraftRow[]>([
-    { key: '1', amount: '', categoryId: categories[0]?.id ?? '', note: '' },
+    { key: '1', amount: '', categoryId: expenseCategories[0]?.id ?? '', note: '' },
   ]);
   const [submitting, setSubmitting] = useState(false);
 
@@ -64,9 +69,9 @@ export function ExpenseSheet({
     return domains.map((d) => ({
       domain: d,
       label: CATEGORY_DOMAIN_LABELS[d],
-      items: categories.filter((c) => c.domain === d),
+      items: expenseCategories.filter((c) => c.domain === d),
     }));
-  }, [categories]);
+  }, [expenseCategories]);
 
   if (!isOpen) return null;
 
@@ -84,7 +89,7 @@ export function ExpenseSheet({
       {
         key: String(Date.now() + Math.random()),
         amount: '',
-        categoryId: categories[0]?.id ?? '',
+        categoryId: expenseCategories[0]?.id ?? '',
         note: '',
       },
     ]);
@@ -117,7 +122,7 @@ export function ExpenseSheet({
         const first = rows[0];
         await logExpense({
           amountCents: pesosToCents(first.amount),
-          categoryId: first.categoryId || categories[0].id,
+          categoryId: first.categoryId || expenseCategories[0]?.id || categories[0]?.id || '',
           accountId: effectiveAccount,
           bucketId: effectiveBucket,
           note: first.note,
@@ -132,7 +137,7 @@ export function ExpenseSheet({
           .filter((r) => pesosToCents(r.amount) > 0)
           .map((r) => ({
             amountCents: pesosToCents(r.amount),
-            categoryId: r.categoryId || categories[0].id,
+            categoryId: r.categoryId || expenseCategories[0]?.id || categories[0]?.id || '',
             accountId: effectiveAccount,
             bucketId: effectiveBucket,
             note: r.note,
@@ -145,7 +150,7 @@ export function ExpenseSheet({
         });
       }
 
-      setRows([{ key: '1', amount: '', categoryId: categories[0]?.id ?? '', note: '' }]);
+      setRows([{ key: '1', amount: '', categoryId: expenseCategories[0]?.id ?? '', note: '' }]);
       setOccurredDate(toLocalDateKey());
       onClose();
     } catch (err) {

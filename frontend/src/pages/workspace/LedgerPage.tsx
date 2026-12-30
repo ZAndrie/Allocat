@@ -143,7 +143,9 @@ export function LedgerPage({ state }: LedgerPageProps) {
     await updateTransactionMeta(editingTx.id, {
       note: editNote.trim() || null,
       categoryId:
-        editingTx.transaction_type === 'EXPENSE' ? editCatId || null : editingTx.category_id,
+        editingTx.transaction_type === 'EXPENSE' || editingTx.transaction_type === 'INCOME'
+          ? editCatId || null
+          : editingTx.category_id,
       occurredAt,
     });
     showToast({ message: 'Transaction updated', tone: 'success' });
@@ -520,20 +522,29 @@ export function LedgerPage({ state }: LedgerPageProps) {
               />
             </div>
 
-            {editingTx.transaction_type === 'EXPENSE' && (
+            {(editingTx.transaction_type === 'EXPENSE' ||
+              editingTx.transaction_type === 'INCOME') && (
               <div>
                 <label className="block text-xs font-medium mb-1">
                   Category
-                  <RequiredMark />
+                  {editingTx.transaction_type === 'EXPENSE' ? <RequiredMark /> : <OptionalTag />}
                 </label>
                 <CustomSelect
                   size="sm"
                   value={editCatId}
                   onChange={setEditCatId}
-                  options={state.categories.map((c) => ({
-                    value: c.id,
-                    label: c.name,
-                  }))}
+                  options={
+                    editingTx.transaction_type === 'INCOME'
+                      ? [
+                          { value: '', label: 'None (General Income)' },
+                          ...state.categories
+                            .filter((c) => c.domain === 'INCOME')
+                            .map((c) => ({ value: c.id, label: c.name })),
+                        ]
+                      : state.categories
+                          .filter((c) => c.domain !== 'INCOME')
+                          .map((c) => ({ value: c.id, label: c.name }))
+                  }
                 />
               </div>
             )}

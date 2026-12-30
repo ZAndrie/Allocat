@@ -1002,6 +1002,7 @@ export function DashboardPage({ state }: DashboardPageProps) {
         profile={profile}
         accounts={state.accounts}
         buckets={state.buckets}
+        categories={state.categories}
         splitRules={state.splitRules}
         defaultAccountId={defaultAccount.id}
       />

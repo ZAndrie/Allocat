@@ -33,6 +33,7 @@ import {
   type FinancialNature,
 } from '../../core';
 import {
+  addDefaultIncomeCategories,
   archiveEntity,
   createAccount,
   createBucket,
@@ -68,6 +69,7 @@ const FINANCIAL_NATURE_LABELS: Record<FinancialNature, string> = {
   ACADEMIC: 'Work / Study',
   OBLIGATION: 'Fixed Bill',
   CONTINGENCY: 'Buffer / Misc',
+  INCOME: 'Income',
 };
 
 export function WalletsPage({ state }: WalletsPageProps) {
@@ -129,6 +131,7 @@ export function WalletsPage({ state }: WalletsPageProps) {
     categoryFilter === 'ALL'
       ? state.categories
       : state.categories.filter((c) => c.domain === categoryFilter);
+  const incomeCategoryCount = state.categories.filter((c) => c.domain === 'INCOME').length;
   const liveActivePot = activePot
     ? state.buckets.find((b) => b.id === activePot.id) ?? null
     : null;
@@ -154,9 +157,11 @@ export function WalletsPage({ state }: WalletsPageProps) {
   const openNewCategory = () => {
     setEditingCategory(null);
     setCatName('');
-    setCatDomain(categoryFilter === 'ALL' ? 'PERSONAL_DISCRETIONARY' : categoryFilter);
-    setCatNature('DISCRETIONARY');
-    setCatIcon('Tag');
+    const nextDomain: CategoryDomain =
+      categoryFilter === 'ALL' ? 'PERSONAL_DISCRETIONARY' : categoryFilter;
+    setCatDomain(nextDomain);
+    setCatNature(nextDomain === 'INCOME' ? 'INCOME' : 'DISCRETIONARY');
+    setCatIcon(nextDomain === 'INCOME' ? 'Banknote' : 'Tag');
     setModal('NEW_CATEGORY');
   };
 
@@ -845,44 +850,72 @@ export function WalletsPage({ state }: WalletsPageProps) {
                 style={{ color: 'var(--ws-text)' }}
               >
                 <Tag className="h-4 w-4" style={{ color: 'var(--ws-accent)' }} />
-                Spending Categories ({filteredCategories.length})
+                Categories ({filteredCategories.length})
               </h2>
               <p className="text-xs mt-0.5" style={{ color: 'var(--ws-text-muted)' }}>
-                Organize, rename, or add categories used across your dashboard and transactions.
+                Organize, rename, or add spending and income categories used across your dashboard and transactions.
               </p>
             </div>
 
-            <div
-              style={{
-                backgroundColor: 'var(--ws-surface-muted)',
-                borderColor: 'var(--ws-border)',
-              }}
-              className="inline-flex flex-wrap rounded-full border p-1 gap-0.5"
-            >
-              {(
-                [
-                  { id: 'ALL', label: 'All' },
-                  { id: 'CAMPUS_ESSENTIALS', label: 'Core Essentials' },
-                  { id: 'ACADEMIC_COSTS', label: 'Work & Study' },
-                  { id: 'PERSONAL_DISCRETIONARY', label: 'Lifestyle' },
-                ] as const
-              ).map((f) => (
+            <div className="flex flex-wrap items-center gap-2">
+              {incomeCategoryCount === 0 && (
                 <button
-                  key={f.id}
                   type="button"
-                  onClick={() => setCategoryFilter(f.id)}
-                  style={
-                    categoryFilter === f.id
-                      ? { backgroundColor: 'var(--ws-surface)', color: 'var(--ws-text)' }
-                      : { color: 'var(--ws-text-muted)' }
-                  }
-                  className={`rounded-full px-3 py-1 text-[11px] font-semibold transition cursor-pointer ${
-                    categoryFilter === f.id ? 'shadow-2xs' : ''
-                  }`}
+                  onClick={async () => {
+                    const added = await addDefaultIncomeCategories();
+                    showToast({
+                      message:
+                        added > 0
+                          ? `Added ${added} default income categories`
+                          : 'Income categories already added',
+                      tone: 'success',
+                    });
+                  }}
+                  style={{
+                    borderColor: 'var(--ws-border)',
+                    backgroundColor: 'var(--ws-surface-muted)',
+                    color: 'var(--ws-text)',
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold hover:opacity-85 transition cursor-pointer"
                 >
-                  {f.label}
+                  <Plus className="h-3 w-3" style={{ color: 'var(--ws-accent)' }} />
+                  Add default income categories
                 </button>
-              ))}
+              )}
+
+              <div
+                style={{
+                  backgroundColor: 'var(--ws-surface-muted)',
+                  borderColor: 'var(--ws-border)',
+                }}
+                className="inline-flex flex-wrap rounded-full border p-1 gap-0.5"
+              >
+                {(
+                  [
+                    { id: 'ALL', label: 'All' },
+                    { id: 'INCOME', label: 'Income' },
+                    { id: 'CAMPUS_ESSENTIALS', label: 'Core Essentials' },
+                    { id: 'ACADEMIC_COSTS', label: 'Work & Study' },
+                    { id: 'PERSONAL_DISCRETIONARY', label: 'Lifestyle' },
+                  ] as const
+                ).map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setCategoryFilter(f.id)}
+                    style={
+                      categoryFilter === f.id
+                        ? { backgroundColor: 'var(--ws-surface)', color: 'var(--ws-text)' }
+                        : { color: 'var(--ws-text-muted)' }
+                    }
+                    className={`rounded-full px-3 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                      categoryFilter === f.id ? 'shadow-2xs' : ''
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
@@ -899,7 +932,8 @@ export function WalletsPage({ state }: WalletsPageProps) {
                 <div className="flex items-center gap-3 min-w-0">
                   <span
                     style={{
-                      backgroundColor: 'var(--ws-surface)',
+                      backgroundColor:
+                        cat.domain === 'INCOME' ? 'var(--ws-accent-soft)' : 'var(--ws-surface)',
                       color: 'var(--ws-accent)',
                     }}
                     className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
@@ -914,8 +948,9 @@ export function WalletsPage({ state }: WalletsPageProps) {
                       {cat.name}
                     </p>
                     <p className="text-[11px] truncate" style={{ color: 'var(--ws-text-muted)' }}>
-                      {CATEGORY_DOMAIN_LABELS[cat.domain]} ·{' '}
-                      {FINANCIAL_NATURE_LABELS[cat.financial_nature]}
+                      {cat.domain === 'INCOME'
+                        ? 'Income'
+                        : `${CATEGORY_DOMAIN_LABELS[cat.domain]} · ${FINANCIAL_NATURE_LABELS[cat.financial_nature]}`}
                     </p>
                   </div>
                 </div>
@@ -1567,7 +1602,11 @@ export function WalletsPage({ state }: WalletsPageProps) {
               <input
                 type="text"
                 required
-                placeholder="e.g., Groceries, Subscriptions, Gym"
+                placeholder={
+                  catDomain === 'INCOME'
+                    ? 'e.g., Salary, Allowance, Freelance, Gifts'
+                    : 'e.g., Groceries, Subscriptions, Gym'
+                }
                 value={catName}
                 onChange={(e) => setCatName(e.target.value)}
                 style={modalInputStyle}
@@ -1575,35 +1614,46 @@ export function WalletsPage({ state }: WalletsPageProps) {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className={catDomain === 'INCOME' ? '' : 'grid grid-cols-2 gap-3'}>
               <div>
                 <label className="block text-xs font-medium mb-1">Group</label>
                 <CustomSelect
                   size="sm"
                   value={catDomain}
-                  onChange={(v) => setCatDomain(v as CategoryDomain)}
+                  onChange={(v) => {
+                    const next = v as CategoryDomain;
+                    setCatDomain(next);
+                    if (next === 'INCOME') {
+                      setCatNature('INCOME');
+                    } else if (catNature === 'INCOME') {
+                      setCatNature('DISCRETIONARY');
+                    }
+                  }}
                   options={[
+                    { value: 'INCOME', label: 'Income' },
                     { value: 'CAMPUS_ESSENTIALS', label: 'Core Essentials' },
                     { value: 'ACADEMIC_COSTS', label: 'Work & Study' },
                     { value: 'PERSONAL_DISCRETIONARY', label: 'Lifestyle' },
                   ]}
                 />
               </div>
-              <div>
-                <label className="block text-xs font-medium mb-1">Type</label>
-                <CustomSelect
-                  size="sm"
-                  value={catNature}
-                  onChange={(v) => setCatNature(v as FinancialNature)}
-                  options={[
-                    { value: 'ESSENTIAL', label: 'Essential' },
-                    { value: 'DISCRETIONARY', label: 'Discretionary' },
-                    { value: 'ACADEMIC', label: 'Work / Study' },
-                    { value: 'OBLIGATION', label: 'Fixed Bill' },
-                    { value: 'CONTINGENCY', label: 'Buffer / Misc' },
-                  ]}
-                />
-              </div>
+              {catDomain !== 'INCOME' && (
+                <div>
+                  <label className="block text-xs font-medium mb-1">Type</label>
+                  <CustomSelect
+                    size="sm"
+                    value={catNature}
+                    onChange={(v) => setCatNature(v as FinancialNature)}
+                    options={[
+                      { value: 'ESSENTIAL', label: 'Essential' },
+                      { value: 'DISCRETIONARY', label: 'Discretionary' },
+                      { value: 'ACADEMIC', label: 'Work / Study' },
+                      { value: 'OBLIGATION', label: 'Fixed Bill' },
+                      { value: 'CONTINGENCY', label: 'Buffer / Misc' },
+                    ]}
+                  />
+                </div>
+              )}
             </div>
 
             <div>

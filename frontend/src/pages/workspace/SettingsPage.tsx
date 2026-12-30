@@ -807,8 +807,14 @@ export function SettingsPage({ state }: SettingsPageProps) {
                   <CustomSelect
                     size="sm"
                     value={catDomain}
-                    onChange={(v) => setCatDomain(v as CategoryDomain)}
+                    onChange={(v) => {
+                      const next = v as CategoryDomain;
+                      setCatDomain(next);
+                      if (next === 'INCOME') setCatNature('INCOME');
+                      else if (catNature === 'INCOME') setCatNature('DISCRETIONARY');
+                    }}
                     options={[
+                      { value: 'INCOME', label: 'Income' },
                       { value: 'CAMPUS_ESSENTIALS', label: 'Core Essentials' },
                       { value: 'ACADEMIC_COSTS', label: 'Work & Study' },
                       { value: 'PERSONAL_DISCRETIONARY', label: 'Lifestyle' },
@@ -819,6 +825,7 @@ export function SettingsPage({ state }: SettingsPageProps) {
                     value={catNature}
                     onChange={(v) => setCatNature(v as FinancialNature)}
                     options={[
+                      { value: 'INCOME', label: 'Income' },
                       { value: 'ESSENTIAL', label: 'Essential' },
                       { value: 'DISCRETIONARY', label: 'Discretionary' },
                       { value: 'ACADEMIC', label: 'Work / Study' },
