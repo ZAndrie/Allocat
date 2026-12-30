@@ -819,43 +819,12 @@ export function LandingPage({ state }: LandingPageProps) {
         <div className="relative z-10 mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
           {/* Main Single-Band Directory */}
           <EditorialReveal className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 pb-10">
-            {/* Left Statement + Direct Actions */}
-            <div className="lg:col-span-5 space-y-5">
+            {/* Left Statement */}
+            <div className="lg:col-span-5">
               <h2 className="max-w-md text-3xl sm:text-4xl font-normal tracking-[-0.025em] text-[#18181B] leading-[1.12]">
                 A <em className="italic text-[#059669]">calmer</em> way to manage your
                 money.
               </h2>
-
-              <div className="flex flex-wrap items-center gap-3">
-                {isAuthenticated ? (
-                  <button
-                    type="button"
-                    onClick={() => navigate('/dashboard')}
-                    className="group inline-flex items-center gap-2 rounded-full bg-[#18181B] px-6 py-2.5 text-[15px] text-white hover:bg-[#27272A] transition cursor-pointer"
-                  >
-                    Open your workspace
-                    <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-                  </button>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => navigate('/register')}
-                      className="group inline-flex items-center gap-2 rounded-full bg-[#18181B] px-6 py-2.5 text-[15px] text-white hover:bg-[#27272A] transition cursor-pointer"
-                    >
-                      Get started free
-                      <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => navigate('/login')}
-                      className="inline-flex items-center rounded-full border border-[#D4D4D8] bg-white/90 px-6 py-2.5 text-[15px] text-[#18181B] hover:border-[#18181B]/45 hover:bg-[#F4F4F5] transition cursor-pointer"
-                    >
-                      Sign in
-                    </button>
-                  </>
-                )}
-              </div>
             </div>
 
             {/* Right Clean 3-Column Typographic Lists */}
