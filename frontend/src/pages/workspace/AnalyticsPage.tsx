@@ -85,7 +85,7 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
   <meta charset="utf-8" />
   <title>Allocat — Financial Summary</title>
   <style>
-    body { font-family: Georgia, "Times New Roman", serif; color: #18181b; margin: 32px; }
+    body { font-family: 'Geist Variable', 'Geist', system-ui, -apple-system, sans-serif; color: #18181b; margin: 32px; }
     .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 20px; }
     .box { border: 1px solid #e4e4e7; border-radius: 14px; padding: 14px; background: #fafafa; }
     .label { font-size: 11px; text-transform: uppercase; color: #71717a; letter-spacing: 0.06em; }

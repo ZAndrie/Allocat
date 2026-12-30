@@ -219,7 +219,7 @@ export async function openPrintableSharedPotReport(input: {
   <meta charset="utf-8" />
   <title>Allocat — ${escapeHtml(input.pot.name)} Ledger</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; color: #0f172a; margin: 28px; line-height: 1.45; }
+    body { font-family: 'Geist Variable', 'Geist', system-ui, -apple-system, sans-serif; color: #0f172a; margin: 28px; line-height: 1.45; }
     .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 18px 0; }
     .card { border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; background: #f8fafc; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
