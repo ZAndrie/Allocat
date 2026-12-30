@@ -1093,25 +1093,176 @@ export async function createAccount(input: {
           await db.buckets.where('user_id').equals(profile.id).toArray()
         ).find((b) => !b.deleted_at && b.bucket_type === 'PERSONAL_SPENDING');
         if (personal) {
-          await db.buckets.put({
+          const updatedPersonal: Bucket = {
             ...personal,
             current_balance_cents:
               personal.current_balance_cents + account.current_balance_cents,
             updated_at: ts,
-          });
+          };
+          await db.buckets.put(updatedPersonal);
+          await queueSync('buckets', updatedPersonal.id, 'UPSERT', updatedPersonal);
         }
       }
 
       if (profile.simple_wallet_mode && existing.length >= 1) {
-        await db.userProfile.put({
+        const updatedProfile: UserProfile = {
           ...profile,
           simple_wallet_mode: false,
           updated_at: ts,
-        });
+        };
+        await db.userProfile.put(updatedProfile);
+        await queueSync('user_profile', updatedProfile.id, 'UPSERT', updatedProfile);
       }
 
       await queueSync('accounts', account.id, 'UPSERT', account);
       return account;
+    }
+  );
+}
+
+export async function updateAccount(
+  accountId: string,
+  patch: {
+    name?: string;
+    accountType?: AccountType;
+    currentBalanceCents?: number;
+    isDefault?: boolean;
+  }
+): Promise<Account> {
+  const uid = await getActiveUserId();
+  return db.transaction(
+    'rw',
+    [db.userProfile, db.accounts, db.buckets, db.syncOutbox],
+    async () => {
+      const account = await db.accounts.get(accountId);
+      if (!account || account.deleted_at) {
+        throw new Error('Wallet not found.');
+      }
+      const profile = await getProfileByUid(uid ?? account.user_id);
+      const ts = nowIso();
+
+      const nextName = patch.name !== undefined ? patch.name.trim() : account.name;
+      if (!nextName) {
+        throw new Error('Please enter a wallet name.');
+      }
+
+      const nextBalance =
+        patch.currentBalanceCents !== undefined
+          ? Math.max(0, patch.currentBalanceCents)
+          : account.current_balance_cents;
+      const balanceDelta = nextBalance - account.current_balance_cents;
+
+      // If setting this wallet as Primary, clear is_default on all sibling wallets
+      if (patch.isDefault) {
+        const siblings = (
+          await db.accounts.where('user_id').equals(account.user_id).toArray()
+        ).filter((a) => !a.deleted_at && a.id !== account.id && a.is_default);
+
+        for (const sibling of siblings) {
+          const updatedSibling: Account = {
+            ...sibling,
+            is_default: false,
+            updated_at: ts,
+          };
+          await db.accounts.put(updatedSibling);
+          await queueSync('accounts', updatedSibling.id, 'UPSERT', updatedSibling);
+        }
+      }
+
+      const updated: Account = {
+        ...account,
+        name: nextName,
+        account_type: patch.accountType ?? account.account_type,
+        current_balance_cents: nextBalance,
+        is_default: patch.isDefault !== undefined ? patch.isDefault : account.is_default,
+        updated_at: ts,
+      };
+      await db.accounts.put(updated);
+      await queueSync('accounts', updated.id, 'UPSERT', updated);
+
+      // Keep ledger invariant when user adjusts a wallet's balance directly
+      if (balanceDelta !== 0 && profile) {
+        const personal = (
+          await db.buckets.where('user_id').equals(profile.id).toArray()
+        ).find((b) => !b.deleted_at && b.bucket_type === 'PERSONAL_SPENDING');
+        if (personal) {
+          const updatedPersonal: Bucket = {
+            ...personal,
+            current_balance_cents: Math.max(0, personal.current_balance_cents + balanceDelta),
+            updated_at: ts,
+          };
+          await db.buckets.put(updatedPersonal);
+          await queueSync('buckets', updatedPersonal.id, 'UPSERT', updatedPersonal);
+        }
+      }
+
+      return updated;
+    }
+  );
+}
+
+export async function deleteAccount(accountId: string): Promise<void> {
+  const uid = await getActiveUserId();
+  await db.transaction(
+    'rw',
+    [db.userProfile, db.accounts, db.buckets, db.syncOutbox],
+    async () => {
+      const account = await db.accounts.get(accountId);
+      if (!account || account.deleted_at) return;
+
+      const activeAccounts = (
+        await db.accounts.where('user_id').equals(account.user_id).toArray()
+      )
+        .filter((a) => !a.deleted_at)
+        .sort((a, b) => a.sort_order - b.sort_order);
+
+      if (activeAccounts.length <= 1) {
+        throw new Error('You must keep at least one wallet.');
+      }
+
+      const ts = nowIso();
+      const deleted: Account = {
+        ...account,
+        is_default: false,
+        deleted_at: ts,
+        updated_at: ts,
+      };
+      await db.accounts.put(deleted);
+      await queueSync('accounts', deleted.id, 'DELETE', deleted);
+
+      // Promote next wallet to Primary if the deleted wallet was Primary
+      if (account.is_default) {
+        const nextPrimary = activeAccounts.find((a) => a.id !== account.id);
+        if (nextPrimary) {
+          const promoted: Account = {
+            ...nextPrimary,
+            is_default: true,
+            updated_at: ts,
+          };
+          await db.accounts.put(promoted);
+          await queueSync('accounts', promoted.id, 'UPSERT', promoted);
+        }
+      }
+
+      // Keep ledger invariant if the deleted wallet still held a balance
+      const profile = await getProfileByUid(uid ?? account.user_id);
+      if (account.current_balance_cents !== 0 && profile) {
+        const personal = (
+          await db.buckets.where('user_id').equals(profile.id).toArray()
+        ).find((b) => !b.deleted_at && b.bucket_type === 'PERSONAL_SPENDING');
+        if (personal) {
+          const updatedPersonal: Bucket = {
+            ...personal,
+            current_balance_cents: Math.max(
+              0,
+              personal.current_balance_cents - account.current_balance_cents
+            ),
+            updated_at: ts,
+          };
+          await db.buckets.put(updatedPersonal);
+          await queueSync('buckets', updatedPersonal.id, 'UPSERT', updatedPersonal);
+        }
+      }
     }
   );
 }
@@ -1392,6 +1543,41 @@ export async function createCategory(input: {
   await db.categories.put(cat);
   await queueSync('categories', cat.id, 'UPSERT', cat);
   return cat;
+}
+
+export async function updateCategory(
+  categoryId: string,
+  patch: {
+    name?: string;
+    domain?: CategoryDomain;
+    financialNature?: FinancialNature;
+    icon?: string;
+    color?: string;
+  }
+): Promise<Category> {
+  const cat = await db.categories.get(categoryId);
+  if (!cat || cat.deleted_at) {
+    throw new Error('Category not found.');
+  }
+
+  const nextName = patch.name !== undefined ? patch.name.trim() : cat.name;
+  if (!nextName) {
+    throw new Error('Please enter a category name.');
+  }
+
+  const ts = nowIso();
+  const updated: Category = {
+    ...cat,
+    name: nextName,
+    domain: patch.domain ?? cat.domain,
+    financial_nature: patch.financialNature ?? cat.financial_nature,
+    icon: patch.icon ?? cat.icon,
+    color: patch.color ?? cat.color,
+    updated_at: ts,
+  };
+  await db.categories.put(updated);
+  await queueSync('categories', updated.id, 'UPSERT', updated);
+  return updated;
 }
 
 export async function deleteCategory(categoryId: string): Promise<void> {

@@ -33,6 +33,14 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v1.5.4-wallet-and-category-tabs` — Direct Wallet & Category Management Tabs (2026-12-30)
+- **Summary**: Added direct edit, set-primary, balance adjustment, and delete controls right on every wallet card, plus a dedicated **Categories** tab inside `WalletsPage` so users can manage both wallets and spending categories in one place without going to Settings.
+- **Highlights**:
+  - **Wallet & Category Sync-Safe CRUD (`db/repository.ts`)**: Added `updateAccount()`, `deleteAccount()` (with last-wallet guard, automatic Primary promotion, and balanced bucket adjustment), and `updateCategory()`, queueing all mutations cleanly to `syncOutbox`.
+  - **Dedicated Wallets & Categories Tabs (`WalletsPage.tsx`)**: Added always-visible **Wallets & Goals** and **Categories** tabs (alongside **Shared Pots** when enabled), inline Edit/Delete actions on every wallet and category card, group filter pills, icon picker modal, and `ConfirmDialog` confirmations.
+
+---
+
 ## `v1.5.3-sync-integrity-and-neon-pooling` — Full-Stack Sync Reset, Duplicate Guard & Neon PgBouncer Safety (2026-12-30)
 - **Summary**: Fixed duplicate wallet/bucket creation after resets or fresh-device logins, merged missing/deleted spending categories into a single `Uncategorized` row, preserved Google account metadata on sync pull, added request timeouts, and enabled `PDO::ATTR_EMULATE_PREPARES` for Neon PgBouncer pooling.
 - **Highlights**:

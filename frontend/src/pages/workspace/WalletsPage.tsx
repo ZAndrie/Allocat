@@ -5,36 +5,53 @@ import {
   ChevronRight,
   Coffee,
   Lock,
+  Pencil,
   Plus,
+  Tag,
+  Trash2,
   Users,
   Wallet,
   X,
 } from 'lucide-react';
 import {
+  CATEGORY_DOMAIN_LABELS,
   GOAL_TEMPLATES,
+  centsToInputString,
   computeGoalEta,
   formatShortDate,
   getCurrencySymbol,
   isColorThemeDark,
   pesosToCents,
   simulateBoostEtaDaysSaved,
+  type Account,
   type AccountType,
   type Bucket,
   type BucketType,
+  type Category,
+  type CategoryDomain,
+  type FinancialNature,
 } from '../../core';
 import {
   createAccount,
   createBucket,
+  createCategory,
+  deleteAccount,
+  deleteCategory,
   deleteTransaction,
   transferBetweenAccounts,
   transferBetweenBuckets,
+  updateAccount,
+  updateCategory,
   type AllocatState,
 } from '../../db';
 import { useToast } from '../../context/ToastContext';
 import {
   AppIcon,
+  ConfirmDialog,
   CustomSelect,
+  CustomSwitch,
   OptionalTag,
+  PICKABLE_ICONS,
   RequiredMark,
   SharedPotDetailSheet,
 } from '../../components';
@@ -43,18 +60,49 @@ interface WalletsPageProps {
   state: AllocatState;
 }
 
+const FINANCIAL_NATURE_LABELS: Record<FinancialNature, string> = {
+  ESSENTIAL: 'Essential',
+  DISCRETIONARY: 'Discretionary',
+  ACADEMIC: 'Work / Study',
+  OBLIGATION: 'Fixed Bill',
+  CONTINGENCY: 'Buffer / Misc',
+};
+
 export function WalletsPage({ state }: WalletsPageProps) {
   const { showToast } = useToast();
-  const [sectionTab, setSectionTab] = useState<'GOALS' | 'SHARED'>('GOALS');
+  const [sectionTab, setSectionTab] = useState<'GOALS' | 'CATEGORIES' | 'SHARED'>('GOALS');
+  const [categoryFilter, setCategoryFilter] = useState<'ALL' | CategoryDomain>('ALL');
   const [activePot, setActivePot] = useState<Bucket | null>(null);
   const [modal, setModal] = useState<
-    null | 'NEW_ACCOUNT' | 'NEW_BUCKET' | 'TRANSFER_BUCKET' | 'TRANSFER_ACCOUNT'
+    | null
+    | 'NEW_ACCOUNT'
+    | 'EDIT_ACCOUNT'
+    | 'NEW_BUCKET'
+    | 'NEW_CATEGORY'
+    | 'EDIT_CATEGORY'
+    | 'TRANSFER_BUCKET'
+    | 'TRANSFER_ACCOUNT'
   >(null);
 
-  // Account form
+  // Account form (add / edit)
+  const [editingAccount, setEditingAccount] = useState<Account | null>(null);
   const [accName, setAccName] = useState('');
   const [accType, setAccType] = useState<AccountType>('EWALLET');
   const [accBalance, setAccBalance] = useState('');
+  const [accIsDefault, setAccIsDefault] = useState(false);
+
+  // Category form (add / edit)
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
+  const [catName, setCatName] = useState('');
+  const [catDomain, setCatDomain] = useState<CategoryDomain>('PERSONAL_DISCRETIONARY');
+  const [catNature, setCatNature] = useState<FinancialNature>('DISCRETIONARY');
+  const [catIcon, setCatIcon] = useState('Tag');
+
+  // Delete confirmation state
+  const [deleteTarget, setDeleteTarget] = useState<
+    null | { kind: 'ACCOUNT'; item: Account } | { kind: 'CATEGORY'; item: Category }
+  >(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
 
   // Bucket form
   const [bktName, setBktName] = useState('');
@@ -75,9 +123,49 @@ export function WalletsPage({ state }: WalletsPageProps) {
   const sym = getCurrencySymbol(state.currencyCode);
   const personalAndGoals = state.buckets.filter((b) => b.bucket_type !== 'SHARED_POT');
   const sharedPots = state.buckets.filter((b) => b.bucket_type === 'SHARED_POT');
+  const filteredCategories =
+    categoryFilter === 'ALL'
+      ? state.categories
+      : state.categories.filter((c) => c.domain === categoryFilter);
   const liveActivePot = activePot
     ? state.buckets.find((b) => b.id === activePot.id) ?? null
     : null;
+
+  const openNewAccount = () => {
+    setEditingAccount(null);
+    setAccName('');
+    setAccType('EWALLET');
+    setAccBalance('');
+    setAccIsDefault(false);
+    setModal('NEW_ACCOUNT');
+  };
+
+  const openEditAccount = (acc: Account) => {
+    setEditingAccount(acc);
+    setAccName(acc.name);
+    setAccType(acc.account_type);
+    setAccBalance(centsToInputString(acc.current_balance_cents));
+    setAccIsDefault(acc.is_default);
+    setModal('EDIT_ACCOUNT');
+  };
+
+  const openNewCategory = () => {
+    setEditingCategory(null);
+    setCatName('');
+    setCatDomain(categoryFilter === 'ALL' ? 'PERSONAL_DISCRETIONARY' : categoryFilter);
+    setCatNature('DISCRETIONARY');
+    setCatIcon('Tag');
+    setModal('NEW_CATEGORY');
+  };
+
+  const openEditCategory = (cat: Category) => {
+    setEditingCategory(cat);
+    setCatName(cat.name);
+    setCatDomain(cat.domain);
+    setCatNature(cat.financial_nature);
+    setCatIcon(cat.icon || 'Tag');
+    setModal('EDIT_CATEGORY');
+  };
 
   const openBucketTransfer = () => {
     setFromId(personalBucket.id);
@@ -126,10 +214,86 @@ export function WalletsPage({ state }: WalletsPageProps) {
       accountType: accType,
       initialBalanceCents: Math.max(0, pesosToCents(accBalance)),
     });
-    showToast({ message: `Added wallet "${accName}"`, tone: 'success' });
+    showToast({ message: `Added wallet "${accName.trim()}"`, tone: 'success' });
     setAccName('');
     setAccBalance('');
     setModal(null);
+  };
+
+  const handleUpdateAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingAccount || !accName.trim()) return;
+    try {
+      await updateAccount(editingAccount.id, {
+        name: accName,
+        accountType: accType,
+        currentBalanceCents: Math.max(0, pesosToCents(accBalance)),
+        isDefault: accIsDefault,
+      });
+      showToast({ message: `Updated wallet "${accName.trim()}"`, tone: 'success' });
+      setEditingAccount(null);
+      setModal(null);
+    } catch (err) {
+      showToast({
+        message: err instanceof Error ? err.message : 'Could not update wallet.',
+        tone: 'error',
+      });
+    }
+  };
+
+  const handleSaveCategory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!catName.trim()) return;
+    try {
+      if (modal === 'EDIT_CATEGORY' && editingCategory) {
+        await updateCategory(editingCategory.id, {
+          name: catName,
+          domain: catDomain,
+          financialNature: catNature,
+          icon: catIcon,
+        });
+        showToast({ message: `Updated category "${catName.trim()}"`, tone: 'success' });
+      } else {
+        await createCategory({
+          name: catName,
+          domain: catDomain,
+          financialNature: catNature,
+          icon: catIcon,
+          color: '#10B981',
+        });
+        showToast({ message: `Added category "${catName.trim()}"`, tone: 'success' });
+      }
+      setEditingCategory(null);
+      setCatName('');
+      setModal(null);
+    } catch (err) {
+      showToast({
+        message: err instanceof Error ? err.message : 'Could not save category.',
+        tone: 'error',
+      });
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleteBusy(true);
+    try {
+      if (deleteTarget.kind === 'ACCOUNT') {
+        await deleteAccount(deleteTarget.item.id);
+        showToast({ message: `Deleted wallet "${deleteTarget.item.name}"`, tone: 'info' });
+      } else {
+        await deleteCategory(deleteTarget.item.id);
+        showToast({ message: `Deleted category "${deleteTarget.item.name}"`, tone: 'info' });
+      }
+      setDeleteTarget(null);
+    } catch (err) {
+      showToast({
+        message: err instanceof Error ? err.message : 'Could not delete item.',
+        tone: 'error',
+      });
+    } finally {
+      setDeleteBusy(false);
+    }
   };
 
   const handleCreateBucket = async (e: React.FormEvent) => {
@@ -207,10 +371,11 @@ export function WalletsPage({ state }: WalletsPageProps) {
             className="text-2xl font-normal tracking-[-0.02em] leading-tight"
             style={{ color: 'var(--ws-text)' }}
           >
-            {modules.showSharedPots ? 'Wallets & Pots' : 'Wallets & Goals'}
+            {modules.showSharedPots ? 'Wallets & Pots' : 'Wallets & Categories'}
           </h1>
           <p className="text-xs mt-0.5" style={{ color: 'var(--ws-text-muted)' }}>
-            Manage your cash, e-wallets, savings goals{modules.showSharedPots ? ', and shared group pots' : ''}
+            Manage your wallets, spending categories, savings goals
+            {modules.showSharedPots ? ', and shared pots' : ''}
           </p>
         </div>
 
@@ -226,61 +391,97 @@ export function WalletsPage({ state }: WalletsPageProps) {
             {safeToSpend.ledgerDiscrepancyCents === 0 ? 'Balanced' : 'Check balance'}
           </span>
 
-          <button
-            type="button"
-            onClick={() => setModal('NEW_ACCOUNT')}
-            style={{
-              backgroundColor: 'var(--ws-accent)',
-              color: isDarkTheme ? '#09090B' : '#FFFFFF',
-            }}
-            className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold hover:opacity-90 transition cursor-pointer"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Add Wallet
-          </button>
+          {sectionTab === 'CATEGORIES' ? (
+            <button
+              type="button"
+              onClick={openNewCategory}
+              style={{
+                backgroundColor: 'var(--ws-accent)',
+                color: isDarkTheme ? '#09090B' : '#FFFFFF',
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold hover:opacity-90 transition cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Category
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={openNewAccount}
+                style={{
+                  backgroundColor: 'var(--ws-accent)',
+                  color: isDarkTheme ? '#09090B' : '#FFFFFF',
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold hover:opacity-90 transition cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add Wallet
+              </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              setBktType(sectionTab === 'SHARED' ? 'SHARED_POT' : 'SAVINGS_GOAL');
-              setModal('NEW_BUCKET');
-            }}
-            style={{
-              backgroundColor: 'var(--ws-primary)',
-              color: 'var(--ws-primary-fg)',
-            }}
-            className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold hover:opacity-90 transition cursor-pointer"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            {sectionTab === 'SHARED' ? 'New Shared Pot' : 'New Goal'}
-          </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setBktType(sectionTab === 'SHARED' ? 'SHARED_POT' : 'SAVINGS_GOAL');
+                  setModal('NEW_BUCKET');
+                }}
+                style={{
+                  backgroundColor: 'var(--ws-primary)',
+                  color: 'var(--ws-primary-fg)',
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold hover:opacity-90 transition cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                {sectionTab === 'SHARED' ? 'New Shared Pot' : 'New Goal'}
+              </button>
+            </>
+          )}
         </div>
       </div>
 
-      {/* Clean Pill Section Switcher */}
-      {modules.showSharedPots && (
-        <div
-          style={{
-            backgroundColor: 'var(--ws-surface-muted)',
-            borderColor: 'var(--ws-border)',
-          }}
-          className="inline-flex rounded-full border p-1"
+      {/* Clean Pill Section Switcher (Wallets, Categories, and Shared Pots) */}
+      <div
+        style={{
+          backgroundColor: 'var(--ws-surface-muted)',
+          borderColor: 'var(--ws-border)',
+        }}
+        className="inline-flex flex-wrap rounded-full border p-1 gap-0.5"
+      >
+        <button
+          type="button"
+          onClick={() => setSectionTab('GOALS')}
+          style={
+            sectionTab === 'GOALS'
+              ? {
+                  backgroundColor: 'var(--ws-surface)',
+                  color: 'var(--ws-text)',
+                }
+              : { color: 'var(--ws-text-muted)' }
+          }
+          className={`rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
+            sectionTab === 'GOALS' ? 'shadow-2xs' : ''
+          }`}
         >
-          <button
-            type="button"
-            onClick={() => setSectionTab('GOALS')}
-            style={
-              sectionTab === 'GOALS'
-                ? {
-                    backgroundColor: 'var(--ws-surface)',
-                    color: 'var(--ws-text)',
-                  }
-                : { color: 'var(--ws-text-muted)' }
-            }
-            className="rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer shadow-2xs"
-          >
-            Wallets &amp; Goals ({personalAndGoals.length})
-          </button>
+          Wallets &amp; Goals ({state.accounts.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setSectionTab('CATEGORIES')}
+          style={
+            sectionTab === 'CATEGORIES'
+              ? {
+                  backgroundColor: 'var(--ws-surface)',
+                  color: 'var(--ws-text)',
+                }
+              : { color: 'var(--ws-text-muted)' }
+          }
+          className={`rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
+            sectionTab === 'CATEGORIES' ? 'shadow-2xs' : ''
+          }`}
+        >
+          Categories ({state.categories.length})
+        </button>
+        {modules.showSharedPots && (
           <button
             type="button"
             onClick={() => setSectionTab('SHARED')}
@@ -292,14 +493,16 @@ export function WalletsPage({ state }: WalletsPageProps) {
                   }
                 : { color: 'var(--ws-text-muted)' }
             }
-            className="rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer"
+            className={`rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
+              sectionTab === 'SHARED' ? 'shadow-2xs' : ''
+            }`}
           >
             Shared Pots ({sharedPots.length})
           </button>
-        </div>
-      )}
+        )}
+      </div>
 
-      {!modules.showSharedPots || sectionTab === 'GOALS' ? (
+      {sectionTab === 'GOALS' ? (
         <div className="space-y-4">
           {/* Wallets Bento Card */}
           <section
@@ -340,8 +543,8 @@ export function WalletsPage({ state }: WalletsPageProps) {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-              {state.accounts.map((acc, idx) => {
-                const isPrimary = idx === 0;
+              {state.accounts.map((acc) => {
+                const isPrimary = acc.id === defaultAccount.id;
                 return (
                   <div
                     key={acc.id}
@@ -362,26 +565,48 @@ export function WalletsPage({ state }: WalletsPageProps) {
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium opacity-75 truncate">{acc.name}</span>
-                      <span
-                        className="rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide shrink-0"
-                        style={
-                          isPrimary
-                            ? { backgroundColor: 'rgba(255,255,255,0.14)' }
-                            : {
-                                backgroundColor: 'var(--ws-surface)',
-                                color: 'var(--ws-text-muted)',
-                              }
-                        }
-                      >
-                        {acc.account_type === 'EWALLET' ? 'E-Wallet' : acc.account_type}
-                      </span>
+                      <span className="text-xs font-medium opacity-80 truncate">{acc.name}</span>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <span
+                          className="rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+                          style={
+                            isPrimary
+                              ? { backgroundColor: 'rgba(255,255,255,0.14)' }
+                              : {
+                                  backgroundColor: 'var(--ws-surface)',
+                                  color: 'var(--ws-text-muted)',
+                                }
+                          }
+                        >
+                          {acc.account_type === 'EWALLET' ? 'E-Wallet' : acc.account_type}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => openEditAccount(acc)}
+                          aria-label={`Edit ${acc.name}`}
+                          title="Edit wallet"
+                          className="rounded-lg p-1 opacity-70 hover:opacity-100 transition cursor-pointer"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        {state.accounts.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget({ kind: 'ACCOUNT', item: acc })}
+                            aria-label={`Delete ${acc.name}`}
+                            title="Delete wallet"
+                            className="rounded-lg p-1 opacity-70 hover:opacity-100 hover:text-rose-400 transition cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
                     </div>
                     <div className="flex items-end justify-between gap-2">
                       <div className="text-2xl font-bold tabular-nums leading-none">
                         {fmt(acc.current_balance_cents)}
                       </div>
-                      {acc.is_default && (
+                      {isPrimary && (
                         <span
                           className="text-[10px] font-semibold"
                           style={{ color: 'var(--ws-accent)' }}
@@ -396,7 +621,7 @@ export function WalletsPage({ state }: WalletsPageProps) {
 
               <button
                 type="button"
-                onClick={() => setModal('NEW_ACCOUNT')}
+                onClick={openNewAccount}
                 style={{
                   borderColor: 'var(--ws-border)',
                   backgroundColor: 'var(--ws-surface-muted)',
@@ -577,6 +802,136 @@ export function WalletsPage({ state }: WalletsPageProps) {
             </div>
           </section>
         </div>
+      ) : sectionTab === 'CATEGORIES' ? (
+        /* Categories Manager Bento Card */
+        <section
+          style={{
+            backgroundColor: 'var(--ws-surface)',
+            borderColor: 'var(--ws-border)',
+          }}
+          className="rounded-2xl border p-5 shadow-2xs space-y-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2
+                className="inline-flex items-center gap-2 text-sm font-semibold"
+                style={{ color: 'var(--ws-text)' }}
+              >
+                <Tag className="h-4 w-4" style={{ color: 'var(--ws-accent)' }} />
+                Spending Categories ({filteredCategories.length})
+              </h2>
+              <p className="text-xs mt-0.5" style={{ color: 'var(--ws-text-muted)' }}>
+                Organize, rename, or add categories used across your dashboard and transactions.
+              </p>
+            </div>
+
+            <div
+              style={{
+                backgroundColor: 'var(--ws-surface-muted)',
+                borderColor: 'var(--ws-border)',
+              }}
+              className="inline-flex flex-wrap rounded-full border p-1 gap-0.5"
+            >
+              {(
+                [
+                  { id: 'ALL', label: 'All' },
+                  { id: 'CAMPUS_ESSENTIALS', label: 'Core Essentials' },
+                  { id: 'ACADEMIC_COSTS', label: 'Work & Study' },
+                  { id: 'PERSONAL_DISCRETIONARY', label: 'Lifestyle' },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setCategoryFilter(f.id)}
+                  style={
+                    categoryFilter === f.id
+                      ? { backgroundColor: 'var(--ws-surface)', color: 'var(--ws-text)' }
+                      : { color: 'var(--ws-text-muted)' }
+                  }
+                  className={`rounded-full px-3 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                    categoryFilter === f.id ? 'shadow-2xs' : ''
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {filteredCategories.map((cat) => (
+              <div
+                key={cat.id}
+                style={{
+                  backgroundColor: 'var(--ws-surface-muted)',
+                  borderColor: 'var(--ws-border)',
+                }}
+                className="rounded-xl border p-4 flex items-center justify-between gap-3"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span
+                    style={{
+                      backgroundColor: 'var(--ws-surface)',
+                      color: 'var(--ws-accent)',
+                    }}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                  >
+                    <AppIcon name={cat.icon} className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p
+                      className="text-sm font-semibold truncate"
+                      style={{ color: 'var(--ws-text)' }}
+                    >
+                      {cat.name}
+                    </p>
+                    <p className="text-[11px] truncate" style={{ color: 'var(--ws-text-muted)' }}>
+                      {CATEGORY_DOMAIN_LABELS[cat.domain]} ·{' '}
+                      {FINANCIAL_NATURE_LABELS[cat.financial_nature]}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => openEditCategory(cat)}
+                    aria-label={`Edit ${cat.name}`}
+                    title="Edit category"
+                    style={{ color: 'var(--ws-text-muted)' }}
+                    className="rounded-lg p-1.5 hover:opacity-100 opacity-75 transition cursor-pointer"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleteTarget({ kind: 'CATEGORY', item: cat })}
+                    aria-label={`Delete ${cat.name}`}
+                    title="Delete category"
+                    className="rounded-lg p-1.5 text-rose-500/75 hover:text-rose-500 transition cursor-pointer"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+
+            <button
+              type="button"
+              onClick={openNewCategory}
+              style={{
+                borderColor: 'var(--ws-border)',
+                backgroundColor: 'var(--ws-surface-muted)',
+                color: 'var(--ws-text-muted)',
+              }}
+              className="rounded-xl border border-dashed p-4 min-h-[72px] flex items-center justify-center gap-2 text-xs font-semibold hover:opacity-85 transition cursor-pointer"
+            >
+              <Plus className="h-4 w-4" style={{ color: 'var(--ws-accent)' }} />
+              Add Category
+            </button>
+          </div>
+        </section>
       ) : (
         /* Shared Group Pots Bento Card */
         <section
@@ -1043,6 +1398,251 @@ export function WalletsPage({ state }: WalletsPageProps) {
           </form>
         </div>
       )}
+
+      {/* Edit Wallet Modal */}
+      {modal === 'EDIT_ACCOUNT' && editingAccount && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4">
+          <form
+            onSubmit={handleUpdateAccount}
+            style={{
+              backgroundColor: 'var(--ws-surface)',
+              borderColor: 'var(--ws-border)',
+              color: 'var(--ws-text)',
+            }}
+            className="w-full max-w-md rounded-2xl border p-6 shadow-2xl space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-semibold">Edit Wallet</h3>
+              <button
+                type="button"
+                onClick={() => setModal(null)}
+                style={{ color: 'var(--ws-text-muted)' }}
+                className="rounded-lg p-1 hover:opacity-75 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium mb-1">
+                Wallet Name
+                <RequiredMark />
+              </label>
+              <input
+                type="text"
+                required
+                value={accName}
+                onChange={(e) => setAccName(e.target.value)}
+                style={modalInputStyle}
+                className="w-full rounded-xl border px-3.5 py-2.5 text-sm"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium mb-1">
+                  Type
+                  <RequiredMark />
+                </label>
+                <CustomSelect
+                  size="sm"
+                  value={accType}
+                  onChange={(v) => setAccType(v as AccountType)}
+                  options={[
+                    { value: 'CASH', label: 'Cash' },
+                    { value: 'EWALLET', label: 'E-Wallet' },
+                    { value: 'BANK', label: 'Bank' },
+                  ]}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1">
+                  Current Balance ({sym})
+                </label>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="0.01"
+                  value={accBalance}
+                  onChange={(e) => setAccBalance(e.target.value)}
+                  style={modalInputStyle}
+                  className="w-full rounded-xl border px-3 py-2 text-sm tabular-nums"
+                />
+              </div>
+            </div>
+
+            <div
+              style={{
+                backgroundColor: 'var(--ws-surface-muted)',
+                borderColor: 'var(--ws-border)',
+              }}
+              className="flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5"
+            >
+              <div>
+                <p className="text-xs font-semibold">Primary wallet</p>
+                <p className="text-[11px]" style={{ color: 'var(--ws-text-muted)' }}>
+                  Used as the default wallet when recording expenses or income
+                </p>
+              </div>
+              <CustomSwitch
+                checked={accIsDefault}
+                onChange={setAccIsDefault}
+                disabled={editingAccount.is_default}
+              />
+            </div>
+
+            <button
+              type="submit"
+              style={{
+                backgroundColor: 'var(--ws-accent)',
+                color: isDarkTheme ? '#09090B' : '#FFFFFF',
+              }}
+              className="w-full rounded-full py-2.5 text-sm font-semibold hover:opacity-90 transition cursor-pointer"
+            >
+              Save Changes
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Add / Edit Category Modal */}
+      {(modal === 'NEW_CATEGORY' || modal === 'EDIT_CATEGORY') && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4">
+          <form
+            onSubmit={handleSaveCategory}
+            style={{
+              backgroundColor: 'var(--ws-surface)',
+              borderColor: 'var(--ws-border)',
+              color: 'var(--ws-text)',
+            }}
+            className="w-full max-w-md rounded-2xl border p-6 shadow-2xl space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-semibold">
+                {modal === 'EDIT_CATEGORY' ? 'Edit Category' : 'Add Category'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setModal(null)}
+                style={{ color: 'var(--ws-text-muted)' }}
+                className="rounded-lg p-1 hover:opacity-75 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium mb-1">
+                Category Name
+                <RequiredMark />
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="e.g., Groceries, Subscriptions, Gym"
+                value={catName}
+                onChange={(e) => setCatName(e.target.value)}
+                style={modalInputStyle}
+                className="w-full rounded-xl border px-3.5 py-2.5 text-sm"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium mb-1">Group</label>
+                <CustomSelect
+                  size="sm"
+                  value={catDomain}
+                  onChange={(v) => setCatDomain(v as CategoryDomain)}
+                  options={[
+                    { value: 'CAMPUS_ESSENTIALS', label: 'Core Essentials' },
+                    { value: 'ACADEMIC_COSTS', label: 'Work & Study' },
+                    { value: 'PERSONAL_DISCRETIONARY', label: 'Lifestyle' },
+                  ]}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1">Type</label>
+                <CustomSelect
+                  size="sm"
+                  value={catNature}
+                  onChange={(v) => setCatNature(v as FinancialNature)}
+                  options={[
+                    { value: 'ESSENTIAL', label: 'Essential' },
+                    { value: 'DISCRETIONARY', label: 'Discretionary' },
+                    { value: 'ACADEMIC', label: 'Work / Study' },
+                    { value: 'OBLIGATION', label: 'Fixed Bill' },
+                    { value: 'CONTINGENCY', label: 'Buffer / Misc' },
+                  ]}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium mb-1.5">Icon</label>
+              <div className="grid grid-cols-7 gap-1.5">
+                {PICKABLE_ICONS.slice(0, 14).map((iconName) => {
+                  const selected = catIcon === iconName;
+                  return (
+                    <button
+                      key={iconName}
+                      type="button"
+                      onClick={() => setCatIcon(iconName)}
+                      style={
+                        selected
+                          ? {
+                              backgroundColor: 'var(--ws-accent-soft)',
+                              borderColor: 'var(--ws-accent)',
+                              color: 'var(--ws-accent)',
+                            }
+                          : {
+                              backgroundColor: 'var(--ws-surface-muted)',
+                              borderColor: 'var(--ws-border)',
+                              color: 'var(--ws-text-muted)',
+                            }
+                      }
+                      className="flex h-9 items-center justify-center rounded-xl border transition cursor-pointer"
+                    >
+                      <AppIcon name={iconName} className="h-4 w-4" />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              style={{
+                backgroundColor: 'var(--ws-accent)',
+                color: isDarkTheme ? '#09090B' : '#FFFFFF',
+              }}
+              className="w-full rounded-full py-2.5 text-sm font-semibold hover:opacity-90 transition cursor-pointer"
+            >
+              {modal === 'EDIT_CATEGORY' ? 'Save Category' : 'Add Category'}
+            </button>
+          </form>
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        busy={deleteBusy}
+        tone="danger"
+        title={
+          deleteTarget?.kind === 'ACCOUNT'
+            ? `Delete "${deleteTarget.item.name}"?`
+            : `Delete "${deleteTarget?.item.name ?? ''}"?`
+        }
+        description={
+          deleteTarget?.kind === 'ACCOUNT'
+            ? 'This removes the wallet from your active list. Past transactions remain in your ledger history.'
+            : 'Past transactions that used this category will stay in your ledger under Uncategorized.'
+        }
+        confirmLabel={deleteTarget?.kind === 'ACCOUNT' ? 'Delete wallet' : 'Delete category'}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => void handleConfirmDelete()}
+      />
     </div>
   );
 }
