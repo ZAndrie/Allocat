@@ -41,8 +41,6 @@ return [
 
     'debug' => (bool) env('APP_DEBUG', false),
 
-    'demo_enabled' => filter_var(env('DEMO_AUTH_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
-
     /*
     |--------------------------------------------------------------------------
     | Application URL

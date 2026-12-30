@@ -9,7 +9,6 @@ use App\Http\Requests\Api\V1\Auth\RegisterRequest;
 use App\Http\Requests\Api\V1\Auth\UpdateProfileRequest;
 use App\Http\Resources\Api\V1\UserResource;
 use App\Models\User;
-use Database\Seeders\DatabaseSeeder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -74,41 +73,6 @@ class AuthController extends Controller
         ]);
     }
 
-    public function demo(Request $request): JsonResponse
-    {
-        if (! config('app.demo_enabled', false)) {
-            return response()->json([
-                'message' => 'Demo authentication is disabled in this environment.',
-            ], 404);
-        }
-
-        $user = User::query()->firstOrCreate(
-            ['email' => DatabaseSeeder::DEMO_EMAIL],
-            [
-                'id' => DatabaseSeeder::DEMO_USER_ID,
-                'first_name' => 'Alex',
-                'middle_initial' => null,
-                'last_name' => 'Reyes',
-                'display_name' => 'Alex Reyes',
-                'contact_number' => '0917 123 4567',
-                'password' => DatabaseSeeder::DEMO_PASSWORD,
-                'is_demo' => true,
-                'onboarding_completed' => true,
-            ]
-        );
-
-        $deviceName = is_string($request->input('device_name'))
-            ? substr(trim($request->input('device_name')), 0, 80)
-            : 'allocat-demo';
-
-        $token = $user->createToken($deviceName ?: 'allocat-demo')->plainTextToken;
-
-        return response()->json([
-            'token' => $token,
-            'user' => (new UserResource($user))->resolve($request),
-        ]);
-    }
-
     public function me(Request $request): JsonResponse
     {
         /** @var User $user */
@@ -155,12 +119,6 @@ class AuthController extends Controller
         $user = $request->user();
         $validated = $request->validated();
 
-        if ($user->is_demo) {
-            throw ValidationException::withMessages([
-                'current_password' => ['The built-in Demo Account password cannot be changed.'],
-            ]);
-        }
-
         if ($user->has_password && ! Hash::check((string) ($validated['current_password'] ?? ''), $user->password)) {
             throw ValidationException::withMessages([
                 'current_password' => ['Current password is incorrect.'],
@@ -189,12 +147,6 @@ class AuthController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-
-        if ($user->is_demo) {
-            throw ValidationException::withMessages([
-                'password' => ['The built-in Demo Account cannot be deleted.'],
-            ]);
-        }
 
         $password = (string) $request->input('password', '');
         if ($user->has_password) {

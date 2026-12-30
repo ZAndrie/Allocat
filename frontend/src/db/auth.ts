@@ -544,9 +544,6 @@ export async function changeAccountPassword(input: {
   } else {
     const account = await db.authAccounts.get(session.user_id);
     if (!account) throw new Error('Account not found.');
-    if (account.is_demo) {
-      throw new Error('The built-in Demo Account password cannot be changed.');
-    }
     const currentHash = await hashPassword(input.currentPassword, account.email);
     if (currentHash !== account.password_hash) {
       throw new Error('Current password is incorrect.');
@@ -584,9 +581,6 @@ export async function updateAccountDetails(input: {
   const existing = await db.authAccounts.get(session.user_id);
   if (!existing) {
     throw new Error('Account not found.');
-  }
-  if (existing.is_demo) {
-    throw new Error('The built-in Demo Account identity cannot be changed.');
   }
 
   const firstName = input.firstName.trim();
@@ -662,9 +656,6 @@ export async function deleteCurrentAccount(input: { password: string }): Promise
     throw new Error('You must be signed in to delete your account.');
   }
   const existing = await db.authAccounts.get(session.user_id);
-  if (existing?.is_demo) {
-    throw new Error('The built-in Demo Account cannot be deleted.');
-  }
 
   if (session.token && isApiConfigured()) {
     await apiDeleteAccount(session.token, input.password);

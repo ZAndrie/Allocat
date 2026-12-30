@@ -147,7 +147,7 @@ async function runSyncInternal(options: { forceFullPull?: boolean }): Promise<Sy
         for (const seq of pushRes.accepted_seqs) {
           await db.syncOutbox.update(seq, { synced_at: syncedAt });
         }
-        // Also clear permanently rejected rows (e.g. cross-account stale demo rows)
+        // Also clear permanently rejected rows (e.g. stale cross-account outbox rows)
         for (const rej of pushRes.rejected) {
           if (typeof rej.seq === 'number') {
             await db.syncOutbox.update(rej.seq, { synced_at: syncedAt });

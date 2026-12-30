@@ -222,8 +222,6 @@ export async function completeOnboarding(params: OnboardingParams): Promise<User
         },
       ];
 
-  const defaultAccountId = accounts[0].id;
-
   const buckets: Bucket[] = [
     {
       id: spendingBucketId,
@@ -260,40 +258,23 @@ export async function completeOnboarding(params: OnboardingParams): Promise<User
   ];
 
   const presetDef = getTrackerPreset(params.trackerPreset ?? 'GENERAL');
-  const categoryIdByKey = new Map<string, string>();
-  const categories: Category[] = presetDef.categories.map((tpl) => {
-    const id = newId();
-    categoryIdByKey.set(tpl.key, id);
-    return {
-      id,
-      user_id: userId,
-      domain: tpl.domain,
-      name: tpl.name,
-      financial_nature: tpl.financial_nature,
-      icon: tpl.icon,
-      color: tpl.color,
-      is_system: true,
-      sort_order: tpl.sort_order,
-      created_at: ts,
-      updated_at: ts,
-      deleted_at: null,
-    };
-  });
-
-  const presets: QuickLogPreset[] = presetDef.quickLogs.map((tpl) => ({
+  const categories: Category[] = presetDef.categories.map((tpl) => ({
     id: newId(),
     user_id: userId,
-    label: tpl.label,
-    amount_cents: tpl.amount_cents,
-    category_id: categoryIdByKey.get(tpl.categoryKey) ?? categories[0].id,
-    default_account_id: defaultAccountId,
-    default_bucket_id: spendingBucketId,
+    domain: tpl.domain,
+    name: tpl.name,
+    financial_nature: tpl.financial_nature,
     icon: tpl.icon,
+    color: tpl.color,
+    is_system: true,
     sort_order: tpl.sort_order,
     created_at: ts,
     updated_at: ts,
     deleted_at: null,
   }));
+
+  // Do not pre-seed mock quick-log amounts; users create their own shortcuts as needed.
+  const presets: QuickLogPreset[] = [];
 
   const splitRules: SplitRule[] =
     params.enableStarterSplitRule && params.starterSplitAmountCents > 0

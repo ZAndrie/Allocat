@@ -33,6 +33,15 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v1.6.1-zero-mock-data` — Complete Demo & Mock Data Removal + UI Polish (2026-12-30)
+- **Summary**: Removed all remaining demo-account endpoints, seeders, and pre-populated sample quick-log amounts across frontend and backend so real users start from a completely clean slate.
+- **Highlights**:
+  - **Backend Demo Removal (`routes/api.php`, `AuthController.php`, `DatabaseSeeder.php`, `config/app.php`, `.env.example`, `docker/start.sh`, `2026_12_30_000002_remove_demo_account_data.php`)**: Removed `POST /api/v1/auth/demo`, emptied `DatabaseSeeder`, removed `DEMO_AUTH_ENABLED` / `RUN_SEED`, and added a one-way cleanup migration to purge any legacy `demo@allocat.ph` (`is_demo = true`) user rows.
+  - **Clean User Onboarding (`db/repository.ts`, `db/auth.ts`)**: Stopped pre-seeding sample `QuickLogPreset` amounts on onboarding and removed legacy built-in demo account guards.
+  - **Archive & Header Refinement (`ArchiveTrashPage.tsx`, `LedgerPage.tsx`, `WorkspaceLayout.tsx`)**: Split Archive & Trash into dedicated `/archive` route separate from Transactions, renamed *Delete Forever* to *Delete permanently*, and removed the redundant top header search bar.
+
+---
+
 ## `v1.6.0-archive-and-trash` — Archive Storage & Soft-Delete / Trash / Hard-Delete Lifecycle (2026-12-30)
 - **Summary**: Added full-stack Archive storage for old or completed records plus a dedicated Trash tab supporting soft-delete, restore, individual hard-delete, and Empty Trash across both local Dexie IndexedDB and Neon PostgreSQL.
 - **Highlights**:

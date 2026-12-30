@@ -52,10 +52,6 @@ if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then
   done
 fi
 
-if [ "${RUN_SEED:-false}" = "true" ]; then
-  php artisan db:seed --force --no-interaction
-fi
-
 if [ "${APP_ENV:-production}" = "local" ]; then
   php artisan optimize:clear --no-interaction || true
 else

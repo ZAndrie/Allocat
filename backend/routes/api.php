@@ -22,7 +22,6 @@ Route::prefix('v1')->group(function (): void {
             Route::post('/register', [AuthController::class, 'register']);
             Route::post('/login', [AuthController::class, 'login']);
             Route::post('/google', [GoogleAuthController::class, 'authenticate']);
-            Route::post('/demo', [AuthController::class, 'demo']);
         });
 
         Route::middleware('auth:sanctum')->group(function (): void {
