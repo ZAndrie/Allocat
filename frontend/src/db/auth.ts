@@ -12,6 +12,15 @@ import {
   isApiConfigured,
   type ApiUser,
 } from '../api';
+import {
+  DEFAULT_TRACKER_MODULES,
+  type AllowanceCycle,
+  type ColorThemeId,
+  type CurrencyCode,
+  type RolloverMode,
+  type TrackerPresetId,
+  type UserProfile,
+} from '../core';
 import { db, type AuthAccountRecord, type AuthSessionRecord } from './database';
 import { newId } from './repository';
 import { syncNow } from './sync';
@@ -416,8 +425,34 @@ async function persistRemoteAuthSession(
     updated_at: user.updated_at || ts,
   };
 
-  await db.transaction('rw', [db.authAccounts, db.authSession], async () => {
+  const existingProfile = await db.userProfile.get(user.id);
+  const hydratedProfile: UserProfile = {
+    id: user.id,
+    display_name: user.display_name,
+    currency_code: (user.currency_code || 'PHP') as CurrencyCode,
+    tracker_preset: (user.tracker_preset || 'GENERAL') as TrackerPresetId,
+    color_theme: (user.color_theme || 'charcoal-emerald') as ColorThemeId,
+    savings_target_percent: user.savings_target_percent ?? 20,
+    enabled_modules:
+      user.enabled_modules ?? existingProfile?.enabled_modules ?? DEFAULT_TRACKER_MODULES,
+    allowance_cycle: (user.allowance_cycle || 'IRREGULAR') as AllowanceCycle,
+    next_allowance_date: user.next_allowance_date ?? null,
+    rollover_mode: (user.rollover_mode || 'SPREAD_REMAINING') as RolloverMode,
+    essential_daily_floor_cents: user.essential_daily_floor_cents ?? 10000,
+    sweep_prompt_hour: user.sweep_prompt_hour ?? 21,
+    default_sweep_bucket_id: user.default_sweep_bucket_id ?? null,
+    simple_wallet_mode: Boolean(user.simple_wallet_mode),
+    cycle_base_daily_cents: user.cycle_base_daily_cents ?? null,
+    yesterday_rollover_cents: user.yesterday_rollover_cents ?? 0,
+    last_rollover_date: user.last_rollover_date ?? null,
+    onboarding_completed: Boolean(user.onboarding_completed),
+    created_at: user.created_at || existingProfile?.created_at || ts,
+    updated_at: user.updated_at || ts,
+  };
+
+  await db.transaction('rw', [db.authAccounts, db.userProfile, db.authSession], async () => {
     await db.authAccounts.put(record);
+    await db.userProfile.put(hydratedProfile);
     await db.authSession.put({
       key: 'current',
       user_id: record.id,
@@ -498,10 +533,10 @@ export async function registerAccount(input: {
         passwordConfirmation: input.passwordConfirmation ?? input.password,
       });
       const record = await persistRemoteAuthSession(response.user, response.token, input.password);
-      // On a fresh browser with no local profile yet, wait for the initial cloud pull
-      // so existing users never flash Onboarding or duplicate starter wallets.
-      const hasLocalProfile = Boolean(await db.userProfile.get(record.id));
-      if (!hasLocalProfile) {
+      // On a fresh/wiped browser with no local wallets yet, await the initial cloud pull
+      // so existing users land straight on their dashboard with zero Onboarding flash.
+      const hasLocalAccounts = (await db.accounts.where('user_id').equals(record.id).count()) > 0;
+      if (!hasLocalAccounts) {
         await syncNow({ forceFullPull: true });
       } else {
         void syncNow({ forceFullPull: true });
@@ -573,10 +608,10 @@ export async function loginAccount(input: {
         password: input.password,
       });
       const record = await persistRemoteAuthSession(response.user, response.token, input.password);
-      // On a fresh browser with no local profile yet, wait for the initial cloud pull
-      // so existing users never flash Onboarding or duplicate starter wallets.
-      const hasLocalProfile = Boolean(await db.userProfile.get(record.id));
-      if (!hasLocalProfile) {
+      // On a fresh/wiped browser with no local wallets yet, await the initial cloud pull
+      // so existing users land straight on their dashboard with zero Onboarding flash.
+      const hasLocalAccounts = (await db.accounts.where('user_id').equals(record.id).count()) > 0;
+      if (!hasLocalAccounts) {
         await syncNow({ forceFullPull: true });
       } else {
         void syncNow({ forceFullPull: true });
@@ -635,8 +670,8 @@ export async function loginWithGoogleAccount(code: string): Promise<AuthAccountR
 
   const response = await apiGoogleAuthenticate(code);
   const record = await persistRemoteAuthSession(response.user, response.token);
-  const hasLocalProfile = Boolean(await db.userProfile.get(record.id));
-  if (!hasLocalProfile) {
+  const hasLocalAccounts = (await db.accounts.where('user_id').equals(record.id).count()) > 0;
+  if (!hasLocalAccounts) {
     await syncNow({ forceFullPull: true });
   } else {
     void syncNow({ forceFullPull: true });

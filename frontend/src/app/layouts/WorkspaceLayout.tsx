@@ -57,6 +57,29 @@ export function WorkspaceLayout({
     return <OnboardingPage defaultName={state.authAccount?.display_name} />;
   }
 
+  // After login on a fresh/cleared browser, wait quietly while initial cloud pull hydrates wallets & buckets
+  if (
+    state.hasRemoteSession &&
+    !state.lastSyncedAt &&
+    (!state.defaultAccount || !state.personalBucket)
+  ) {
+    return (
+      <div
+        data-theme={state.colorTheme}
+        data-theme-mode={isDarkTheme ? 'dark' : 'light'}
+        style={{ backgroundColor: 'var(--ws-canvas)', color: 'var(--ws-text)' }}
+        className="allocat-workspace min-h-dvh flex items-center justify-center p-6"
+      >
+        <div className="flex flex-col items-center gap-3 text-center">
+          <AllocatLogo size="md" variant={isDarkTheme ? 'inverted' : 'filled'} />
+          <p className="text-sm font-medium" style={{ color: 'var(--ws-text-muted)' }}>
+            Loading your workspace…
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   const initials = (state.profile.display_name || 'U')
     .split(/\s+/)
     .filter(Boolean)
