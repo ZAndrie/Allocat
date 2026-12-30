@@ -17,6 +17,14 @@
 }
 
 @layer base {
+  :root {
+    --sb-track: #f4f4f5;
+    --sb-thumb: #d4d4d8;
+    --sb-thumb-hover: #10b981;
+    --sb-thumb-active: #18181b;
+    color-scheme: light;
+  }
+
   html,
   body {
     font-family: 'Times New Roman', Times, Georgia, serif;
@@ -24,6 +32,49 @@
     color: #18181b;
     -webkit-tap-highlight-color: transparent;
     scroll-behavior: smooth;
+  }
+
+  /* Custom Allocat Editorial Scrollbar (Chromium / Safari / Edge) */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--sb-track);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--sb-thumb);
+    border-radius: 9999px;
+    border: 2px solid var(--sb-track);
+    transition: background-color 180ms ease;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--sb-thumb-hover);
+  }
+
+  ::-webkit-scrollbar-thumb:active {
+    background-color: var(--sb-thumb-active);
+  }
+
+  ::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  ::-webkit-scrollbar-corner {
+    background: var(--sb-track);
+  }
+
+  /* Firefox fallback without overriding WebKit custom pill styling in Chromium 121+ */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--sb-thumb) var(--sb-track);
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -161,9 +212,11 @@
 
 /* ============================================================================
  * Per-Account Workspace Color Themes
- * Applied exclusively inside `.allocat-workspace[data-theme="..."]` so each
- * user account gets its own persisted interface theme without altering public pages.
+ * Applied to `.allocat-workspace[data-theme="..."]` and mirrored onto
+ * `:root[data-theme="..."]` so both inner panels and the browser window
+ * scrollbar match the user's active theme seamlessly.
  * ============================================================================ */
+:root[data-theme],
 .allocat-workspace {
   --ws-canvas: #f4f4f5;
   --ws-surface: #ffffff;
@@ -178,11 +231,19 @@
   --ws-accent-text: #047857;
   --ws-text: #18181b;
   --ws-text-muted: #52525b;
+  --sb-track: var(--ws-canvas);
+  --sb-thumb: var(--ws-border);
+  --sb-thumb-hover: var(--ws-accent);
+  --sb-thumb-active: var(--ws-primary);
+}
+
+.allocat-workspace {
   background-color: var(--ws-canvas);
   color: var(--ws-text);
   transition: background-color 220ms ease, color 220ms ease;
 }
 
+:root[data-theme='navy-sage'],
 .allocat-workspace[data-theme='navy-sage'] {
   --ws-canvas: #f1f5f9;
   --ws-surface: #ffffff;
@@ -199,6 +260,7 @@
   --ws-text-muted: #475569;
 }
 
+:root[data-theme='forest-ivory'],
 .allocat-workspace[data-theme='forest-ivory'] {
   --ws-canvas: #f7f5ee;
   --ws-surface: #ffffff;
@@ -215,6 +277,7 @@
   --ws-text-muted: #57534e;
 }
 
+:root[data-theme='espresso-linen'],
 .allocat-workspace[data-theme='espresso-linen'] {
   --ws-canvas: #f7f2ec;
   --ws-surface: #ffffff;
@@ -231,6 +294,7 @@
   --ws-text-muted: #6b5346;
 }
 
+:root[data-theme='burgundy-cream'],
 .allocat-workspace[data-theme='burgundy-cream'] {
   --ws-canvas: #faf5f6;
   --ws-surface: #ffffff;
@@ -247,6 +311,7 @@
   --ws-text-muted: #6e4e57;
 }
 
+:root[data-theme='slate-cobalt'],
 .allocat-workspace[data-theme='slate-cobalt'] {
   --ws-canvas: #f1f5f9;
   --ws-surface: #ffffff;
@@ -263,6 +328,7 @@
   --ws-text-muted: #475569;
 }
 
+:root[data-theme='plum-sand'],
 .allocat-workspace[data-theme='plum-sand'] {
   --ws-canvas: #f8f5fa;
   --ws-surface: #ffffff;
@@ -279,6 +345,7 @@
   --ws-text-muted: #62526e;
 }
 
+:root[data-theme='olive-parchment'],
 .allocat-workspace[data-theme='olive-parchment'] {
   --ws-canvas: #f6f7f2;
   --ws-surface: #ffffff;
@@ -295,6 +362,7 @@
   --ws-text-muted: #58614b;
 }
 
+:root[data-theme='terracotta-oat'],
 .allocat-workspace[data-theme='terracotta-oat'] {
   --ws-canvas: #faf4ef;
   --ws-surface: #ffffff;
@@ -311,6 +379,7 @@
   --ws-text-muted: #725348;
 }
 
+:root[data-theme='graphite-teal'],
 .allocat-workspace[data-theme='graphite-teal'] {
   --ws-canvas: #f3f7f7;
   --ws-surface: #ffffff;
@@ -327,6 +396,7 @@
   --ws-text-muted: #52626c;
 }
 
+:root[data-theme='midnight-dark'],
 .allocat-workspace[data-theme='midnight-dark'] {
   --ws-canvas: #09090b;
   --ws-surface: #18181b;
@@ -341,8 +411,11 @@
   --ws-accent-text: #34d399;
   --ws-text: #f4f4f5;
   --ws-text-muted: #a1a1aa;
+  --sb-thumb: #3f3f46;
+  --sb-thumb-active: #6ee7b7;
 }
 
+:root[data-theme='obsidian-gold'],
 .allocat-workspace[data-theme='obsidian-gold'] {
   --ws-canvas: #0b0a08;
   --ws-surface: #171512;
@@ -357,8 +430,11 @@
   --ws-accent-text: #e6c65c;
   --ws-text: #f5f1e8;
   --ws-text-muted: #a89f91;
+  --sb-thumb: #3d362c;
+  --sb-thumb-active: #e6c65c;
 }
 
+:root[data-theme='ocean-night'],
 .allocat-workspace[data-theme='ocean-night'] {
   --ws-canvas: #07111e;
   --ws-surface: #0f1c2e;
@@ -373,8 +449,11 @@
   --ws-accent-text: #7dd3fc;
   --ws-text: #f0f7ff;
   --ws-text-muted: #93acc4;
+  --sb-thumb: #264061;
+  --sb-thumb-active: #7dd3fc;
 }
 
+:root[data-theme='evergreen-dark'],
 .allocat-workspace[data-theme='evergreen-dark'] {
   --ws-canvas: #07120d;
   --ws-surface: #101f18;
@@ -389,6 +468,13 @@
   --ws-accent-text: #86efac;
   --ws-text: #ecfdf5;
   --ws-text-muted: #92b3a3;
+  --sb-thumb: #294d3d;
+  --sb-thumb-active: #86efac;
+}
+
+:root[data-theme-mode='dark'] {
+  color-scheme: dark;
+  background-color: var(--ws-canvas);
 }
 
 /* Harmonize primary workspace accent actions across light custom themes */
@@ -470,16 +556,21 @@ input[type='number'] {
 }
 
 .allocat-workspace ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
 }
 .allocat-workspace ::-webkit-scrollbar-track {
   background: transparent;
 }
 .allocat-workspace ::-webkit-scrollbar-thumb {
-  background-color: var(--ws-border);
+  background-color: var(--sb-thumb);
   border-radius: 9999px;
+  border: 1px solid transparent;
+  background-clip: padding-box;
 }
 .allocat-workspace ::-webkit-scrollbar-thumb:hover {
-  background-color: var(--ws-text-muted);
+  background-color: var(--sb-thumb-hover);
+}
+.allocat-workspace ::-webkit-scrollbar-thumb:active {
+  background-color: var(--sb-thumb-active);
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -126,6 +126,16 @@ export function OnboardingPage({ defaultName = '' }: { defaultName?: string }) {
   const isDarkTheme = isColorThemeDark(colorTheme);
   const lightThemes = COLOR_THEMES.filter((t) => !t.isDark);
   const darkThemes = COLOR_THEMES.filter((t) => Boolean(t.isDark));
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.theme = colorTheme;
+    root.dataset.themeMode = isDarkTheme ? 'dark' : 'light';
+    return () => {
+      delete root.dataset.theme;
+      delete root.dataset.themeMode;
+    };
+  }, [colorTheme, isDarkTheme]);
 
   const handlePresetSelect = (nextPreset: TrackerPresetId) => {
     setPreset(nextPreset);

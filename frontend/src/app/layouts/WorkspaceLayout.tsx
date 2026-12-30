@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Link, NavLink, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import {
   Archive,
@@ -35,6 +35,18 @@ export function WorkspaceLayout({
   const navigate = useNavigate();
   const { showToast } = useToast();
   const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+  const isDarkTheme = isColorThemeDark(state.colorTheme);
+
+  useEffect(() => {
+    if (!state.isAuthenticated || !state.profile?.onboarding_completed) return;
+    const root = document.documentElement;
+    root.dataset.theme = state.colorTheme;
+    root.dataset.themeMode = isDarkTheme ? 'dark' : 'light';
+    return () => {
+      delete root.dataset.theme;
+      delete root.dataset.themeMode;
+    };
+  }, [state.isAuthenticated, state.profile?.onboarding_completed, state.colorTheme, isDarkTheme]);
 
   if (!state.isAuthenticated) {
     const target = encodeURIComponent(location.pathname);
@@ -44,8 +56,6 @@ export function WorkspaceLayout({
   if (!state.profile || !state.profile.onboarding_completed) {
     return <OnboardingPage defaultName={state.authAccount?.display_name} />;
   }
-
-  const isDarkTheme = isColorThemeDark(state.colorTheme);
 
   const initials = (state.profile.display_name || 'U')
     .split(/\s+/)
