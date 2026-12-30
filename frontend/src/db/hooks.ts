@@ -36,6 +36,7 @@ import {
 import {
   clearTabSessionMarkers,
   enforceBrowserSessionOnBoot,
+  LOGOUT_BROADCAST_STORAGE_KEY,
   markTabSessionActive,
   SESSION_CHANNEL_NAME,
   touchTabAlive,
@@ -83,6 +84,7 @@ export interface AllocatState {
 export function useAllocatState(): AllocatState {
   const todayDateKey = toLocalDateKey();
   const [bootChecked, setBootChecked] = useState(false);
+  const [sessionSyncTick, setSessionSyncTick] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -360,7 +362,7 @@ export function useAllocatState(): AllocatState {
       lastSyncedAt: session.last_synced_at ?? null,
       hasRemoteSession: Boolean(session.token),
     };
-  }, []);
+  }, [sessionSyncTick]);
 
   const derived = useMemo(() => {
     if (!raw?.profile) {
@@ -458,24 +460,58 @@ export function useAllocatState(): AllocatState {
   const authenticatedUserId =
     bootChecked && raw?.isAuthenticated && raw.authAccount ? raw.authAccount.id : null;
 
-  // Keep this tab's alive marker fresh (survives F5 reloads; catches tab/browser close & PC shutdown)
-  // and respond to sibling tabs so opening a second tab does not log out an active session.
+  // Keep this tab's alive marker fresh (survives F5 reloads; catches tab/browser close & PC shutdown),
+  // respond to sibling tab pings, and IMMEDIATELY sign out this tab whenever the same user
+  // logs out in any other open tab (via BroadcastChannel, localStorage storage event, or tab focus).
   useEffect(() => {
     if (!authenticatedUserId) return;
 
     markTabSessionActive(authenticatedUserId);
+
+    let handledLogout = false;
+    const handleRemoteTabLogout = (logoutUserId?: string | null) => {
+      if (handledLogout) return;
+      if (logoutUserId && logoutUserId !== authenticatedUserId) return;
+      handledLogout = true;
+      clearTabSessionMarkers();
+      setSessionSyncTick((n) => n + 1);
+      window.dispatchEvent(new CustomEvent('allocat:cross-tab-logout'));
+    };
 
     const stampAlive = () => touchTabAlive();
     const interval = window.setInterval(stampAlive, 5_000);
     window.addEventListener('pagehide', stampAlive);
     window.addEventListener('beforeunload', stampAlive);
 
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key !== LOGOUT_BROADCAST_STORAGE_KEY || !event.newValue) return;
+      try {
+        const parsed = JSON.parse(event.newValue) as { userId?: string | null };
+        handleRemoteTabLogout(parsed.userId ?? null);
+      } catch {
+        handleRemoteTabLogout(null);
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+
+    const handleVisibility = () => {
+      if (document.visibilityState !== 'visible') return;
+      void db.authSession.get('current').then((current) => {
+        if (!current || current.user_id !== authenticatedUserId) {
+          handleRemoteTabLogout(authenticatedUserId);
+        }
+      });
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
     let channel: BroadcastChannel | null = null;
     if (typeof BroadcastChannel !== 'undefined') {
       try {
         channel = new BroadcastChannel(SESSION_CHANNEL_NAME);
         channel.onmessage = (event: MessageEvent) => {
-          const data = event.data as { type?: string; requestId?: string } | undefined;
+          const data = event.data as
+            | { type?: string; requestId?: string; userId?: string | null }
+            | undefined;
           if (data?.type === 'SESSION_PING' && data.requestId) {
             channel?.postMessage({
               type: 'SESSION_ALIVE',
@@ -483,7 +519,7 @@ export function useAllocatState(): AllocatState {
               userId: authenticatedUserId,
             });
           } else if (data?.type === 'SESSION_LOGOUT') {
-            clearTabSessionMarkers();
+            handleRemoteTabLogout(data.userId ?? null);
           }
         };
       } catch {
@@ -495,6 +531,8 @@ export function useAllocatState(): AllocatState {
       window.clearInterval(interval);
       window.removeEventListener('pagehide', stampAlive);
       window.removeEventListener('beforeunload', stampAlive);
+      window.removeEventListener('storage', handleStorage);
+      document.removeEventListener('visibilitychange', handleVisibility);
       try {
         channel?.close();
       } catch {

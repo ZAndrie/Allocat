@@ -165,11 +165,23 @@ export function IdleSessionGuard({ enabled }: IdleSessionGuardProps) {
       }
     };
 
+    const handleCrossTabLogout = () => {
+      if (loggingOutRef.current) return;
+      warningOpenRef.current = false;
+      setSecondsLeft(null);
+      showToast({
+        message: 'You were signed out in another tab.',
+        tone: 'info',
+      });
+      navigate('/login', { replace: true });
+    };
+
     ACTIVITY_EVENTS.forEach((evt) =>
       window.addEventListener(evt, handleActivity, { passive: true })
     );
     document.addEventListener('visibilitychange', handleVisibility);
     window.addEventListener('storage', handleStorage);
+    window.addEventListener('allocat:cross-tab-logout', handleCrossTabLogout);
 
     checkIdle();
     const interval = window.setInterval(checkIdle, 1000);
@@ -178,9 +190,10 @@ export function IdleSessionGuard({ enabled }: IdleSessionGuardProps) {
       ACTIVITY_EVENTS.forEach((evt) => window.removeEventListener(evt, handleActivity));
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('allocat:cross-tab-logout', handleCrossTabLogout);
       window.clearInterval(interval);
     };
-  }, [enabled, performLogout]);
+  }, [enabled, navigate, performLogout, showToast]);
 
   if (!enabled || secondsLeft === null) return null;
 

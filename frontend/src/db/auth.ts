@@ -29,6 +29,7 @@ export const LAST_ACTIVITY_STORAGE_KEY = 'allocat_last_activity_at';
 export const TAB_SESSION_USER_KEY = 'allocat_tab_session_user';
 export const TAB_ALIVE_AT_KEY = 'allocat_tab_alive_at';
 export const SESSION_CHANNEL_NAME = 'allocat_session_channel';
+export const LOGOUT_BROADCAST_STORAGE_KEY = 'allocat_session_logout_at';
 
 const IDLE_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes
 const MAX_RELOAD_GAP_MS = 20_000; // Allows normal F5/chunk reloads while catching PC shutdown / Chrome tab restore
@@ -91,15 +92,23 @@ export function clearTabSessionMarkers(): void {
   }
 }
 
-function broadcastSessionLogout(): void {
+function broadcastSessionLogout(userId?: string): void {
+  const payload = { type: 'SESSION_LOGOUT', userId: userId ?? null, at: Date.now() };
   try {
     if (typeof BroadcastChannel !== 'undefined') {
       const channel = new BroadcastChannel(SESSION_CHANNEL_NAME);
-      channel.postMessage({ type: 'SESSION_LOGOUT' });
+      channel.postMessage(payload);
       channel.close();
     }
   } catch {
     // Ignore BroadcastChannel unavailability
+  }
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(LOGOUT_BROADCAST_STORAGE_KEY, JSON.stringify(payload));
+    }
+  } catch {
+    // Ignore storage failures in restricted contexts
   }
 }
 
@@ -715,9 +724,9 @@ export async function verifyRemoteSession(): Promise<boolean> {
     if (err instanceof ApiHttpError && err.status === 401) {
       clearSessionActivity();
       clearTabSessionMarkers();
-      broadcastSessionLogout();
       await db.authSession.delete('current');
       await wipeLocalFinancialCache(session.user_id);
+      broadcastSessionLogout(session.user_id);
       return false;
     }
     return true;
@@ -917,7 +926,7 @@ export async function deleteCurrentAccount(input: { password: string }): Promise
   );
   clearSessionActivity();
   clearTabSessionMarkers();
-  broadcastSessionLogout();
+  broadcastSessionLogout(uid);
 }
 
 export async function logoutAccount(opts?: {
@@ -929,7 +938,6 @@ export async function logoutAccount(opts?: {
 
   clearSessionActivity();
   clearTabSessionMarkers();
-  broadcastSessionLogout();
   await db.transaction('rw', [db.authSession, db.syncOutbox], async () => {
     await db.syncOutbox.clear();
     await db.authSession.delete('current');
@@ -939,6 +947,13 @@ export async function logoutAccount(opts?: {
   // whenever the account is backed by the cloud server (re-pulled automatically on next sign-in).
   if (token && isApiConfigured()) {
     await wipeLocalFinancialCache(userId);
+  }
+
+  // Notify every other open tab AFTER local session + cache are cleared so sibling tabs
+  // immediately re-read IndexedDB as signed-out and redirect to /login with zero race condition.
+  broadcastSessionLogout(userId);
+
+  if (token && isApiConfigured()) {
     const revokePromise = apiLogout(token).catch(() => {
       // Best-effort token revocation; local session is already cleared
     });
