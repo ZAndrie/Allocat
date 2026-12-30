@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { Link, NavLink, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import {
   Archive,
@@ -8,7 +8,6 @@ import {
   LogOut,
   ReceiptText,
   RefreshCw,
-  Search,
   Settings,
   Split,
   Wallet,
@@ -23,7 +22,7 @@ import { OnboardingPage } from '../../pages';
 /**
  * Signed-in app frame: guards auth + onboarding, applies each account's
  * personal color theme and active feature modules, and renders a calm
- * sidebar + sticky top bar with search, Settings, account, and Log out.
+ * sidebar + sticky top bar with Settings, account, and Log out.
  */
 export function WorkspaceLayout({
   state,
@@ -35,7 +34,6 @@ export function WorkspaceLayout({
   const location = useLocation();
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const [searchText, setSearchText] = useState('');
   const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
 
   if (!state.isAuthenticated) {
@@ -109,12 +107,6 @@ export function WorkspaceLayout({
     await logoutAccount();
     showToast({ message: 'Signed out successfully', tone: 'info' });
     navigate('/login', { replace: true });
-  };
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const q = searchText.trim();
-    navigate(q ? `/ledger?q=${encodeURIComponent(q)}` : '/ledger');
   };
 
   const mobileGridCols =
@@ -249,7 +241,7 @@ export function WorkspaceLayout({
           }}
           className="sticky top-0 z-30 h-16 border-b px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3"
         >
-          {/* Left: Mobile Logo or Desktop Quick Search */}
+          {/* Left: Mobile Logo */}
           <div className="flex items-center gap-3 flex-1 min-w-0">
             <Link to="/dashboard" className="flex md:hidden items-center gap-2 shrink-0">
               <AllocatLogo size="sm" variant={isDarkTheme ? 'inverted' : 'filled'} />
@@ -257,28 +249,6 @@ export function WorkspaceLayout({
                 Allocat
               </span>
             </Link>
-
-            <form
-              onSubmit={handleSearchSubmit}
-              className="hidden sm:flex items-center relative w-full max-w-xs"
-            >
-              <Search
-                className="pointer-events-none absolute left-3.5 h-3.5 w-3.5"
-                style={{ color: 'var(--ws-text-muted)' }}
-              />
-              <input
-                type="search"
-                value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
-                placeholder="Search transactions..."
-                style={{
-                  backgroundColor: 'var(--ws-surface-muted)',
-                  borderColor: 'var(--ws-border)',
-                  color: 'var(--ws-text)',
-                }}
-                className="w-full rounded-full border py-1.5 pl-9 pr-4 text-xs focus:outline-none"
-              />
-            </form>
           </div>
 
           {/* Right: Settings, Account Pill & Immediately Accessible Log Out */}
