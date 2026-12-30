@@ -17,4 +17,5 @@ export { AnalyticsPage } from './workspace/AnalyticsPage';
 export { WalletsPage } from './workspace/WalletsPage';
 export { PlanPage } from './workspace/PlanPage';
 export { LedgerPage } from './workspace/LedgerPage';
+export { ArchiveTrashPage } from './workspace/ArchiveTrashPage';
 export { SettingsPage } from './workspace/SettingsPage';

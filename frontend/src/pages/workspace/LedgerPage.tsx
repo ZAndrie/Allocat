@@ -2,12 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Archive,
-  ArchiveRestore,
   ChevronLeft,
   ChevronRight,
   Image as ImageIcon,
   Pencil,
-  RotateCcw,
   Search,
   Trash2,
   X,
@@ -16,26 +14,18 @@ import {
   formatShortDate,
   isColorThemeDark,
   toLocalDateKey,
-  type ManagedRecordItem,
   type Transaction,
 } from '../../core';
 import {
   archiveEntity,
-  archiveOldTransactions,
   deleteTransaction,
-  emptyTrash,
-  hardDeleteFromTrash,
   resolveReceiptUrl,
-  restoreFromTrash,
-  softDeleteEntity,
-  unarchiveEntity,
   updateTransactionMeta,
   type AllocatState,
 } from '../../db';
 import { useToast } from '../../context/ToastContext';
 import {
   AppIcon,
-  ConfirmDialog,
   CustomDatePicker,
   CustomSelect,
   OptionalTag,
@@ -46,34 +36,18 @@ interface LedgerPageProps {
   state: AllocatState;
 }
 
-type ViewMode = 'ACTIVE' | 'ARCHIVE' | 'TRASH';
 type FilterTab = 'ALL' | 'PERSONAL' | 'SHARED' | 'INCOME' | 'TRANSFERS';
-type RecordKindFilter = 'ALL' | 'transactions' | 'accounts' | 'buckets' | 'categories' | 'plan';
 
 const PAGE_SIZE_OPTIONS = [20, 50, 100] as const;
 
 export function LedgerPage({ state }: LedgerPageProps) {
   const { showToast } = useToast();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const { fmt } = state;
   const isDarkTheme = isColorThemeDark(state.colorTheme);
-
-  const initialTab = (() => {
-    const t = (searchParams.get('tab') ?? '').toLowerCase();
-    if (t === 'archive') return 'ARCHIVE';
-    if (t === 'trash') return 'TRASH';
-    return 'ACTIVE';
-  })();
-
-  const [viewMode, setViewMode] = useState<ViewMode>(initialTab);
-  const [recordFilter, setRecordFilter] = useState<RecordKindFilter>('ALL');
   const [filter, setFilter] = useState<FilterTab>('ALL');
   const [query, setQuery] = useState(() => searchParams.get('q') ?? '');
   const [page, setPage] = useState(1);
-  const [hardDeleteTarget, setHardDeleteTarget] = useState<
-    null | { mode: 'SINGLE'; item: ManagedRecordItem } | { mode: 'EMPTY_ALL' }
-  >(null);
-  const [hardDeleteBusy, setHardDeleteBusy] = useState(false);
 
   useEffect(() => {
     const qParam = searchParams.get('q');
@@ -81,39 +55,7 @@ export function LedgerPage({ state }: LedgerPageProps) {
       setQuery(qParam);
       setPage(1);
     }
-    const tParam = (searchParams.get('tab') ?? '').toLowerCase();
-    if (tParam === 'archive') setViewMode('ARCHIVE');
-    else if (tParam === 'trash') setViewMode('TRASH');
-    else if (tParam === 'active') setViewMode('ACTIVE');
   }, [searchParams]);
-
-  const switchViewMode = (mode: ViewMode) => {
-    setViewMode(mode);
-    setRecordFilter('ALL');
-    const next = new URLSearchParams(searchParams);
-    if (mode === 'ACTIVE') next.delete('tab');
-    else next.set('tab', mode.toLowerCase());
-    setSearchParams(next, { replace: true });
-  };
-
-  const filterManagedList = (items: ManagedRecordItem[]) => {
-    if (recordFilter === 'ALL') return items;
-    if (recordFilter === 'plan') {
-      return items.filter(
-        (i) => i.entityType === 'fixed_obligations' || i.entityType === 'debts'
-      );
-    }
-    return items.filter((i) => i.entityType === recordFilter);
-  };
-
-  const visibleArchive = useMemo(
-    () => filterManagedList(state.archivedRecords),
-    [state.archivedRecords, recordFilter]
-  );
-  const visibleTrash = useMemo(
-    () => filterManagedList(state.trashedRecords),
-    [state.trashedRecords, recordFilter]
-  );
 
   const [pageSize, setPageSize] = useState<number>(20);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
@@ -208,289 +150,21 @@ export function LedgerPage({ state }: LedgerPageProps) {
     setEditingTx(null);
   };
 
-  const handleArchiveOld = async () => {
-    const count = await archiveOldTransactions(90);
-    showToast({
-      message:
-        count > 0
-          ? `Archived ${count} transaction${count === 1 ? '' : 's'} older than 90 days`
-          : 'No active transactions older than 90 days found.',
-      tone: count > 0 ? 'success' : 'info',
-    });
-  };
-
-  const handleConfirmHardDelete = async () => {
-    if (!hardDeleteTarget) return;
-    setHardDeleteBusy(true);
-    try {
-      if (hardDeleteTarget.mode === 'EMPTY_ALL') {
-        const removed = await emptyTrash();
-        showToast({
-          message: `Permanently deleted ${removed} item${removed === 1 ? '' : 's'} from Trash`,
-          tone: 'info',
-        });
-      } else {
-        await hardDeleteFromTrash(hardDeleteTarget.item.entityType, hardDeleteTarget.item.id);
-        showToast({
-          message: `Permanently deleted "${hardDeleteTarget.item.title}"`,
-          tone: 'info',
-        });
-      }
-      setHardDeleteTarget(null);
-    } catch (err) {
-      showToast({
-        message: err instanceof Error ? err.message : 'Permanent delete failed.',
-        tone: 'error',
-      });
-    } finally {
-      setHardDeleteBusy(false);
-    }
-  };
-
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1
             className="text-2xl font-normal tracking-[-0.02em] leading-tight"
             style={{ color: 'var(--ws-text)' }}
           >
-            {viewMode === 'ACTIVE'
-              ? 'Transactions'
-              : viewMode === 'ARCHIVE'
-                ? 'Archive'
-                : 'Trash'}
+            Transactions
           </h1>
           <p className="text-xs mt-0.5" style={{ color: 'var(--ws-text-muted)' }}>
-            {viewMode === 'ACTIVE'
-              ? `${filtered.length} of ${state.transactions.length} entries · click any row to inspect, archive, or move to Trash`
-              : viewMode === 'ARCHIVE'
-                ? 'Old and completed records safely tucked away — restore anytime'
-                : 'Deleted items stay here until you restore or permanently remove them'}
+            {filtered.length} of {state.transactions.length} entries · click any row to inspect or edit
           </p>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {viewMode === 'ARCHIVE' && (
-            <button
-              type="button"
-              onClick={() => void handleArchiveOld()}
-              style={{
-                borderColor: 'var(--ws-border)',
-                backgroundColor: 'var(--ws-surface)',
-                color: 'var(--ws-text)',
-              }}
-              className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold hover:opacity-85 transition cursor-pointer"
-            >
-              <Archive className="h-3.5 w-3.5" style={{ color: 'var(--ws-accent)' }} />
-              Archive older than 90 days
-            </button>
-          )}
-
-          {viewMode === 'TRASH' && state.trashedRecords.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setHardDeleteTarget({ mode: 'EMPTY_ALL' })}
-              className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 transition cursor-pointer"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              Empty Trash ({state.trashedRecords.length})
-            </button>
-          )}
-        </div>
       </div>
-
-      {/* Primary View Switcher: Active Transactions · Archive · Trash */}
-      <div
-        style={{
-          backgroundColor: 'var(--ws-surface-muted)',
-          borderColor: 'var(--ws-border)',
-        }}
-        className="inline-flex flex-wrap rounded-full border p-1 gap-0.5"
-      >
-        {(
-          [
-            { id: 'ACTIVE', label: `Transactions (${state.transactions.length})` },
-            { id: 'ARCHIVE', label: `Archive (${state.archivedRecords.length})` },
-            { id: 'TRASH', label: `Trash (${state.trashedRecords.length})` },
-          ] as const
-        ).map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => switchViewMode(t.id)}
-            style={
-              viewMode === t.id
-                ? { backgroundColor: 'var(--ws-surface)', color: 'var(--ws-text)' }
-                : { color: 'var(--ws-text-muted)' }
-            }
-            className={`rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
-              viewMode === t.id ? 'shadow-2xs' : ''
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      {viewMode !== 'ACTIVE' ? (
-        <section
-          style={{
-            backgroundColor: 'var(--ws-surface)',
-            borderColor: 'var(--ws-border)',
-          }}
-          className="rounded-2xl border p-5 shadow-2xs space-y-4"
-        >
-          {/* Entity kind filter pills */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            {(
-              [
-                { id: 'ALL', label: 'All' },
-                { id: 'transactions', label: 'Transactions' },
-                { id: 'accounts', label: 'Wallets' },
-                { id: 'buckets', label: 'Goals & Pots' },
-                { id: 'categories', label: 'Categories' },
-                { id: 'plan', label: 'Bills & Debts' },
-              ] as const
-            ).map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => setRecordFilter(f.id)}
-                style={
-                  recordFilter === f.id
-                    ? {
-                        backgroundColor: 'var(--ws-primary)',
-                        color: 'var(--ws-primary-fg)',
-                      }
-                    : {
-                        backgroundColor: 'var(--ws-surface-muted)',
-                        color: 'var(--ws-text-muted)',
-                      }
-                }
-                className="rounded-full px-3 py-1 text-[11px] font-semibold transition cursor-pointer"
-              >
-                {f.label}
-              </button>
-            ))}
-          </div>
-
-          {(viewMode === 'ARCHIVE' ? visibleArchive : visibleTrash).length === 0 ? (
-            <div
-              style={{
-                borderColor: 'var(--ws-border)',
-                backgroundColor: 'var(--ws-surface-muted)',
-                color: 'var(--ws-text-muted)',
-              }}
-              className="rounded-xl border border-dashed py-12 px-4 text-center text-sm"
-            >
-              {viewMode === 'ARCHIVE'
-                ? 'No archived records yet. Archive old transactions, wallets, or completed goals to keep your workspace clean.'
-                : 'Trash is empty. Deleted records appear here so you can restore or permanently remove them.'}
-            </div>
-          ) : (
-            <div className="divide-y" style={{ borderColor: 'var(--ws-border)' }}>
-              {(viewMode === 'ARCHIVE' ? visibleArchive : visibleTrash).map((item) => (
-                <div
-                  key={`${item.entityType}:${item.id}`}
-                  style={{ borderColor: 'var(--ws-border)' }}
-                  className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span
-                        className="text-sm font-semibold truncate"
-                        style={{ color: 'var(--ws-text)' }}
-                      >
-                        {item.title}
-                      </span>
-                      {item.amountCents !== null && (
-                        <span
-                          className="text-xs font-semibold tabular-nums"
-                          style={{ color: 'var(--ws-accent-text)' }}
-                        >
-                          {fmt(item.amountCents)}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs mt-0.5" style={{ color: 'var(--ws-text-muted)' }}>
-                      {item.subtitle} · {viewMode === 'ARCHIVE' ? 'Archived' : 'Deleted'}{' '}
-                      {formatShortDate(toLocalDateKey(item.timestamp))}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    {viewMode === 'ARCHIVE' ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            await unarchiveEntity(item.entityType, item.id);
-                            showToast({ message: `Restored "${item.title}"`, tone: 'success' });
-                          }}
-                          style={{
-                            borderColor: 'var(--ws-border)',
-                            color: 'var(--ws-text)',
-                          }}
-                          className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold hover:opacity-80 cursor-pointer"
-                        >
-                          <ArchiveRestore className="h-3.5 w-3.5" style={{ color: 'var(--ws-accent)' }} />
-                          Restore
-                        </button>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            try {
-                              await softDeleteEntity(item.entityType, item.id);
-                              showToast({ message: `Moved "${item.title}" to Trash`, tone: 'info' });
-                            } catch (err) {
-                              showToast({
-                                message: err instanceof Error ? err.message : 'Could not move to Trash.',
-                                tone: 'error',
-                              });
-                            }
-                          }}
-                          className="inline-flex items-center gap-1 rounded-full border border-rose-500/35 px-3 py-1.5 text-xs font-semibold text-rose-500 hover:bg-rose-500/10 cursor-pointer"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          Trash
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            await restoreFromTrash(item.entityType, item.id);
-                            showToast({ message: `Restored "${item.title}"`, tone: 'success' });
-                          }}
-                          style={{
-                            borderColor: 'var(--ws-border)',
-                            color: 'var(--ws-text)',
-                          }}
-                          className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold hover:opacity-80 cursor-pointer"
-                        >
-                          <RotateCcw className="h-3.5 w-3.5" style={{ color: 'var(--ws-accent)' }} />
-                          Restore
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setHardDeleteTarget({ mode: 'SINGLE', item })}
-                          className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 cursor-pointer"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          Delete permanently
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-      ) : (
-        <>
 
       {/* Unified Filter & Search Card */}
       <div
@@ -800,8 +474,6 @@ export function LedgerPage({ state }: LedgerPageProps) {
           </div>
         </div>
       )}
-        </>
-      )}
 
       {/* Edit Transaction Modal */}
       {editingTx && (
@@ -939,27 +611,6 @@ export function LedgerPage({ state }: LedgerPageProps) {
           </form>
         </div>
       )}
-
-      <ConfirmDialog
-        open={hardDeleteTarget !== null}
-        busy={hardDeleteBusy}
-        tone="danger"
-        title={
-          hardDeleteTarget?.mode === 'EMPTY_ALL'
-            ? 'Empty Trash permanently?'
-            : `Permanently delete "${hardDeleteTarget?.item.title ?? ''}"?`
-        }
-        description={
-          hardDeleteTarget?.mode === 'EMPTY_ALL'
-            ? 'This permanently removes every item in Trash from both your device and cloud database. This cannot be undone.'
-            : 'This permanently removes this record from both your device and cloud database. It cannot be restored afterward.'
-        }
-        confirmLabel={
-          hardDeleteTarget?.mode === 'EMPTY_ALL' ? 'Empty Trash' : 'Delete permanently'
-        }
-        onCancel={() => setHardDeleteTarget(null)}
-        onConfirm={() => void handleConfirmHardDelete()}
-      />
     </div>
   );
 }

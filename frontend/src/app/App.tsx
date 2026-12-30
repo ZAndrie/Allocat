@@ -36,6 +36,9 @@ const PlanPage = lazyWithRetry(() =>
 const LedgerPage = lazyWithRetry(() =>
   import('../pages/workspace/LedgerPage').then((m) => ({ default: m.LedgerPage }))
 );
+const ArchiveTrashPage = lazyWithRetry(() =>
+  import('../pages/workspace/ArchiveTrashPage').then((m) => ({ default: m.ArchiveTrashPage }))
+);
 const SettingsPage = lazyWithRetry(() =>
   import('../pages/workspace/SettingsPage').then((m) => ({ default: m.SettingsPage }))
 );
@@ -50,6 +53,7 @@ const WORKSPACE_ROUTES: Array<{
   { path: '/wallets', render: (state) => <WalletsPage state={state} /> },
   { path: '/plan', render: (state) => <PlanPage state={state} /> },
   { path: '/ledger', render: (state) => <LedgerPage state={state} /> },
+  { path: '/archive', render: (state) => <ArchiveTrashPage state={state} /> },
   { path: '/settings', render: (state) => <SettingsPage state={state} /> },
 ];
 
