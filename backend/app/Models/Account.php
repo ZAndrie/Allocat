@@ -18,6 +18,7 @@ class Account extends Model
         'current_balance_cents',
         'is_default',
         'sort_order',
+        'archived_at',
         'created_at',
         'updated_at',
         'deleted_at',
@@ -29,6 +30,7 @@ class Account extends Model
             'current_balance_cents' => 'integer',
             'is_default' => 'boolean',
             'sort_order' => 'integer',
+            'archived_at' => 'datetime',
         ];
     }
 }

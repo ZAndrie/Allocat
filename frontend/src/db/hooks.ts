@@ -19,6 +19,7 @@ import {
   type Debt,
   type FixedObligation,
   type LeakageAlert,
+  type ManagedRecordItem,
   type QuickLogPreset,
   type SafeToSpendResult,
   type SavingsRateResult,
@@ -57,6 +58,8 @@ export interface AllocatState {
   fixedObligations: FixedObligation[];
   debts: Debt[];
   sharedPotContributors: SharedPotContributor[];
+  archivedRecords: ManagedRecordItem[];
+  trashedRecords: ManagedRecordItem[];
   pendingSyncCount: number;
   lastSyncedAt: string | null;
   hasRemoteSession: boolean;
@@ -123,6 +126,8 @@ export function useAllocatState(): AllocatState {
         fixedObligations: [] as FixedObligation[],
         debts: [] as Debt[],
         sharedPotContributors: [] as SharedPotContributor[],
+        archivedRecords: [] as ManagedRecordItem[],
+        trashedRecords: [] as ManagedRecordItem[],
         pendingSyncCount: 0,
         lastSyncedAt: null as string | null,
         hasRemoteSession: false,
@@ -156,7 +161,7 @@ export function useAllocatState(): AllocatState {
       db.syncOutbox.filter((item) => item.synced_at === null).count(),
     ]);
 
-    const activeBuckets = buckets.filter((b) => !b.deleted_at);
+    const activeBuckets = buckets.filter((b) => !b.deleted_at && !b.archived_at);
     const bucketIds = activeBuckets.map((b) => b.id);
     const sharedPotContributors =
       bucketIds.length > 0
@@ -168,19 +173,173 @@ export function useAllocatState(): AllocatState {
           ).filter((c) => !c.deleted_at)
         : [];
 
+    const catNameById = new Map(categories.map((c) => [c.id, c.name]));
+
+    const buildRecordItem = (
+      entityType: ManagedRecordItem['entityType'],
+      id: string,
+      title: string,
+      subtitle: string,
+      amountCents: number | null,
+      timestamp: string
+    ): ManagedRecordItem => ({
+      id,
+      entityType,
+      title,
+      subtitle,
+      amountCents,
+      timestamp,
+    });
+
+    const archivedRecords: ManagedRecordItem[] = [
+      ...transactions
+        .filter((t) => !t.deleted_at && Boolean(t.archived_at))
+        .map((t) =>
+          buildRecordItem(
+            'transactions',
+            t.id,
+            t.note || (t.category_id ? catNameById.get(t.category_id) : null) || t.transaction_type,
+            `${t.transaction_type} · ${t.occurred_at.slice(0, 10)}`,
+            t.amount_cents,
+            t.archived_at!
+          )
+        ),
+      ...accounts
+        .filter((a) => !a.deleted_at && Boolean(a.archived_at))
+        .map((a) =>
+          buildRecordItem(
+            'accounts',
+            a.id,
+            a.name,
+            `Wallet · ${a.account_type}`,
+            a.current_balance_cents,
+            a.archived_at!
+          )
+        ),
+      ...buckets
+        .filter((b) => !b.deleted_at && Boolean(b.archived_at))
+        .map((b) =>
+          buildRecordItem(
+            'buckets',
+            b.id,
+            b.name,
+            b.bucket_type === 'SHARED_POT' ? 'Shared Pot' : 'Savings Goal',
+            b.current_balance_cents,
+            b.archived_at!
+          )
+        ),
+      ...categories
+        .filter((c) => !c.deleted_at && Boolean(c.archived_at))
+        .map((c) =>
+          buildRecordItem('categories', c.id, c.name, 'Category', null, c.archived_at!)
+        ),
+      ...fixedObligations
+        .filter((o) => !o.deleted_at && Boolean(o.archived_at))
+        .map((o) =>
+          buildRecordItem(
+            'fixed_obligations',
+            o.id,
+            o.title,
+            `Bill · Due ${o.due_date}`,
+            o.amount_cents,
+            o.archived_at!
+          )
+        ),
+      ...debts
+        .filter((d) => !d.deleted_at && Boolean(d.archived_at))
+        .map((d) =>
+          buildRecordItem(
+            'debts',
+            d.id,
+            d.counterparty_name,
+            d.direction === 'OWED_BY_ME' ? 'Debt (I Owe)' : 'Debt (Owed to Me)',
+            d.remaining_cents,
+            d.archived_at!
+          )
+        ),
+    ].sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+
+    const trashedRecords: ManagedRecordItem[] = [
+      ...transactions
+        .filter((t) => Boolean(t.deleted_at))
+        .map((t) =>
+          buildRecordItem(
+            'transactions',
+            t.id,
+            t.note || (t.category_id ? catNameById.get(t.category_id) : null) || t.transaction_type,
+            `${t.transaction_type} · ${t.occurred_at.slice(0, 10)}`,
+            t.amount_cents,
+            t.deleted_at!
+          )
+        ),
+      ...accounts
+        .filter((a) => Boolean(a.deleted_at))
+        .map((a) =>
+          buildRecordItem(
+            'accounts',
+            a.id,
+            a.name,
+            `Wallet · ${a.account_type}`,
+            a.current_balance_cents,
+            a.deleted_at!
+          )
+        ),
+      ...buckets
+        .filter((b) => Boolean(b.deleted_at))
+        .map((b) =>
+          buildRecordItem(
+            'buckets',
+            b.id,
+            b.name,
+            b.bucket_type === 'SHARED_POT' ? 'Shared Pot' : 'Savings Goal',
+            b.current_balance_cents,
+            b.deleted_at!
+          )
+        ),
+      ...categories
+        .filter((c) => Boolean(c.deleted_at))
+        .map((c) =>
+          buildRecordItem('categories', c.id, c.name, 'Category', null, c.deleted_at!)
+        ),
+      ...fixedObligations
+        .filter((o) => Boolean(o.deleted_at))
+        .map((o) =>
+          buildRecordItem(
+            'fixed_obligations',
+            o.id,
+            o.title,
+            `Bill · Due ${o.due_date}`,
+            o.amount_cents,
+            o.deleted_at!
+          )
+        ),
+      ...debts
+        .filter((d) => Boolean(d.deleted_at))
+        .map((d) =>
+          buildRecordItem(
+            'debts',
+            d.id,
+            d.counterparty_name,
+            d.direction === 'OWED_BY_ME' ? 'Debt (I Owe)' : 'Debt (Owed to Me)',
+            d.remaining_cents,
+            d.deleted_at!
+          )
+        ),
+    ].sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+
     return {
       isAuthenticated: Boolean(authAccount),
       authAccount: authAccount ?? null,
       profile: profile ?? null,
       accounts: accounts
-        .filter((a) => !a.deleted_at)
+        .filter((a) => !a.deleted_at && !a.archived_at)
         .sort((a, b) => a.sort_order - b.sort_order),
       buckets: activeBuckets,
       categories: categories
-        .filter((c) => !c.deleted_at)
+        .filter((c) => !c.deleted_at && !c.archived_at)
         .sort((a, b) => a.sort_order - b.sort_order),
       transactions: transactions
-        .filter((t) => !t.deleted_at)
+        .filter((t) => !t.deleted_at && !t.archived_at)
         .sort((a, b) => b.occurred_at.localeCompare(a.occurred_at)),
       splitRules: splitRules
         .filter((r) => !r.deleted_at)
@@ -189,12 +348,14 @@ export function useAllocatState(): AllocatState {
         .filter((p) => !p.deleted_at)
         .sort((a, b) => a.sort_order - b.sort_order),
       fixedObligations: fixedObligations
-        .filter((o) => !o.deleted_at)
+        .filter((o) => !o.deleted_at && !o.archived_at)
         .sort((a, b) => a.due_date.localeCompare(b.due_date)),
       debts: debts
-        .filter((d) => !d.deleted_at)
+        .filter((d) => !d.deleted_at && !d.archived_at)
         .sort((a, b) => (a.status === b.status ? 0 : a.status === 'ACTIVE' ? -1 : 1)),
       sharedPotContributors,
+      archivedRecords,
+      trashedRecords,
       pendingSyncCount,
       lastSyncedAt: session.last_synced_at ?? null,
       hasRemoteSession: Boolean(session.token),
@@ -357,6 +518,8 @@ export function useAllocatState(): AllocatState {
       fixedObligations: [],
       debts: [],
       sharedPotContributors: [],
+      archivedRecords: [],
+      trashedRecords: [],
       pendingSyncCount: 0,
       lastSyncedAt: null,
       hasRemoteSession: false,

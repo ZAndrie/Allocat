@@ -58,6 +58,24 @@ export interface SyncTimestamps {
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
+  archived_at?: string | null;
+}
+
+export type ManageableEntityType =
+  | 'transactions'
+  | 'accounts'
+  | 'buckets'
+  | 'categories'
+  | 'fixed_obligations'
+  | 'debts';
+
+export interface ManagedRecordItem {
+  id: string;
+  entityType: ManageableEntityType;
+  title: string;
+  subtitle: string;
+  amountCents: number | null;
+  timestamp: string; // archived_at or deleted_at
 }
 
 export type CurrencyCode = 'PHP' | 'USD' | 'EUR' | 'GBP' | 'JPY' | 'SGD' | 'AUD';

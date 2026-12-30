@@ -28,6 +28,7 @@ class Transaction extends Model
         'receipt_local_id',
         'receipt_remote_url',
         'occurred_at',
+        'archived_at',
         'created_at',
         'updated_at',
         'deleted_at',
@@ -39,6 +40,7 @@ class Transaction extends Model
             'amount_cents' => 'integer',
             'is_shared_pot' => 'boolean',
             'occurred_at' => 'datetime',
+            'archived_at' => 'datetime',
         ];
     }
 }

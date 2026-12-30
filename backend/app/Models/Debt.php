@@ -21,6 +21,7 @@ class Debt extends Model
         'linked_bucket_id',
         'note',
         'status',
+        'archived_at',
         'created_at',
         'updated_at',
         'deleted_at',
@@ -31,6 +32,7 @@ class Debt extends Model
         return [
             'principal_cents' => 'integer',
             'remaining_cents' => 'integer',
+            'archived_at' => 'datetime',
         ];
     }
 }

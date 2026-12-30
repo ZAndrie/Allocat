@@ -22,6 +22,7 @@ import {
   type FinancialNature,
   type FixedObligation,
   type InflowType,
+  type ManageableEntityType,
   type ObligationRecurrence,
   type QuickLogPreset,
   type RolloverMode,
@@ -33,7 +34,7 @@ import {
   type Transaction,
   type UserProfile,
 } from '../core';
-import { apiSyncReset, isApiConfigured } from '../api';
+import { apiSyncHardDelete, apiSyncReset, isApiConfigured } from '../api';
 import { db } from './database';
 import { scheduleBackgroundSync } from './sync';
 
@@ -2108,4 +2109,525 @@ export async function resetAllLocalData(): Promise<void> {
     await db.delete();
     await db.open();
   }
+}
+
+/**
+ * Archive an active record (sets `archived_at` while keeping it out of Trash and restorable).
+ */
+export async function archiveEntity(
+  entityType: ManageableEntityType,
+  id: string
+): Promise<void> {
+  const ts = nowIso();
+  const uid = await getActiveUserId();
+
+  if (entityType === 'accounts') {
+    await db.transaction('rw', [db.userProfile, db.accounts, db.buckets, db.syncOutbox], async () => {
+      const account = await db.accounts.get(id);
+      if (!account || account.deleted_at || account.archived_at) return;
+      const activeAccounts = (
+        await db.accounts.where('user_id').equals(account.user_id).toArray()
+      )
+        .filter((a) => !a.deleted_at && !a.archived_at)
+        .sort((a, b) => a.sort_order - b.sort_order);
+
+      if (activeAccounts.length <= 1) {
+        throw new Error('You must keep at least one active wallet.');
+      }
+
+      const archived: Account = {
+        ...account,
+        is_default: false,
+        archived_at: ts,
+        updated_at: ts,
+      };
+      await db.accounts.put(archived);
+      await queueSync('accounts', archived.id, 'UPSERT', archived);
+
+      if (account.is_default) {
+        const nextPrimary = activeAccounts.find((a) => a.id !== account.id);
+        if (nextPrimary) {
+          const promoted: Account = { ...nextPrimary, is_default: true, updated_at: ts };
+          await db.accounts.put(promoted);
+          await queueSync('accounts', promoted.id, 'UPSERT', promoted);
+        }
+      }
+
+      const profile = await getProfileByUid(uid ?? account.user_id);
+      if (account.current_balance_cents !== 0 && profile) {
+        const personal = (
+          await db.buckets.where('user_id').equals(profile.id).toArray()
+        ).find((b) => !b.deleted_at && !b.archived_at && b.bucket_type === 'PERSONAL_SPENDING');
+        if (personal) {
+          const updatedPersonal: Bucket = {
+            ...personal,
+            current_balance_cents: Math.max(
+              0,
+              personal.current_balance_cents - account.current_balance_cents
+            ),
+            updated_at: ts,
+          };
+          await db.buckets.put(updatedPersonal);
+          await queueSync('buckets', updatedPersonal.id, 'UPSERT', updatedPersonal);
+        }
+      }
+    });
+    return;
+  }
+
+  if (entityType === 'buckets') {
+    const bucket = await db.buckets.get(id);
+    if (!bucket || bucket.deleted_at || bucket.archived_at) return;
+    if (bucket.bucket_type === 'PERSONAL_SPENDING') {
+      throw new Error('Your main Daily Spend bucket cannot be archived.');
+    }
+    const archived: Bucket = { ...bucket, archived_at: ts, updated_at: ts };
+    await db.buckets.put(archived);
+    await queueSync('buckets', archived.id, 'UPSERT', archived);
+    return;
+  }
+
+  if (entityType === 'transactions') {
+    const tx = await db.transactions.get(id);
+    if (!tx || tx.deleted_at || tx.archived_at) return;
+    const archived: Transaction = { ...tx, archived_at: ts, updated_at: ts };
+    await db.transactions.put(archived);
+    await queueSync('transactions', archived.id, 'UPSERT', archived);
+    return;
+  }
+
+  if (entityType === 'categories') {
+    const cat = await db.categories.get(id);
+    if (!cat || cat.deleted_at || cat.archived_at) return;
+    const archived: Category = { ...cat, archived_at: ts, updated_at: ts };
+    await db.categories.put(archived);
+    await queueSync('categories', archived.id, 'UPSERT', archived);
+    return;
+  }
+
+  if (entityType === 'fixed_obligations') {
+    const bill = await db.fixedObligations.get(id);
+    if (!bill || bill.deleted_at || bill.archived_at) return;
+    const archived: FixedObligation = { ...bill, archived_at: ts, updated_at: ts };
+    await db.fixedObligations.put(archived);
+    await queueSync('fixed_obligations', archived.id, 'UPSERT', archived);
+    return;
+  }
+
+  if (entityType === 'debts') {
+    const debt = await db.debts.get(id);
+    if (!debt || debt.deleted_at || debt.archived_at) return;
+    const archived: Debt = { ...debt, archived_at: ts, updated_at: ts };
+    await db.debts.put(archived);
+    await queueSync('debts', archived.id, 'UPSERT', archived);
+  }
+}
+
+/**
+ * Restore an archived record back to active lists (`archived_at = null`).
+ */
+export async function unarchiveEntity(
+  entityType: ManageableEntityType,
+  id: string
+): Promise<void> {
+  const ts = nowIso();
+  const uid = await getActiveUserId();
+
+  if (entityType === 'accounts') {
+    await db.transaction('rw', [db.userProfile, db.accounts, db.buckets, db.syncOutbox], async () => {
+      const account = await db.accounts.get(id);
+      if (!account || account.deleted_at || !account.archived_at) return;
+      const restored: Account = { ...account, archived_at: null, updated_at: ts };
+      await db.accounts.put(restored);
+      await queueSync('accounts', restored.id, 'UPSERT', restored);
+
+      const profile = await getProfileByUid(uid ?? account.user_id);
+      if (account.current_balance_cents !== 0 && profile) {
+        const personal = (
+          await db.buckets.where('user_id').equals(profile.id).toArray()
+        ).find((b) => !b.deleted_at && !b.archived_at && b.bucket_type === 'PERSONAL_SPENDING');
+        if (personal) {
+          const updatedPersonal: Bucket = {
+            ...personal,
+            current_balance_cents:
+              personal.current_balance_cents + account.current_balance_cents,
+            updated_at: ts,
+          };
+          await db.buckets.put(updatedPersonal);
+          await queueSync('buckets', updatedPersonal.id, 'UPSERT', updatedPersonal);
+        }
+      }
+    });
+    return;
+  }
+
+  if (entityType === 'buckets') {
+    const bucket = await db.buckets.get(id);
+    if (!bucket || bucket.deleted_at || !bucket.archived_at) return;
+    const restored: Bucket = { ...bucket, archived_at: null, updated_at: ts };
+    await db.buckets.put(restored);
+    await queueSync('buckets', restored.id, 'UPSERT', restored);
+    return;
+  }
+
+  if (entityType === 'transactions') {
+    const tx = await db.transactions.get(id);
+    if (!tx || tx.deleted_at || !tx.archived_at) return;
+    const restored: Transaction = { ...tx, archived_at: null, updated_at: ts };
+    await db.transactions.put(restored);
+    await queueSync('transactions', restored.id, 'UPSERT', restored);
+    return;
+  }
+
+  if (entityType === 'categories') {
+    const cat = await db.categories.get(id);
+    if (!cat || cat.deleted_at || !cat.archived_at) return;
+    const restored: Category = { ...cat, archived_at: null, updated_at: ts };
+    await db.categories.put(restored);
+    await queueSync('categories', restored.id, 'UPSERT', restored);
+    return;
+  }
+
+  if (entityType === 'fixed_obligations') {
+    const bill = await db.fixedObligations.get(id);
+    if (!bill || bill.deleted_at || !bill.archived_at) return;
+    const restored: FixedObligation = { ...bill, archived_at: null, updated_at: ts };
+    await db.fixedObligations.put(restored);
+    await queueSync('fixed_obligations', restored.id, 'UPSERT', restored);
+    return;
+  }
+
+  if (entityType === 'debts') {
+    const debt = await db.debts.get(id);
+    if (!debt || debt.deleted_at || !debt.archived_at) return;
+    const restored: Debt = { ...debt, archived_at: null, updated_at: ts };
+    await db.debts.put(restored);
+    await queueSync('debts', restored.id, 'UPSERT', restored);
+  }
+}
+
+/**
+ * Bulk-archives active transactions older than `olderThanDays` (default 90 days).
+ */
+export async function archiveOldTransactions(olderThanDays = 90): Promise<number> {
+  const uid = await getActiveUserId();
+  if (!uid) return 0;
+
+  const cutoffMs = Date.now() - olderThanDays * 24 * 60 * 60 * 1000;
+  const ts = nowIso();
+  const candidates = (await db.transactions.where('user_id').equals(uid).toArray()).filter(
+    (t) => !t.deleted_at && !t.archived_at && Date.parse(t.occurred_at) < cutoffMs
+  );
+
+  if (candidates.length === 0) return 0;
+
+  await db.transaction('rw', [db.transactions, db.syncOutbox], async () => {
+    for (const tx of candidates) {
+      const archived: Transaction = { ...tx, archived_at: ts, updated_at: ts };
+      await db.transactions.put(archived);
+      await queueSync('transactions', archived.id, 'UPSERT', archived);
+    }
+  });
+
+  return candidates.length;
+}
+
+/**
+ * Soft-deletes any manageable entity into the Trash tab (`deleted_at = now`).
+ */
+export async function softDeleteEntity(
+  entityType: ManageableEntityType,
+  id: string
+): Promise<void> {
+  const ts = nowIso();
+
+  if (entityType === 'transactions') {
+    await deleteTransaction(id);
+    return;
+  }
+  if (entityType === 'accounts') {
+    const acc = await db.accounts.get(id);
+    if (!acc || acc.deleted_at) return;
+    if (acc.archived_at) {
+      const deleted: Account = { ...acc, deleted_at: ts, updated_at: ts };
+      await db.accounts.put(deleted);
+      await queueSync('accounts', deleted.id, 'DELETE', deleted);
+      return;
+    }
+    await deleteAccount(id);
+    return;
+  }
+  if (entityType === 'categories') {
+    await deleteCategory(id);
+    return;
+  }
+  if (entityType === 'buckets') {
+    const bucket = await db.buckets.get(id);
+    if (!bucket || bucket.deleted_at) return;
+    if (bucket.bucket_type === 'PERSONAL_SPENDING') {
+      throw new Error('Your main Daily Spend bucket cannot be deleted.');
+    }
+    const deleted: Bucket = { ...bucket, deleted_at: ts, updated_at: ts };
+    await db.buckets.put(deleted);
+    await queueSync('buckets', deleted.id, 'DELETE', deleted);
+    return;
+  }
+  if (entityType === 'fixed_obligations') {
+    const bill = await db.fixedObligations.get(id);
+    if (!bill || bill.deleted_at) return;
+    const deleted: FixedObligation = { ...bill, deleted_at: ts, updated_at: ts };
+    await db.fixedObligations.put(deleted);
+    await queueSync('fixed_obligations', deleted.id, 'DELETE', deleted);
+    return;
+  }
+  if (entityType === 'debts') {
+    const debt = await db.debts.get(id);
+    if (!debt || debt.deleted_at) return;
+    const deleted: Debt = { ...debt, deleted_at: ts, updated_at: ts };
+    await db.debts.put(deleted);
+    await queueSync('debts', deleted.id, 'DELETE', deleted);
+  }
+}
+
+/**
+ * Restores a soft-deleted record from Trash back to active (or its archived state).
+ */
+export async function restoreFromTrash(
+  entityType: ManageableEntityType,
+  id: string
+): Promise<void> {
+  const ts = nowIso();
+  const uid = await getActiveUserId();
+
+  if (entityType === 'accounts') {
+    await db.transaction('rw', [db.userProfile, db.accounts, db.buckets, db.syncOutbox], async () => {
+      const acc = await db.accounts.get(id);
+      if (!acc || !acc.deleted_at) return;
+      const restored: Account = {
+        ...acc,
+        deleted_at: null,
+        archived_at: null,
+        updated_at: ts,
+      };
+      await db.accounts.put(restored);
+      await queueSync('accounts', restored.id, 'UPSERT', restored);
+
+      const profile = await getProfileByUid(uid ?? acc.user_id);
+      if (acc.current_balance_cents !== 0 && profile) {
+        const personal = (
+          await db.buckets.where('user_id').equals(profile.id).toArray()
+        ).find((b) => !b.deleted_at && !b.archived_at && b.bucket_type === 'PERSONAL_SPENDING');
+        if (personal) {
+          const updatedPersonal: Bucket = {
+            ...personal,
+            current_balance_cents: personal.current_balance_cents + acc.current_balance_cents,
+            updated_at: ts,
+          };
+          await db.buckets.put(updatedPersonal);
+          await queueSync('buckets', updatedPersonal.id, 'UPSERT', updatedPersonal);
+        }
+      }
+    });
+    return;
+  }
+
+  if (entityType === 'transactions') {
+    await db.transaction(
+      'rw',
+      [db.transactions, db.accounts, db.buckets, db.syncOutbox],
+      async () => {
+        const tx = await db.transactions.get(id);
+        if (!tx || !tx.deleted_at) return;
+
+        // Re-apply balance delta that deleteTransaction() previously reversed
+        if (tx.transaction_type === 'EXPENSE') {
+          if (tx.account_id) {
+            const acc = await db.accounts.get(tx.account_id);
+            if (acc && !acc.deleted_at) {
+              const updatedAcc: Account = {
+                ...acc,
+                current_balance_cents: acc.current_balance_cents - tx.amount_cents,
+                updated_at: ts,
+              };
+              await db.accounts.put(updatedAcc);
+              await queueSync('accounts', updatedAcc.id, 'UPSERT', updatedAcc);
+            }
+          }
+          if (tx.bucket_id) {
+            const bkt = await db.buckets.get(tx.bucket_id);
+            if (bkt && !bkt.deleted_at) {
+              const updatedBkt: Bucket = {
+                ...bkt,
+                current_balance_cents: bkt.current_balance_cents - tx.amount_cents,
+                updated_at: ts,
+              };
+              await db.buckets.put(updatedBkt);
+              await queueSync('buckets', updatedBkt.id, 'UPSERT', updatedBkt);
+            }
+          }
+        } else if (tx.transaction_type === 'INCOME') {
+          if (tx.account_id) {
+            const acc = await db.accounts.get(tx.account_id);
+            if (acc && !acc.deleted_at) {
+              const updatedAcc: Account = {
+                ...acc,
+                current_balance_cents: acc.current_balance_cents + tx.amount_cents,
+                updated_at: ts,
+              };
+              await db.accounts.put(updatedAcc);
+              await queueSync('accounts', updatedAcc.id, 'UPSERT', updatedAcc);
+            }
+          }
+          if (tx.bucket_id) {
+            const bkt = await db.buckets.get(tx.bucket_id);
+            if (bkt && !bkt.deleted_at) {
+              const updatedBkt: Bucket = {
+                ...bkt,
+                current_balance_cents: bkt.current_balance_cents + tx.amount_cents,
+                updated_at: ts,
+              };
+              await db.buckets.put(updatedBkt);
+              await queueSync('buckets', updatedBkt.id, 'UPSERT', updatedBkt);
+            }
+          }
+        }
+
+        const restored: Transaction = {
+          ...tx,
+          deleted_at: null,
+          archived_at: null,
+          updated_at: ts,
+        };
+        await db.transactions.put(restored);
+        await queueSync('transactions', restored.id, 'UPSERT', restored);
+      }
+    );
+    return;
+  }
+
+  if (entityType === 'buckets') {
+    const b = await db.buckets.get(id);
+    if (!b || !b.deleted_at) return;
+    const restored: Bucket = { ...b, deleted_at: null, archived_at: null, updated_at: ts };
+    await db.buckets.put(restored);
+    await queueSync('buckets', restored.id, 'UPSERT', restored);
+    return;
+  }
+
+  if (entityType === 'categories') {
+    const c = await db.categories.get(id);
+    if (!c || !c.deleted_at) return;
+    const restored: Category = { ...c, deleted_at: null, archived_at: null, updated_at: ts };
+    await db.categories.put(restored);
+    await queueSync('categories', restored.id, 'UPSERT', restored);
+    return;
+  }
+
+  if (entityType === 'fixed_obligations') {
+    const o = await db.fixedObligations.get(id);
+    if (!o || !o.deleted_at) return;
+    const restored: FixedObligation = { ...o, deleted_at: null, archived_at: null, updated_at: ts };
+    await db.fixedObligations.put(restored);
+    await queueSync('fixed_obligations', restored.id, 'UPSERT', restored);
+    return;
+  }
+
+  if (entityType === 'debts') {
+    const d = await db.debts.get(id);
+    if (!d || !d.deleted_at) return;
+    const restored: Debt = { ...d, deleted_at: null, archived_at: null, updated_at: ts };
+    await db.debts.put(restored);
+    await queueSync('debts', restored.id, 'UPSERT', restored);
+  }
+}
+
+/**
+ * Permanently removes a single trashed record from local IndexedDB and Neon PostgreSQL.
+ * Only items already in Trash (`deleted_at !== null`) may be hard-deleted.
+ */
+export async function hardDeleteFromTrash(
+  entityType: ManageableEntityType,
+  id: string
+): Promise<void> {
+  const session = await db.authSession.get('current');
+
+  // Verify locally that item is actually in Trash before removing
+  const tableMap = {
+    transactions: db.transactions,
+    accounts: db.accounts,
+    buckets: db.buckets,
+    categories: db.categories,
+    fixed_obligations: db.fixedObligations,
+    debts: db.debts,
+  } as const;
+
+  const table = tableMap[entityType];
+  const existing = await table.get(id);
+  if (!existing || !existing.deleted_at) {
+    throw new Error('Only items inside Trash can be permanently deleted.');
+  }
+
+  if (session?.token && isApiConfigured()) {
+    try {
+      await apiSyncHardDelete(session.token, {
+        items: [{ entity_type: entityType, entity_id: id }],
+      });
+    } catch {
+      // Best-effort remote hard delete if offline or item was never pushed remotely
+    }
+  }
+
+  await table.delete(id);
+}
+
+/**
+ * Permanently removes ALL items currently in Trash for the active user (local + Neon).
+ */
+export async function emptyTrash(): Promise<number> {
+  const session = await db.authSession.get('current');
+  const uid = session?.user_id;
+  if (!uid) return 0;
+
+  if (session?.token && isApiConfigured()) {
+    try {
+      await apiSyncHardDelete(session.token, { empty_trash: true });
+    } catch {
+      // Best-effort remote purge
+    }
+  }
+
+  let count = 0;
+  await db.transaction(
+    'rw',
+    [
+      db.transactions,
+      db.accounts,
+      db.buckets,
+      db.categories,
+      db.fixedObligations,
+      db.debts,
+    ],
+    async () => {
+      const tables = [
+        db.transactions,
+        db.accounts,
+        db.buckets,
+        db.categories,
+        db.fixedObligations,
+        db.debts,
+      ] as const;
+
+      for (const tbl of tables) {
+        const trashed = (await tbl.where('user_id').equals(uid).toArray()).filter((r) =>
+          Boolean(r.deleted_at)
+        );
+        if (trashed.length > 0) {
+          count += trashed.length;
+          await tbl.bulkDelete(trashed.map((r) => r.id));
+        }
+      }
+    }
+  );
+
+  return count;
 }

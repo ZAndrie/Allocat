@@ -167,7 +167,11 @@ async function runSyncInternal(options: { forceFullPull?: boolean }): Promise<Sy
     let finalServerTime: string | undefined;
 
     while (page <= 50) {
-      const pullRes = await apiSyncPull(token, since, { page, limit: 500 });
+      const pullRes = await apiSyncPull(token, since, {
+        page,
+        limit: 500,
+        includeTrashed: Boolean(options.forceFullPull),
+      });
       finalServerTime = pullRes.server_time;
 
       const pagePulledCount =

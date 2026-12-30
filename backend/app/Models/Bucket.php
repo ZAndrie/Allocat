@@ -24,6 +24,7 @@ class Bucket extends Model
         'icon',
         'color',
         'share_token',
+        'archived_at',
         'created_at',
         'updated_at',
         'deleted_at',
@@ -35,6 +36,7 @@ class Bucket extends Model
             'current_balance_cents' => 'integer',
             'target_amount_cents' => 'integer',
             'is_locked' => 'boolean',
+            'archived_at' => 'datetime',
         ];
     }
 

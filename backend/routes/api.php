@@ -49,6 +49,7 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/sync/push', [SyncController::class, 'push'])->middleware('throttle:120,1');
         Route::get('/sync/pull', [SyncController::class, 'pull'])->middleware('throttle:120,1');
         Route::post('/sync/reset', [SyncController::class, 'reset'])->middleware('throttle:10,1');
+        Route::post('/sync/hard-delete', [SyncController::class, 'hardDelete'])->middleware('throttle:30,1');
 
         // Paginated ledger query endpoint
         Route::get('/transactions', [TransactionController::class, 'index'])->middleware('throttle:120,1');

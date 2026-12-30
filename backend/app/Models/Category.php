@@ -20,6 +20,7 @@ class Category extends Model
         'color',
         'is_system',
         'sort_order',
+        'archived_at',
         'created_at',
         'updated_at',
         'deleted_at',
@@ -30,6 +31,7 @@ class Category extends Model
         return [
             'is_system' => 'boolean',
             'sort_order' => 'integer',
+            'archived_at' => 'datetime',
         ];
     }
 }

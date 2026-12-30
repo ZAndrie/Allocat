@@ -33,6 +33,15 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v1.6.0-archive-and-trash` — Archive Storage & Soft-Delete / Trash / Hard-Delete Lifecycle (2026-12-30)
+- **Summary**: Added full-stack Archive storage for old or completed records plus a dedicated Trash tab supporting soft-delete, restore, individual hard-delete, and Empty Trash across both local Dexie IndexedDB and Neon PostgreSQL.
+- **Highlights**:
+  - **Database & Sync Hard-Delete API (`2026_12_30_000001_add_archived_at_to_financial_tables.php`, `SyncController.php`, `routes/api.php`, `ArchiveAndTrashTest.php`)**: Added `archived_at` columns across 6 financial tables (`accounts`, `buckets`, `categories`, `transactions`, `fixed_obligations`, `debts`), wired `archived_at` delta sync + `?include_trashed=1`, and built `POST /api/v1/sync/hard-delete` (strictly enforcing server-side that only already-trashed rows owned by the authenticated user can be permanently deleted).
+  - **Frontend Archive & Trash Engine (`core/types.ts`, `db/hooks.ts`, `db/repository.ts`, `api/syncApi.ts`)**: Added `archiveEntity`, `unarchiveEntity`, `archiveOldTransactions(90)`, `softDeleteEntity`, `restoreFromTrash` (with balance reconciliation), `hardDeleteFromTrash`, and `emptyTrash`.
+  - **Archive & Trash UI (`LedgerPage.tsx`, `WalletsPage.tsx`, `WorkspaceLayout.tsx`)**: Added **Transactions / Archive / Trash** tabs on `/ledger` (with entity filters, 1-click *Archive older than 90 days*, *Restore*, *Delete Forever*, and *Empty Trash* confirmations), inline Archive buttons on Wallets and Transactions, and a quick **Archive & Trash** sidebar link with live Trash badge.
+
+---
+
 ## `v1.5.4-wallet-and-category-tabs` — Direct Wallet & Category Management Tabs (2026-12-30)
 - **Summary**: Added direct edit, set-primary, balance adjustment, and delete controls right on every wallet card, plus a dedicated **Categories** tab inside `WalletsPage` so users can manage both wallets and spending categories in one place without going to Settings.
 - **Highlights**:

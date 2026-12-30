@@ -68,12 +68,13 @@ export async function apiSyncPush(
 export async function apiSyncPull(
   token: string,
   since?: string | null,
-  options: { page?: number; limit?: number } = {}
+  options: { page?: number; limit?: number; includeTrashed?: boolean } = {}
 ): Promise<SyncPullResponse> {
   const params = new URLSearchParams();
   if (since) params.set('since', since);
   if (options.page && options.page > 1) params.set('page', String(options.page));
   if (options.limit) params.set('limit', String(options.limit));
+  if (options.includeTrashed) params.set('include_trashed', '1');
   const qs = params.toString() ? `?${params.toString()}` : '';
   return apiRequest<SyncPullResponse>(`/sync/pull${qs}`, {
     method: 'GET',
@@ -91,5 +92,25 @@ export async function apiSyncReset(token: string): Promise<SyncResetResponse> {
   return apiRequest<SyncResetResponse>('/sync/reset', {
     method: 'POST',
     token,
+  });
+}
+
+export interface SyncHardDeleteResponse {
+  message: string;
+  deleted_count: number;
+  skipped: Array<{ entity_id: string; reason: string }>;
+  server_time: string;
+}
+
+export async function apiSyncHardDelete(
+  token: string,
+  payload:
+    | { empty_trash: true }
+    | { items: Array<{ entity_type: string; entity_id: string }> }
+): Promise<SyncHardDeleteResponse> {
+  return apiRequest<SyncHardDeleteResponse>('/sync/hard-delete', {
+    method: 'POST',
+    token,
+    body: payload as Record<string, unknown>,
   });
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  Archive,
   ArrowLeftRight,
   CheckCircle2,
   ChevronRight,
@@ -32,6 +33,7 @@ import {
   type FinancialNature,
 } from '../../core';
 import {
+  archiveEntity,
   createAccount,
   createBucket,
   createCategory,
@@ -590,15 +592,40 @@ export function WalletsPage({ state }: WalletsPageProps) {
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
                         {state.accounts.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => setDeleteTarget({ kind: 'ACCOUNT', item: acc })}
-                            aria-label={`Delete ${acc.name}`}
-                            title="Delete wallet"
-                            className="rounded-lg p-1 opacity-70 hover:opacity-100 hover:text-rose-400 transition cursor-pointer"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  await archiveEntity('accounts', acc.id);
+                                  showToast({
+                                    message: `Archived "${acc.name}" — restore anytime in Archive`,
+                                    tone: 'info',
+                                  });
+                                } catch (err) {
+                                  showToast({
+                                    message:
+                                      err instanceof Error ? err.message : 'Could not archive wallet.',
+                                    tone: 'error',
+                                  });
+                                }
+                              }}
+                              aria-label={`Archive ${acc.name}`}
+                              title="Archive wallet"
+                              className="rounded-lg p-1 opacity-70 hover:opacity-100 transition cursor-pointer"
+                            >
+                              <Archive className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDeleteTarget({ kind: 'ACCOUNT', item: acc })}
+                              aria-label={`Move ${acc.name} to Trash`}
+                              title="Move wallet to Trash"
+                              className="rounded-lg p-1 opacity-70 hover:opacity-100 hover:text-rose-400 transition cursor-pointer"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </>
                         )}
                       </div>
                     </div>
@@ -1636,10 +1663,10 @@ export function WalletsPage({ state }: WalletsPageProps) {
         }
         description={
           deleteTarget?.kind === 'ACCOUNT'
-            ? 'This removes the wallet from your active list. Past transactions remain in your ledger history.'
-            : 'Past transactions that used this category will stay in your ledger under Uncategorized.'
+            ? 'This moves the wallet to Trash so you can restore or permanently delete it anytime from Archive & Trash.'
+            : 'This moves the category to Trash. You can restore or permanently delete it anytime from Archive & Trash.'
         }
-        confirmLabel={deleteTarget?.kind === 'ACCOUNT' ? 'Delete wallet' : 'Delete category'}
+        confirmLabel={deleteTarget?.kind === 'ACCOUNT' ? 'Move to Trash' : 'Move to Trash'}
         onCancel={() => setDeleteTarget(null)}
         onConfirm={() => void handleConfirmDelete()}
       />

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link, NavLink, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import {
+  Archive,
   BarChart3,
   CheckCircle2,
   LayoutDashboard,
@@ -169,6 +170,34 @@ export function WorkspaceLayout({
           ))}
 
           <div className="pt-4 mt-4 border-t space-y-1" style={{ borderColor: 'var(--ws-border)' }}>
+            <NavLink to="/ledger?tab=archive" className={sidebarLinkClass} style={sidebarLinkStyle}>
+              {() => {
+                const isArchiveRoute =
+                  location.pathname === '/ledger' &&
+                  (location.search.includes('tab=archive') ||
+                    location.search.includes('tab=trash'));
+                return (
+                  <>
+                    <Archive
+                      className="h-4 w-4 shrink-0"
+                      style={{ color: isArchiveRoute ? 'var(--ws-accent)' : 'var(--ws-text-muted)' }}
+                    />
+                    <span className="flex-1 truncate">Archive &amp; Trash</span>
+                    {state.trashedRecords.length > 0 && (
+                      <span
+                        style={{
+                          backgroundColor: 'var(--ws-surface-muted)',
+                          color: 'var(--ws-text-muted)',
+                        }}
+                        className="rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums"
+                      >
+                        {state.trashedRecords.length}
+                      </span>
+                    )}
+                  </>
+                );
+              }}
+            </NavLink>
             <NavLink to="/settings" className={sidebarLinkClass} style={sidebarLinkStyle}>
               {({ isActive }) => (
                 <>

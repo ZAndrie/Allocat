@@ -21,6 +21,7 @@ class FixedObligation extends Model
         'is_paid',
         'paid_transaction_id',
         'google_calendar_event_id',
+        'archived_at',
         'created_at',
         'updated_at',
         'deleted_at',
@@ -31,6 +32,7 @@ class FixedObligation extends Model
         return [
             'amount_cents' => 'integer',
             'is_paid' => 'boolean',
+            'archived_at' => 'datetime',
         ];
     }
 }

@@ -55,7 +55,7 @@ class SyncController extends Controller
     private const ENTITY_MAP = [
         'accounts' => [
             'model' => Account::class,
-            'columns' => ['name', 'account_type', 'current_balance_cents', 'is_default', 'sort_order'],
+            'columns' => ['name', 'account_type', 'current_balance_cents', 'is_default', 'sort_order', 'archived_at'],
         ],
         'buckets' => [
             'model' => Bucket::class,
@@ -68,11 +68,12 @@ class SyncController extends Controller
                 'is_locked',
                 'icon',
                 'color',
+                'archived_at',
             ],
         ],
         'categories' => [
             'model' => Category::class,
-            'columns' => ['domain', 'name', 'financial_nature', 'icon', 'color', 'is_system', 'sort_order'],
+            'columns' => ['domain', 'name', 'financial_nature', 'icon', 'color', 'is_system', 'sort_order', 'archived_at'],
         ],
         'debts' => [
             'model' => Debt::class,
@@ -85,6 +86,7 @@ class SyncController extends Controller
                 'linked_bucket_id',
                 'note',
                 'status',
+                'archived_at',
             ],
         ],
         'transactions' => [
@@ -105,6 +107,7 @@ class SyncController extends Controller
                 'receipt_local_id',
                 'receipt_remote_url',
                 'occurred_at',
+                'archived_at',
             ],
         ],
         'split_rules' => [
@@ -142,6 +145,7 @@ class SyncController extends Controller
                 'category_id',
                 'is_paid',
                 'paid_transaction_id',
+                'archived_at',
             ],
         ],
         'streaks' => [
@@ -287,6 +291,8 @@ class SyncController extends Controller
 
             if ($since !== null) {
                 $query->withTrashed()->where('updated_at', '>', $since);
+            } elseif ($request->boolean('include_trashed', false)) {
+                $query->withTrashed();
             }
 
             $rows = $query
@@ -350,6 +356,84 @@ class SyncController extends Controller
             'message' => 'Budget data reset cleanly.',
             'server_time' => $now->toISOString(),
             'user' => (new UserResource($user->refresh()))->resolve($request),
+        ]);
+    }
+
+    /**
+     * Permanently delete (hard-delete) records that are ALREADY in Trash (`deleted_at IS NOT NULL`)
+     * for the authenticated user. Active or archived records cannot be hard-deleted directly.
+     */
+    public function hardDelete(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'empty_trash' => ['sometimes', 'boolean'],
+            'items' => ['sometimes', 'array', 'max:200'],
+            'items.*.entity_type' => ['required_with:items', 'string'],
+            'items.*.entity_id' => ['required_with:items', 'uuid'],
+        ]);
+
+        $emptyTrash = (bool) ($validated['empty_trash'] ?? false);
+        $items = (array) ($validated['items'] ?? []);
+
+        if (! $emptyTrash && $items === []) {
+            return response()->json([
+                'message' => 'Provide either empty_trash=true or a non-empty list of trashed items.',
+            ], 422);
+        }
+
+        $deletedCount = 0;
+        $skipped = [];
+
+        DB::transaction(function () use ($user, $emptyTrash, $items, &$deletedCount, &$skipped): void {
+            if ($emptyTrash) {
+                foreach (self::ENTITY_MAP as $config) {
+                    /** @var class-string<Model> $modelClass */
+                    $modelClass = $config['model'];
+                    $deletedCount += $modelClass::onlyTrashed()
+                        ->where('user_id', $user->id)
+                        ->forceDelete();
+                }
+
+                return;
+            }
+
+            foreach ($items as $item) {
+                $entityType = (string) $item['entity_type'];
+                $entityId = (string) $item['entity_id'];
+                $config = self::ENTITY_MAP[$entityType] ?? null;
+
+                if ($config === null) {
+                    $skipped[] = ['entity_id' => $entityId, 'reason' => 'Unsupported entity type.'];
+                    continue;
+                }
+
+                /** @var class-string<Model> $modelClass */
+                $modelClass = $config['model'];
+                $row = $modelClass::onlyTrashed()
+                    ->where('id', $entityId)
+                    ->where('user_id', $user->id)
+                    ->first();
+
+                if ($row === null) {
+                    $skipped[] = ['entity_id' => $entityId, 'reason' => 'Item not found in Trash.'];
+                    continue;
+                }
+
+                $row->forceDelete();
+                $deletedCount++;
+            }
+        });
+
+        return response()->json([
+            'message' => $emptyTrash
+                ? 'Trash emptied permanently.'
+                : ($deletedCount > 0 ? 'Deleted permanently.' : 'No trashed items were deleted.'),
+            'deleted_count' => $deletedCount,
+            'skipped' => $skipped,
+            'server_time' => CarbonImmutable::now('UTC')->toISOString(),
         ]);
     }
 
@@ -520,6 +604,10 @@ class SyncController extends Controller
             }
         }
 
+        if (array_key_exists('archived_at', $attributes)) {
+            $attributes['archived_at'] = $this->parseTimestamp($attributes['archived_at']);
+        }
+
         if ($modelClass === Transaction::class) {
             if (isset($attributes['occurred_at'])) {
                 $attributes['occurred_at'] = $this->parseTimestamp($attributes['occurred_at']) ?? CarbonImmutable::now('UTC');
@@ -610,7 +698,7 @@ class SyncController extends Controller
     {
         $arr = $row->toArray();
 
-        foreach (['occurred_at', 'created_at', 'updated_at', 'deleted_at'] as $tsKey) {
+        foreach (['occurred_at', 'archived_at', 'created_at', 'updated_at', 'deleted_at'] as $tsKey) {
             if (array_key_exists($tsKey, $arr) && $arr[$tsKey] !== null) {
                 $arr[$tsKey] = CarbonImmutable::parse($arr[$tsKey])->utc()->toISOString();
             }
