@@ -245,10 +245,7 @@ export function GoogleSyncPanel({ hasRemoteSession, isDarkTheme }: GoogleSyncPan
           }}
           className="rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed"
         >
-          Google OAuth credentials are not set yet. Add <code className="font-mono">VITE_GOOGLE_CLIENT_ID</code>{' '}
-          in Vercel and <code className="font-mono">GOOGLE_CLIENT_ID</code> /{' '}
-          <code className="font-mono">GOOGLE_CLIENT_SECRET</code> in Azure Container Apps to activate
-          Google Sign-In and Workspace Sync.
+          Google Workspace Sync is temporarily unavailable. Refresh the page or try again shortly.
         </div>
       )}
 

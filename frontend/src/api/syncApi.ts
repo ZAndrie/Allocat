@@ -80,3 +80,16 @@ export async function apiSyncPull(
     token,
   });
 }
+
+export interface SyncResetResponse {
+  message: string;
+  server_time: string;
+  user: ApiUser;
+}
+
+export async function apiSyncReset(token: string): Promise<SyncResetResponse> {
+  return apiRequest<SyncResetResponse>('/sync/reset', {
+    method: 'POST',
+    token,
+  });
+}

@@ -147,7 +147,7 @@ export async function requestGoogleAuthCode(scope: string): Promise<string> {
   const clientId = getGoogleClientId();
   if (!clientId) {
     throw new Error(
-      'Google Sign-In is not configured yet. Add VITE_GOOGLE_CLIENT_ID in Vercel and GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET in Azure.'
+      'Google Sign-In is temporarily unavailable. Please refresh the page or sign in with your email and password.'
     );
   }
 

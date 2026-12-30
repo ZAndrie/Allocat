@@ -179,7 +179,8 @@ export function computeSpendingBreakdown(input: {
     const key = toLocalDateKey(tx.occurred_at);
     if (key < startKey || key > input.todayDateKey) continue;
 
-    const cid = tx.category_id ?? 'uncategorized';
+    const cid =
+      tx.category_id && catMap.has(tx.category_id) ? tx.category_id : 'uncategorized';
     const cur = agg.get(cid) ?? { total: 0, count: 0 };
     cur.total += tx.amount_cents;
     cur.count += 1;
@@ -203,7 +204,7 @@ export function computeSpendingBreakdown(input: {
 
       return {
         categoryId: cid,
-        name: cat?.name ?? 'Other',
+        name: cat?.name ?? 'Uncategorized',
         icon: cat?.icon ?? 'Tag',
         color: cat?.color ?? '#64748B',
         domain: cat?.domain ?? 'PERSONAL_DISCRETIONARY',

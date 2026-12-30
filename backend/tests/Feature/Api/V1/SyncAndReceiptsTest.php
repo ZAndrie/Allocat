@@ -414,4 +414,77 @@ class SyncAndReceiptsTest extends TestCase
             ->assertJsonPath('pagination.has_more', false)
             ->assertJsonCount(5, 'transactions');
     }
+
+    public function test_sync_reset_soft_deletes_only_current_users_financial_data_and_resets_onboarding(): void
+    {
+        $alice = User::factory()->create(['onboarding_completed' => true]);
+        $bob = User::factory()->create(['onboarding_completed' => true]);
+
+        $aliceToken = $alice->createToken('alice')->plainTextToken;
+        $bobToken = $bob->createToken('bob')->plainTextToken;
+        $now = now()->utc()->toISOString();
+
+        $this->withToken($aliceToken)->postJson('/api/v1/sync/push', [
+            'mutations' => [
+                [
+                    'seq' => 1,
+                    'entity_type' => 'accounts',
+                    'entity_id' => (string) Str::uuid(),
+                    'operation' => 'UPSERT',
+                    'payload' => [
+                        'name' => 'Alice Cash',
+                        'account_type' => 'CASH',
+                        'current_balance_cents' => 50000,
+                        'is_default' => true,
+                        'sort_order' => 0,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ],
+                ],
+            ],
+        ])->assertOk();
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($bobToken)->postJson('/api/v1/sync/push', [
+            'mutations' => [
+                [
+                    'seq' => 1,
+                    'entity_type' => 'accounts',
+                    'entity_id' => (string) Str::uuid(),
+                    'operation' => 'UPSERT',
+                    'payload' => [
+                        'name' => 'Bob Cash',
+                        'account_type' => 'CASH',
+                        'current_balance_cents' => 90000,
+                        'is_default' => true,
+                        'sort_order' => 0,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ],
+                ],
+            ],
+        ])->assertOk();
+
+        // Alice resets her budget data
+        $this->app['auth']->forgetGuards();
+        $this->withToken($aliceToken)
+            ->postJson('/api/v1/sync/reset')
+            ->assertOk()
+            ->assertJsonPath('user.onboarding_completed', false);
+
+        // Alice's full sync pull now returns 0 active accounts
+        $this->withToken($aliceToken)
+            ->getJson('/api/v1/sync/pull')
+            ->assertOk()
+            ->assertJsonPath('user_profile.onboarding_completed', false)
+            ->assertJsonCount(0, 'accounts');
+
+        // Bob's data is completely untouched
+        $this->app['auth']->forgetGuards();
+        $this->withToken($bobToken)
+            ->getJson('/api/v1/sync/pull')
+            ->assertOk()
+            ->assertJsonPath('user_profile.onboarding_completed', true)
+            ->assertJsonCount(1, 'accounts');
+    }
 }

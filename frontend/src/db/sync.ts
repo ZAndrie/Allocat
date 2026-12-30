@@ -205,7 +205,7 @@ async function runSyncInternal(options: { forceFullPull?: boolean }): Promise<Sy
           db.sharedPotContributors,
         ],
         async () => {
-          // Sync authenticated account metadata on first page
+          // Sync authenticated account metadata on first page (preserving Google & password flags)
           if (page === 1 && pullRes.user) {
             const existingAcc = await db.authAccounts.get(pullRes.user.id);
             await db.authAccounts.put({
@@ -216,6 +216,10 @@ async function runSyncInternal(options: { forceFullPull?: boolean }): Promise<Sy
               last_name: pullRes.user.last_name,
               contact_number: pullRes.user.contact_number,
               display_name: pullRes.user.display_name,
+              google_linked: Boolean(pullRes.user.google_linked),
+              google_email: pullRes.user.google_email ?? null,
+              avatar_url: pullRes.user.avatar_url ?? null,
+              has_password: pullRes.user.has_password ?? existingAcc?.has_password ?? true,
               password_hash: existingAcc?.password_hash ?? '',
               is_demo: Boolean(pullRes.user.is_demo),
               created_at: pullRes.user.created_at,
@@ -288,7 +292,18 @@ async function runSyncInternal(options: { forceFullPull?: boolean }): Promise<Sy
       return { status: 'offline', pushedCount, pulledCount: 0 };
     }
     if (err instanceof ApiHttpError && err.status === 401) {
-      // Token expired or revoked server-side — clear session cleanly
+      // Token expired or revoked server-side — clear session and tab/idle markers cleanly
+      try {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.removeItem('allocat_last_activity_at');
+        }
+        if (typeof sessionStorage !== 'undefined') {
+          sessionStorage.removeItem('allocat_tab_session_user');
+          sessionStorage.removeItem('allocat_tab_alive_at');
+        }
+      } catch {
+        // Ignore storage failures
+      }
       await db.authSession.delete('current');
       return {
         status: 'unauthenticated',

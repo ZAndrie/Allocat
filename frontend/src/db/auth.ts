@@ -349,7 +349,14 @@ export async function registerAccount(input: {
         passwordConfirmation: input.passwordConfirmation ?? input.password,
       });
       const record = await persistRemoteAuthSession(response.user, response.token, input.password);
-      void syncNow({ forceFullPull: true });
+      // On a fresh browser with no local profile yet, wait for the initial cloud pull
+      // so existing users never flash Onboarding or duplicate starter wallets.
+      const hasLocalProfile = Boolean(await db.userProfile.get(record.id));
+      if (!hasLocalProfile) {
+        await syncNow({ forceFullPull: true });
+      } else {
+        void syncNow({ forceFullPull: true });
+      }
       return record;
     } catch (err) {
       if (!(err instanceof ApiNetworkError)) {
@@ -417,7 +424,14 @@ export async function loginAccount(input: {
         password: input.password,
       });
       const record = await persistRemoteAuthSession(response.user, response.token, input.password);
-      void syncNow({ forceFullPull: true });
+      // On a fresh browser with no local profile yet, wait for the initial cloud pull
+      // so existing users never flash Onboarding or duplicate starter wallets.
+      const hasLocalProfile = Boolean(await db.userProfile.get(record.id));
+      if (!hasLocalProfile) {
+        await syncNow({ forceFullPull: true });
+      } else {
+        void syncNow({ forceFullPull: true });
+      }
       return record;
     } catch (err) {
       if (!(err instanceof ApiNetworkError)) {
@@ -462,7 +476,12 @@ export async function loginWithGoogleAccount(code: string): Promise<AuthAccountR
 
   const response = await apiGoogleAuthenticate(code);
   const record = await persistRemoteAuthSession(response.user, response.token);
-  void syncNow({ forceFullPull: true });
+  const hasLocalProfile = Boolean(await db.userProfile.get(record.id));
+  if (!hasLocalProfile) {
+    await syncNow({ forceFullPull: true });
+  } else {
+    void syncNow({ forceFullPull: true });
+  }
   return record;
 }
 
@@ -714,7 +733,10 @@ export async function logoutAccount(opts?: {
   clearSessionActivity();
   clearTabSessionMarkers();
   broadcastSessionLogout();
-  await db.authSession.delete('current');
+  await db.transaction('rw', [db.authSession, db.syncOutbox], async () => {
+    await db.syncOutbox.clear();
+    await db.authSession.delete('current');
+  });
 
   if (token && isApiConfigured()) {
     const revokePromise = apiLogout(token).catch(() => {

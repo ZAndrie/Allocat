@@ -313,6 +313,46 @@ class SyncController extends Controller
         return response()->json($data);
     }
 
+    /**
+     * Soft-delete all synced financial records for the authenticated user and reset
+     * onboarding state so "Reset My Budget Data" clears both local IndexedDB and Neon
+     * cleanly (preserving login credentials, Google link, and display preferences).
+     */
+    public function reset(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $now = CarbonImmutable::now('UTC');
+
+        DB::transaction(function () use ($user, $now): void {
+            foreach (self::ENTITY_MAP as $config) {
+                /** @var class-string<Model> $modelClass */
+                $modelClass = $config['model'];
+                $modelClass::query()
+                    ->where('user_id', $user->id)
+                    ->whereNull('deleted_at')
+                    ->update([
+                        'deleted_at' => $now,
+                        'updated_at' => $now,
+                    ]);
+            }
+
+            $user->forceFill([
+                'onboarding_completed' => false,
+                'default_sweep_bucket_id' => null,
+                'cycle_base_daily_cents' => null,
+                'yesterday_rollover_cents' => 0,
+                'last_rollover_date' => null,
+            ])->save();
+        });
+
+        return response()->json([
+            'message' => 'Budget data reset cleanly.',
+            'server_time' => $now->toISOString(),
+            'user' => (new UserResource($user->refresh()))->resolve($request),
+        ]);
+    }
+
     private function applyProfileMutation(User $user, array $payload): void
     {
         $incomingUpdatedAt = $this->parseTimestamp($payload['updated_at'] ?? null);
@@ -421,7 +461,7 @@ class SyncController extends Controller
             return null;
         }
         $trimmed = trim($value);
-        if ($trimmed === '' || strlen($trimmed) > 512) {
+        if ($trimmed === '' || strlen($trimmed) > 500) {
             return null;
         }
 

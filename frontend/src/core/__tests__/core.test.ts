@@ -6,6 +6,7 @@ import {
   computeLeakageRadar,
   computeNetSavingsRate,
   computeSafeToSpend,
+  computeSpendingBreakdown,
   computeWeeklyBurnRate,
   evaluateSplitRules,
   formatMoney,
@@ -601,5 +602,40 @@ describe('Phase 2 & 3 analytics (Burn-Rate, Net Savings Rate, Streaks, Leakage R
     expect(alerts[0].severity).toBe('SPIKE');
     expect(alerts[0].recentTotalCents).toBe(14000);
     expect(alerts[0].recentVisitCount).toBe(4);
+  });
+
+  it('merges expenses with deleted or missing category IDs into one Uncategorized row', () => {
+    const foodCat: Category = {
+      id: 'c_food',
+      user_id: 'u1',
+      domain: 'CAMPUS_ESSENTIALS',
+      name: 'Food',
+      financial_nature: 'ESSENTIAL',
+      icon: 'Utensils',
+      color: '#10B981',
+      is_system: true,
+      sort_order: 0,
+      created_at: TS,
+      updated_at: TS,
+      deleted_at: null,
+    };
+
+    const breakdown = computeSpendingBreakdown({
+      todayDateKey: '2026-12-27',
+      lookbackDays: 30,
+      categories: [foodCat],
+      transactions: [
+        makeExpense('t1', 5000, '2026-12-26T12:00:00.000Z', 'c_food'),
+        makeExpense('t2', 3000, '2026-12-26T12:00:00.000Z', 'deleted-cat-1'),
+        makeExpense('t3', 2000, '2026-12-27T12:00:00.000Z', 'deleted-cat-2'),
+      ],
+    });
+
+    expect(breakdown.totalExpenseCents).toBe(10000);
+    expect(breakdown.byCategory).toHaveLength(2);
+    const uncat = breakdown.byCategory.find((c) => c.categoryId === 'uncategorized');
+    expect(uncat?.name).toBe('Uncategorized');
+    expect(uncat?.totalCents).toBe(5000);
+    expect(uncat?.count).toBe(2);
   });
 });

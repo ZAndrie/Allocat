@@ -33,6 +33,7 @@ import {
   type Transaction,
   type UserProfile,
 } from '../core';
+import { apiSyncReset, isApiConfigured } from '../api';
 import { db } from './database';
 import { scheduleBackgroundSync } from './sync';
 
@@ -1897,9 +1898,26 @@ export async function setBucketShareToken(
 }
 
 export async function resetAllLocalData(): Promise<void> {
-  const uid = await getActiveUserId();
+  const session = await db.authSession.get('current');
+  const uid = session?.user_id ?? null;
+
+  if (session?.token && isApiConfigured()) {
+    const res = await apiSyncReset(session.token);
+    if (uid) {
+      await clearUserFinancialData(uid);
+    }
+    await db.transaction('rw', [db.syncOutbox, db.authSession], async () => {
+      await db.syncOutbox.clear();
+      await db.authSession.update('current', {
+        last_synced_at: res.server_time,
+      });
+    });
+    return;
+  }
+
   if (uid) {
     await clearUserFinancialData(uid);
+    await db.syncOutbox.clear();
   } else {
     await db.delete();
     await db.open();

@@ -33,6 +33,16 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v1.5.3-sync-integrity-and-neon-pooling` — Full-Stack Sync Reset, Duplicate Guard & Neon PgBouncer Safety (2026-12-30)
+- **Summary**: Fixed duplicate wallet/bucket creation after resets or fresh-device logins, merged missing/deleted spending categories into a single `Uncategorized` row, preserved Google account metadata on sync pull, added request timeouts, and enabled `PDO::ATTR_EMULATE_PREPARES` for Neon PgBouncer pooling.
+- **Highlights**:
+  - **True Cloud + Local Reset (`SyncController::reset`, `POST /api/v1/sync/reset`, `syncApi.ts`, `repository.ts`)**: Clicking **Settings → Reset My Budget Data** now soft-deletes all financial rows on Neon PostgreSQL as well as local IndexedDB and resets `onboarding_completed = false` so old wallets/transactions never reappear on subsequent syncs.
+  - **Prevent Duplicate Starter Wallets on Fresh Sign-In (`db/auth.ts`, `db/sync.ts`)**: Awaited initial `syncNow({ forceFullPull: true })` when signing in on a browser with no local `userProfile` yet, preserved `google_linked`/`google_email`/`avatar_url`/`has_password` during sync pulls, cleared `syncOutbox` on logout for shared-browser isolation, and cleaned up idle/tab markers on `401`.
+  - **Clean `"Uncategorized"` Spending Breakdown & UX Polish (`core/analytics.ts`, `api/client.ts`, `api/googleApi.ts`, `GoogleSyncPanel.tsx`, `index.html`)**: Collapsed all transactions pointing to deleted/missing categories into one `Uncategorized` row (verified by Vitest), added 25s `AbortController` timeouts to API requests, removed hosting provider names (`Vercel`/`Azure`) from end-user error banners, and updated text selection highlight to Emerald.
+  - **Neon PgBouncer Safety & Schema Alignment (`config/database.php`, `SyncController.php`)**: Enabled `PDO::ATTR_EMULATE_PREPARES` by default for `pgsql` pooled connections (`DB_EMULATE_PREPARES=true`) and aligned `receipt_remote_url` max length to `500` chars.
+
+---
+
 ## `v1.5.2-backend-production-hardening` — Production Backend Audit & Security Hardening (2026-12-29)
 - **Summary**: Completed a full backend security, logic, and API audit and applied 8 production-readiness hardening improvements with automated PHPUnit regression tests (`SecurityHardeningTest.php`).
 - **Highlights**:

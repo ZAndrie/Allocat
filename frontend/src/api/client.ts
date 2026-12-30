@@ -94,6 +94,7 @@ export async function apiRequest<T>(
     method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
     body?: Record<string, unknown>;
     token?: string | null;
+    timeoutMs?: number;
   } = {}
 ): Promise<T> {
   if (!isApiConfigured()) {
@@ -111,15 +112,30 @@ export async function apiRequest<T>(
     headers.Authorization = `Bearer ${options.token}`;
   }
 
+  const timeoutMs = options.timeoutMs ?? 25_000;
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer =
+    controller && timeoutMs > 0
+      ? globalThis.setTimeout(() => controller.abort(), timeoutMs)
+      : null;
+
   let response: Response;
   try {
     response = await fetch(buildApiUrl(path), {
       method: options.method ?? 'GET',
       headers,
       body: options.body ? JSON.stringify(options.body) : undefined,
+      signal: controller?.signal,
     });
-  } catch {
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new ApiNetworkError('Request timed out. Please check your connection and try again.');
+    }
     throw new ApiNetworkError();
+  } finally {
+    if (timer !== null) {
+      globalThis.clearTimeout(timer);
+    }
   }
 
   // If a reverse proxy or static host returns HTML (e.g. SPA fallback or 502 page),
