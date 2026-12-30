@@ -27,7 +27,13 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('auth', function (Request $request): Limit {
             $email = strtolower(trim((string) $request->input('email', '')));
 
-            return Limit::perMinute(30)->by($email !== '' ? $email.'|'.$request->ip() : (string) $request->ip());
+            return Limit::perMinute(10)->by($email !== '' ? $email.'|'.$request->ip() : (string) $request->ip());
+        });
+
+        RateLimiter::for('api', function (Request $request): Limit {
+            $key = $request->user()?->id ? 'u:'.$request->user()->id : 'ip:'.$request->ip();
+
+            return Limit::perMinute(180)->by($key);
         });
 
         // Enforce sliding idle session timeout (default 10 minutes) before Sanctum updates last_used_at

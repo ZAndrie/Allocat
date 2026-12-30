@@ -41,6 +41,12 @@ export default defineConfig(({ mode }) => {
           globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/api\//, /^\/assets\//],
+          runtimeCaching: [
+            {
+              urlPattern: /\/api\/|^https:\/\/[^/]+\.azurecontainerapps\.io\//i,
+              handler: 'NetworkOnly',
+            },
+          ],
         },
       }),
     ],

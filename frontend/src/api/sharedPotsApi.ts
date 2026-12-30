@@ -52,6 +52,19 @@ export async function apiCreateShareLink(
   });
 }
 
+export async function apiRevokeShareLink(
+  token: string,
+  bucketId: string
+): Promise<{ bucket_id: string; share_token: null; message: string }> {
+  return apiRequest<{ bucket_id: string; share_token: null; message: string }>(
+    `/shared-pots/${encodeURIComponent(bucketId)}/share-link`,
+    {
+      method: 'DELETE',
+      token,
+    }
+  );
+}
+
 export async function apiGetPublicSharedPot(
   shareToken: string
 ): Promise<PublicSharedPotPayload> {

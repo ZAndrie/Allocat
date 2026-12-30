@@ -206,4 +206,173 @@ class SecurityHardeningTest extends TestCase
 
         $this->assertDatabaseCount('personal_access_tokens', 1);
     }
+
+    public function test_private_api_responses_disable_caching_and_enforce_csp(): void
+    {
+        $user = User::factory()->create();
+        $token = $user->createToken('web')->plainTextToken;
+
+        $this->assertStringContainsString('|allocat_', $token);
+
+        $res = $this->withToken($token)->getJson('/api/v1/auth/me');
+        $res
+            ->assertOk()
+            ->assertHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'")
+            ->assertHeader('Pragma', 'no-cache');
+
+        $cacheControl = (string) $res->headers->get('Cache-Control');
+        $this->assertStringContainsString('no-store', $cacheControl);
+        $this->assertStringContainsString('private', $cacheControl);
+    }
+
+    public function test_password_strength_and_brute_force_login_lockout_and_audit_log(): void
+    {
+        // Weak passwords rejected on register
+        $this->postJson('/api/v1/auth/register', [
+            'first_name' => 'Sam',
+            'last_name' => 'Cruz',
+            'email' => 'weak@example.com',
+            'contact_number' => '09171234567',
+            'password' => '123456',
+            'password_confirmation' => '123456',
+        ])->assertUnprocessable()->assertJsonValidationErrors(['password']);
+
+        $this->postJson('/api/v1/auth/register', [
+            'first_name' => 'Sam',
+            'last_name' => 'Cruz',
+            'email' => 'weak2@example.com',
+            'contact_number' => '09171234567',
+            'password' => 'onlyletters',
+            'password_confirmation' => 'onlyletters',
+        ])->assertUnprocessable()->assertJsonValidationErrors(['password']);
+
+        // Strong password succeeds
+        $reg = $this->postJson('/api/v1/auth/register', [
+            'first_name' => 'Sam',
+            'last_name' => 'Cruz',
+            'email' => 'strong@example.com',
+            'contact_number' => '09171234567',
+            'password' => 'StrongPass123',
+            'password_confirmation' => 'StrongPass123',
+        ])->assertCreated();
+
+        $token = (string) $reg->json('token');
+
+        // 5 consecutive wrong passwords trigger progressive 429 lockout
+        for ($i = 0; $i < 5; $i++) {
+            $this->postJson('/api/v1/auth/login', [
+                'email' => 'strong@example.com',
+                'password' => 'WrongPass99',
+            ])->assertUnprocessable();
+        }
+
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'strong@example.com',
+            'password' => 'StrongPass123',
+        ])->assertStatus(429)->assertHeader('Retry-After');
+
+        // Audit activity log contains registration, failed attempts, and lockout
+        $activity = $this->withToken($token)->getJson('/api/v1/security/activity')->assertOk();
+        $types = collect($activity->json('events'))->pluck('event_type')->all();
+        $this->assertContains('account_registered', $types);
+        $this->assertContains('login_failed', $types);
+        $this->assertContains('login_locked', $types);
+    }
+
+    public function test_active_session_management_and_shared_pot_link_revocation(): void
+    {
+        $alice = User::factory()->create(['email' => 'sessions@example.com']);
+        $bob = User::factory()->create(['email' => 'bob-sessions@example.com']);
+
+        $tokenA = $alice->createToken('Laptop')->plainTextToken;
+        $alice->createToken('Phone');
+        $bobToken = $bob->createToken('BobDevice');
+
+        // List sessions shows 2 devices
+        $sessionsRes = $this->withToken($tokenA)->getJson('/api/v1/security/sessions')->assertOk();
+        $this->assertCount(2, $sessionsRes->json('sessions'));
+
+        // Alice cannot revoke Bob's session token
+        $this->withToken($tokenA)
+            ->deleteJson("/api/v1/security/sessions/{$bobToken->accessToken->id}")
+            ->assertNotFound();
+
+        // Alice signs out all other devices
+        $this->withToken($tokenA)
+            ->postJson('/api/v1/security/sessions/revoke-others')
+            ->assertOk()
+            ->assertJsonPath('revoked_count', 1);
+
+        // Shared pot share-link revocation & archived hiding
+        $potId = (string) Str::uuid();
+        Bucket::query()->create([
+            'id' => $potId,
+            'user_id' => $alice->id,
+            'name' => 'Team Trip',
+            'bucket_type' => 'SHARED_POT',
+            'current_balance_cents' => 50000,
+        ]);
+
+        $link = $this->withToken($tokenA)
+            ->postJson("/api/v1/shared-pots/{$potId}/share-link")
+            ->assertOk()
+            ->json('share_token');
+
+        $this->getJson("/api/v1/public/shared-pots/{$link}")->assertOk();
+
+        // Archiving hides the public link immediately
+        Bucket::query()->where('id', $potId)->update(['archived_at' => now()]);
+        $this->getJson("/api/v1/public/shared-pots/{$link}")->assertNotFound();
+
+        // Unarchive then explicitly revoke link
+        Bucket::query()->where('id', $potId)->update(['archived_at' => null]);
+        $this->getJson("/api/v1/public/shared-pots/{$link}")->assertOk();
+
+        $this->withToken($tokenA)
+            ->deleteJson("/api/v1/shared-pots/{$potId}/share-link")
+            ->assertOk()
+            ->assertJsonPath('share_token', null);
+
+        $this->getJson("/api/v1/public/shared-pots/{$link}")->assertNotFound();
+    }
+
+    public function test_sync_clamps_extreme_amounts_and_rejects_fake_receipt_files(): void
+    {
+        $user = User::factory()->create();
+        $token = $user->createToken('web')->plainTextToken;
+        $txId = (string) Str::uuid();
+        $now = now()->utc()->toISOString();
+
+        $this->withToken($token)->postJson('/api/v1/sync/push', [
+            'mutations' => [
+                [
+                    'seq' => 1,
+                    'entity_type' => 'transactions',
+                    'entity_id' => $txId,
+                    'operation' => 'UPSERT',
+                    'payload' => [
+                        'transaction_type' => 'EXPENSE',
+                        'amount_cents' => -50000,
+                        'note' => str_repeat('A', 900),
+                        'occurred_at' => $now,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ],
+                ],
+            ],
+        ])->assertOk();
+
+        $saved = Transaction::query()->findOrFail($txId);
+        $this->assertSame(0, (int) $saved->amount_cents);
+        $this->assertSame(500, strlen((string) $saved->note));
+
+        // Disguised non-image file rejected with 422
+        $fakeFile = \Illuminate\Http\UploadedFile::fake()->createWithContent(
+            'evil.jpg',
+            '<?php echo "hacked"; ?>'
+        );
+        $this->withToken($token)
+            ->postJson('/api/v1/receipts', ['receipt' => $fakeFile])
+            ->assertUnprocessable();
+    }
 }

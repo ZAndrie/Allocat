@@ -5,13 +5,14 @@ import {
   FileSpreadsheet,
   Image as ImageIcon,
   Link2,
+  Link2Off,
   Plus,
   Printer,
   Trash2,
   Users,
   X,
 } from 'lucide-react';
-import { apiCreateShareLink, isApiConfigured } from '../../api';
+import { apiCreateShareLink, apiRevokeShareLink, isApiConfigured } from '../../api';
 import {
   formatPHP,
   pesosToCents,
@@ -242,6 +243,26 @@ export function SharedPotDetailSheet({
     }
   };
 
+  const handleRevokeShareLink = async () => {
+    if (!isApiConfigured()) return;
+    const token = await getAuthToken();
+    if (!token) return;
+
+    setBusy(true);
+    try {
+      await apiRevokeShareLink(token, pot.id);
+      await setBucketShareToken(pot.id, null);
+      showToast({ message: 'Public share link turned off.', tone: 'info' });
+    } catch (err) {
+      showToast({
+        message: err instanceof Error ? err.message : 'Could not turn off share link.',
+        tone: 'error',
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleViewReceipt = async (tx: Transaction) => {
     const url = await resolveReceiptUrl(tx);
     if (url) setPreviewReceiptUrl(url);
@@ -347,9 +368,32 @@ export function SharedPotDetailSheet({
             className="inline-flex items-center justify-center gap-1.5 rounded-full py-2 text-xs font-semibold hover:opacity-85 cursor-pointer disabled:opacity-50"
           >
             <Link2 className="h-3.5 w-3.5" />
-            Share Link
+            {pot.share_token ? 'Copy Link' : 'Share Link'}
           </button>
         </div>
+
+        {pot.share_token && (
+          <div
+            style={{
+              backgroundColor: 'var(--ws-surface-muted)',
+              borderColor: 'var(--ws-border)',
+            }}
+            className="flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs"
+          >
+            <span style={{ color: 'var(--ws-text-muted)' }}>
+              Public read-only link is currently active.
+            </span>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void handleRevokeShareLink()}
+              className="inline-flex items-center gap-1 rounded-full border border-rose-500/35 px-2.5 py-1 text-[11px] font-semibold text-rose-500 hover:bg-rose-500/10 cursor-pointer shrink-0 disabled:opacity-50"
+            >
+              <Link2Off className="h-3 w-3" />
+              Turn off link
+            </button>
+          </div>
+        )}
 
         {/* Custody Wallet Selector */}
         {accounts.length > 1 && (

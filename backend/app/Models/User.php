@@ -12,20 +12,14 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable([
-    'id',
     'first_name',
     'middle_initial',
     'last_name',
     'display_name',
     'email',
-    'google_id',
-    'google_email',
     'avatar_url',
-    'auth_provider',
     'contact_number',
     'password',
-    'has_password',
-    'is_demo',
     'currency_code',
     'tracker_preset',
     'color_theme',
@@ -42,13 +36,6 @@ use Laravel\Sanctum\HasApiTokens;
     'yesterday_rollover_cents',
     'last_rollover_date',
     'onboarding_completed',
-    'google_access_token',
-    'google_refresh_token',
-    'google_token_expires_at',
-    'google_scopes',
-    'google_drive_file_id',
-    'google_sheet_id',
-    'google_last_synced_at',
 ])]
 #[Hidden(['password', 'remember_token', 'google_access_token', 'google_refresh_token'])]
 class User extends Authenticatable

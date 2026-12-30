@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\UserResource;
+use App\Models\SecurityEvent;
 use App\Models\User;
 use App\Services\GoogleWorkspaceService;
 use Illuminate\Http\JsonResponse;
@@ -65,7 +66,8 @@ class GoogleAuthController extends Controller
 
         if (! $user) {
             $isNewUser = true;
-            $user = User::query()->create([
+            $user = new User;
+            $user->forceFill([
                 'first_name' => $profile['first_name'],
                 'middle_initial' => null,
                 'last_name' => $profile['last_name'],
@@ -80,7 +82,7 @@ class GoogleAuthController extends Controller
                 'password' => Str::password(48),
                 'has_password' => false,
                 'is_demo' => false,
-            ]);
+            ])->save();
         } else {
             $updates = [
                 'google_id' => $profile['google_id'],
@@ -101,6 +103,13 @@ class GoogleAuthController extends Controller
         $user->pruneExpiredIdleTokens();
         $tokenName = trim((string) ($validated['device_name'] ?? 'allocat-web')) ?: 'allocat-web';
         $sanctumToken = $user->createToken($tokenName)->plainTextToken;
+
+        SecurityEvent::record(
+            $request,
+            $user,
+            'google_login',
+            $isNewUser ? 'Created account with Google' : 'Signed in with Google'
+        );
 
         return response()->json([
             'token' => $sanctumToken,

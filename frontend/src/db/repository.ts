@@ -2091,7 +2091,7 @@ export async function exportTransactionsCsv(): Promise<string> {
 
 export async function setBucketShareToken(
   bucketId: string,
-  shareToken: string
+  shareToken: string | null
 ): Promise<Bucket | null> {
   const existing = await db.buckets.get(bucketId);
   if (!existing) return null;

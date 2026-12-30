@@ -33,6 +33,18 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v1.7.0-security-hardening` — Full-Stack Security Hardening (App, Database, Network, Cache & Cookies) (2026-12-30)
+- **Summary**: Implemented comprehensive full-stack security hardening covering browser CSP/HSTS headers, password strength & brute-force login lockout, PBKDF2 offline hashing, shared-PC logout cache wipe, active device management & security audit trail, Neon TLS/model/sync database hardening, network/CORS/Caddy limits, private API `no-store` caching, cookie hardening, receipt EXIF sanitization, shared-pot revocation, and zero production dependency vulnerabilities.
+- **Highlights**:
+  - **Website & Browser Shield (`frontend/vercel.json`, `frontend/vite.config.ts`)**: Added strict `Content-Security-Policy` (allowing Allocat, Azure API, and Google Identity), `Strict-Transport-Security`, `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy: same-origin-allow-popups`, `Referrer-Policy`, `Permissions-Policy`, and explicit Workbox `NetworkOnly` rules for all `/api/*` and Azure API traffic.
+  - **Network, Caching & Cookies (`backend/docker/Caddyfile`, `config/cors.php`, `config/session.php`, `config/sanctum.php`, `AddSecurityHeaders.php`)**: Added 2 MB Caddy `request_body` cap, production-strict CORS origins, encrypted `http_only` + `expire_on_close` + HTTPS-only production cookies, `Cache-Control: no-store, private` on all non-public API endpoints, 24-hour Sanctum hard token expiration, and `allocat_` token prefix for secret scanning.
+  - **Database & Sync Hardening (`config/database.php`, `User.php`, `SyncController.php`)**: Defaulted PostgreSQL `sslmode=require` + `PDO::ATTR_TIMEOUT=10`, removed internal/OAuth fields from `User` `$fillable`, added SSRF/private-IP URL filtering and strict centavo/string bounds clamping in `SyncController`.
+  - **Passwords, Lockout & Local Privacy (`RegisterRequest.php`, `ChangePasswordRequest.php`, `AuthController.php`, `PasswordStrengthMeter.tsx`, `db/auth.ts`)**: Required 8+ chars with letters & numbers + live strength bar, added 5-attempt progressive login lockout (`429` + `Retry-After`), upgraded local offline hashing to PBKDF2-SHA256 (100k iterations), and wiped local IndexedDB financial tables & receipt blobs on cloud logout/401.
+  - **Active Devices & Security Audit Log (`2026_12_30_000003_create_security_events_table.php`, `SecurityEvent.php`, `SecurityController.php`, `SecurityCenterPanel.tsx`)**: Added `/api/v1/security/sessions`, single/all-other session revocation, `/api/v1/security/activity`, and the Settings Security Center panel.
+  - **Uploads, Share Links & Dependency Audit (`ReceiptController.php`, `SharedPotPublicController.php`, `SharedPotDetailSheet.tsx`, `composer.lock`, `package-lock.json`)**: Added `getimagesize` + GD re-encoding EXIF strip, `DELETE /api/v1/shared-pots/{bucketId}/share-link` + archived-pot hiding, patched `egulias/email-validator`, `league/commonmark`, and `zod` to **0** production advisories, and expanded `SecurityHardeningTest.php` (`27/27` PHPUnit tests, `266` assertions).
+
+---
+
 ## `v1.6.1-zero-mock-data` — Complete Demo & Mock Data Removal + UI Polish (2026-12-30)
 - **Summary**: Removed all remaining demo-account endpoints, seeders, and pre-populated sample quick-log amounts across frontend and backend so real users start from a completely clean slate.
 - **Highlights**:

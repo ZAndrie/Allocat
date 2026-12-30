@@ -215,22 +215,171 @@ export function enforceBrowserSessionOnBoot(): Promise<SessionBootStatus> {
   return bootEnforcementPromise;
 }
 
-async function hashPassword(password: string, salt: string): Promise<string> {
+const PBKDF2_ITERATIONS = 100_000;
+
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function hexToBytes(hex: string): Uint8Array {
+  const out = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < out.length; i += 1) {
+    out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return out;
+}
+
+async function legacyHashPassword(password: string, salt: string): Promise<string> {
   const input = `${salt}::allocat-v1::${password}`;
   if (typeof crypto !== 'undefined' && crypto.subtle) {
     const encoded = new TextEncoder().encode(input);
     const digest = await crypto.subtle.digest('SHA-256', encoded);
-    return Array.from(new Uint8Array(digest))
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('');
+    return bytesToHex(new Uint8Array(digest));
   }
-  // Fallback deterministic hash for non-secure test contexts
   let hash = 2166136261;
   for (let i = 0; i < input.length; i++) {
     hash ^= input.charCodeAt(i);
     hash = Math.imul(hash, 16777619);
   }
   return (hash >>> 0).toString(16).padStart(8, '0');
+}
+
+async function hashPassword(password: string, emailSalt: string, explicitSaltHex?: string): Promise<string> {
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    const saltBytes = explicitSaltHex
+      ? hexToBytes(explicitSaltHex)
+      : crypto.getRandomValues(new Uint8Array(16));
+    const saltHex = bytesToHex(saltBytes);
+    const keyMaterial = await crypto.subtle.importKey(
+      'raw',
+      new TextEncoder().encode(`${emailSalt}::${password}`),
+      'PBKDF2',
+      false,
+      ['deriveBits']
+    );
+    const derived = await crypto.subtle.deriveBits(
+      {
+        name: 'PBKDF2',
+        salt: saltBytes.buffer as ArrayBuffer,
+        iterations: PBKDF2_ITERATIONS,
+        hash: 'SHA-256',
+      },
+      keyMaterial,
+      256
+    );
+    return `pbkdf2$${PBKDF2_ITERATIONS}$${saltHex}$${bytesToHex(new Uint8Array(derived))}`;
+  }
+  return legacyHashPassword(password, emailSalt);
+}
+
+async function verifyPasswordHash(
+  password: string,
+  emailSalt: string,
+  storedHash: string
+): Promise<boolean> {
+  if (!storedHash) return false;
+  if (storedHash.startsWith('pbkdf2$')) {
+    const parts = storedHash.split('$');
+    if (parts.length !== 4) return false;
+    const [, iterRaw, saltHex, expectedHex] = parts;
+    const iterations = Number(iterRaw);
+    if (!Number.isFinite(iterations) || iterations < 1000 || !saltHex || !expectedHex) {
+      return false;
+    }
+    if (typeof crypto !== 'undefined' && crypto.subtle) {
+      const saltBytes = hexToBytes(saltHex);
+      const keyMaterial = await crypto.subtle.importKey(
+        'raw',
+        new TextEncoder().encode(`${emailSalt}::${password}`),
+        'PBKDF2',
+        false,
+        ['deriveBits']
+      );
+      const derived = await crypto.subtle.deriveBits(
+        {
+          name: 'PBKDF2',
+          salt: saltBytes.buffer as ArrayBuffer,
+          iterations,
+          hash: 'SHA-256',
+        },
+        keyMaterial,
+        256
+      );
+      return bytesToHex(new Uint8Array(derived)) === expectedHex;
+    }
+    return false;
+  }
+  // Backward-compatible verification for legacy SHA-256 hashes
+  return (await legacyHashPassword(password, emailSalt)) === storedHash;
+}
+
+/**
+ * Wipes cached financial records & receipt blobs from browser IndexedDB on logout
+ * so shared computers retain zero leftover balances, wallets, or transactions.
+ */
+async function wipeLocalFinancialCache(userId?: string): Promise<void> {
+  await db.transaction(
+    'rw',
+    [
+      db.userProfile,
+      db.accounts,
+      db.buckets,
+      db.categories,
+      db.transactions,
+      db.splitRules,
+      db.quickLogPresets,
+      db.fixedObligations,
+      db.debts,
+      db.streaks,
+      db.dailySnapshots,
+      db.sharedPotContributors,
+      db.receiptBlobs,
+      db.syncOutbox,
+    ],
+    async () => {
+      if (userId) {
+        const userBuckets = await db.buckets.where('user_id').equals(userId).toArray();
+        const bucketIds = userBuckets.map((b) => b.id);
+        await Promise.all([
+          db.userProfile.delete(userId),
+          db.accounts.where('user_id').equals(userId).delete(),
+          db.buckets.where('user_id').equals(userId).delete(),
+          db.categories.where('user_id').equals(userId).delete(),
+          db.transactions.where('user_id').equals(userId).delete(),
+          db.splitRules.where('user_id').equals(userId).delete(),
+          db.quickLogPresets.where('user_id').equals(userId).delete(),
+          db.fixedObligations.where('user_id').equals(userId).delete(),
+          db.debts.where('user_id').equals(userId).delete(),
+          db.streaks.where('user_id').equals(userId).delete(),
+          db.dailySnapshots.where('user_id').equals(userId).delete(),
+          bucketIds.length > 0
+            ? db.sharedPotContributors.where('bucket_id').anyOf(bucketIds).delete()
+            : Promise.resolve(),
+          db.receiptBlobs.clear(),
+          db.syncOutbox.clear(),
+        ]);
+      } else {
+        await Promise.all([
+          db.userProfile.clear(),
+          db.accounts.clear(),
+          db.buckets.clear(),
+          db.categories.clear(),
+          db.transactions.clear(),
+          db.splitRules.clear(),
+          db.quickLogPresets.clear(),
+          db.fixedObligations.clear(),
+          db.debts.clear(),
+          db.streaks.clear(),
+          db.dailySnapshots.clear(),
+          db.sharedPotContributors.clear(),
+          db.receiptBlobs.clear(),
+          db.syncOutbox.clear(),
+        ]);
+      }
+    }
+  );
 }
 
 /**
@@ -332,8 +481,8 @@ export async function registerAccount(input: {
   ) {
     throw new Error('Please enter a valid contact number.');
   }
-  if (input.password.length < 6) {
-    throw new Error('Password must be at least 6 characters.');
+  if (input.password.length < 8 || !/[A-Za-z]/.test(input.password) || !/\d/.test(input.password)) {
+    throw new Error('Password must be at least 8 characters and include both letters and numbers.');
   }
 
   // Primary path: authenticate & register via Laravel 13 Sanctum API when reachable
@@ -450,9 +599,19 @@ export async function loginAccount(input: {
     throw new Error('No account found for that email. Please create an account first.');
   }
 
-  const attemptedHash = await hashPassword(input.password, normalizedEmail);
-  if (attemptedHash !== account.password_hash) {
+  const validPassword = await verifyPasswordHash(
+    input.password,
+    normalizedEmail,
+    account.password_hash
+  );
+  if (!validPassword) {
     throw new Error('Incorrect password. Please try again.');
+  }
+
+  // Transparently upgrade legacy SHA-256 local hash to PBKDF2-SHA256
+  if (!account.password_hash.startsWith('pbkdf2$')) {
+    const upgraded = await hashPassword(input.password, normalizedEmail);
+    await db.authAccounts.put({ ...account, password_hash: upgraded });
   }
 
   const ts = new Date().toISOString();
@@ -523,6 +682,7 @@ export async function verifyRemoteSession(): Promise<boolean> {
       clearTabSessionMarkers();
       broadcastSessionLogout();
       await db.authSession.delete('current');
+      await wipeLocalFinancialCache(session.user_id);
       return false;
     }
     return true;
@@ -544,12 +704,22 @@ export async function changeAccountPassword(input: {
   } else {
     const account = await db.authAccounts.get(session.user_id);
     if (!account) throw new Error('Account not found.');
-    const currentHash = await hashPassword(input.currentPassword, account.email);
-    if (currentHash !== account.password_hash) {
+    const validCurrent = await verifyPasswordHash(
+      input.currentPassword,
+      account.email,
+      account.password_hash
+    );
+    if (!validCurrent) {
       throw new Error('Current password is incorrect.');
     }
-    if (input.password.length < 6) {
-      throw new Error('New password must be at least 6 characters.');
+    if (
+      input.password.length < 8 ||
+      !/[A-Za-z]/.test(input.password) ||
+      !/\d/.test(input.password)
+    ) {
+      throw new Error(
+        'New password must be at least 8 characters and include both letters and numbers.'
+      );
     }
     if (input.password !== input.passwordConfirmation) {
       throw new Error('New passwords do not match.');
@@ -660,8 +830,8 @@ export async function deleteCurrentAccount(input: { password: string }): Promise
   if (session.token && isApiConfigured()) {
     await apiDeleteAccount(session.token, input.password);
   } else if (existing) {
-    const attemptedHash = await hashPassword(input.password, existing.email);
-    if (attemptedHash !== existing.password_hash) {
+    const valid = await verifyPasswordHash(input.password, existing.email, existing.password_hash);
+    if (!valid) {
       throw new Error('Incorrect password. Please try again.');
     }
   }
@@ -720,6 +890,7 @@ export async function logoutAccount(opts?: {
 }): Promise<void> {
   const session = await db.authSession.get('current');
   const token = session?.token ?? null;
+  const userId = session?.user_id;
 
   clearSessionActivity();
   clearTabSessionMarkers();
@@ -729,7 +900,10 @@ export async function logoutAccount(opts?: {
     await db.authSession.delete('current');
   });
 
+  // Shared-computer privacy: clear cached financial tables & receipts from IndexedDB
+  // whenever the account is backed by the cloud server (re-pulled automatically on next sign-in).
   if (token && isApiConfigured()) {
+    await wipeLocalFinancialCache(userId);
     const revokePromise = apiLogout(token).catch(() => {
       // Best-effort token revocation; local session is already cleared
     });

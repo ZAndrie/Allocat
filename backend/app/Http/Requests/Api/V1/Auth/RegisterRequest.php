@@ -4,6 +4,7 @@ namespace App\Http\Requests\Api\V1\Auth;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 class RegisterRequest extends FormRequest
 {
@@ -50,7 +51,7 @@ class RegisterRequest extends FormRequest
                     }
                 },
             ],
-            'password' => ['required', 'string', 'min:6', 'confirmed'],
+            'password' => ['required', 'string', Password::min(8)->letters()->numbers(), 'confirmed'],
             'device_name' => ['nullable', 'string', 'max:80'],
         ];
     }
@@ -69,7 +70,9 @@ class RegisterRequest extends FormRequest
             'email.unique' => 'An account with this email already exists. Try signing in instead.',
             'contact_number.required' => 'Please enter your contact number.',
             'contact_number.regex' => 'Please enter a valid contact number.',
-            'password.min' => 'Password must be at least 6 characters.',
+            'password.min' => 'Password must be at least 8 characters and include letters and numbers.',
+            'password.letters' => 'Password must include at least one letter.',
+            'password.numbers' => 'Password must include at least one number.',
             'password.confirmed' => 'Passwords do not match.',
         ];
     }

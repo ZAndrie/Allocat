@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\UserResource;
+use App\Models\SecurityEvent;
 use App\Models\User;
 use App\Services\GoogleWorkspaceService;
 use Illuminate\Http\JsonResponse;
@@ -66,6 +67,8 @@ class GoogleSyncController extends Controller
 
         $this->google->persistTokens($user, $tokens);
 
+        SecurityEvent::record($request, $user, 'google_linked', 'Connected Google Account & Workspace sync');
+
         return response()->json([
             'message' => 'Google account and sync services connected.',
             'status' => $this->formatStatus($user->refresh()),
@@ -98,6 +101,13 @@ class GoogleSyncController extends Controller
                 'auth_provider' => 'email',
             ])->save();
         }
+
+        SecurityEvent::record(
+            $request,
+            $user,
+            'google_unlinked',
+            $unlinkAuth ? 'Unlinked Google Account completely' : 'Disconnected Google Workspace sync'
+        );
 
         return response()->json([
             'message' => $unlinkAuth

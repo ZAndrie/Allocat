@@ -58,7 +58,10 @@ import {
   GoogleSyncPanel,
   OptionalTag,
   PICKABLE_ICONS,
+  PasswordStrengthMeter,
   RequiredMark,
+  SecurityCenterPanel,
+  evaluatePasswordStrength,
 } from '../../components';
 
 interface SettingsPageProps {
@@ -236,6 +239,13 @@ export function SettingsPage({ state }: SettingsPageProps) {
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!evaluatePasswordStrength(newPassword).isValid) {
+      showToast({
+        message: 'New password must be at least 8 characters and include both letters and numbers.',
+        tone: 'error',
+      });
+      return;
+    }
     if (newPassword !== confirmNewPassword) {
       showToast({ message: 'New passwords do not match.', tone: 'error' });
       return;
@@ -974,8 +984,8 @@ export function SettingsPage({ state }: SettingsPageProps) {
                 <input
                   type="password"
                   required
-                  minLength={6}
-                  placeholder="New password (min 6 chars)"
+                  minLength={8}
+                  placeholder="New password (8+ chars, letters & numbers)"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   style={inputStyle}
@@ -984,7 +994,7 @@ export function SettingsPage({ state }: SettingsPageProps) {
                 <input
                   type="password"
                   required
-                  minLength={6}
+                  minLength={8}
                   placeholder="Confirm new password"
                   value={confirmNewPassword}
                   onChange={(e) => setConfirmNewPassword(e.target.value)}
@@ -992,6 +1002,7 @@ export function SettingsPage({ state }: SettingsPageProps) {
                   className="w-full rounded-xl border px-3.5 py-2 text-xs"
                 />
               </div>
+              <PasswordStrengthMeter password={newPassword} variant="workspace" />
               <button
                 type="submit"
                 disabled={pwBusy}
@@ -1040,6 +1051,10 @@ export function SettingsPage({ state }: SettingsPageProps) {
                 </button>
               </div>
             </form>
+          </div>
+
+          <div className="lg:col-span-12">
+            <SecurityCenterPanel />
           </div>
         </div>
       )}

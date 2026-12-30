@@ -5,12 +5,13 @@ use App\Http\Controllers\Api\V1\GoogleAuthController;
 use App\Http\Controllers\Api\V1\GoogleSyncController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\ReceiptController;
+use App\Http\Controllers\Api\V1\SecurityController;
 use App\Http\Controllers\Api\V1\SharedPotPublicController;
 use App\Http\Controllers\Api\V1\SyncController;
 use App\Http\Controllers\Api\V1\TransactionController;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('v1')->group(function (): void {
+Route::prefix('v1')->middleware('throttle:api')->group(function (): void {
     Route::get('/health', HealthController::class);
 
     // Unauthenticated read-only group pot transparency link
@@ -56,8 +57,21 @@ Route::prefix('v1')->group(function (): void {
         // Cloud receipt image upload (local public disk in dev → R2/S3 in production)
         Route::post('/receipts', [ReceiptController::class, 'store'])->middleware('throttle:30,1');
 
-        // Shared group pot share-link generation
+        // Account security: active device sessions & security audit activity
+        Route::prefix('security')->group(function (): void {
+            Route::get('/sessions', [SecurityController::class, 'sessions']);
+            Route::delete('/sessions/{tokenId}', [SecurityController::class, 'revokeSession'])
+                ->whereNumber('tokenId')
+                ->middleware('throttle:20,1');
+            Route::post('/sessions/revoke-others', [SecurityController::class, 'revokeOtherSessions'])
+                ->middleware('throttle:10,1');
+            Route::get('/activity', [SecurityController::class, 'activity']);
+        });
+
+        // Shared group pot share-link generation & revocation
         Route::post('/shared-pots/{bucketId}/share-link', [SharedPotPublicController::class, 'createShareLink'])
+            ->middleware('throttle:20,1');
+        Route::delete('/shared-pots/{bucketId}/share-link', [SharedPotPublicController::class, 'revokeShareLink'])
             ->middleware('throttle:20,1');
     });
 });

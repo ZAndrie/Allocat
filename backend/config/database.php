@@ -96,10 +96,11 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'search_path' => 'public',
-            'sslmode' => env('DB_SSLMODE', 'prefer'),
-            // Required for Neon / PgBouncer transaction pooling under concurrent traffic
+            'sslmode' => env('DB_SSLMODE', 'require'),
+            // Required for Neon / PgBouncer transaction pooling under concurrent traffic + safe timeout
             'options' => extension_loaded('pdo_pgsql') ? [
                 PDO::ATTR_EMULATE_PREPARES => filter_var(env('DB_EMULATE_PREPARES', true), FILTER_VALIDATE_BOOLEAN),
+                PDO::ATTR_TIMEOUT => (int) env('DB_TIMEOUT_SECONDS', 10),
             ] : [],
         ],
 

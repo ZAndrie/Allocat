@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api\V1\Auth;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rules\Password;
 
 class ChangePasswordRequest extends FormRequest
 {
@@ -20,7 +21,7 @@ class ChangePasswordRequest extends FormRequest
 
         return [
             'current_password' => $hasPassword ? ['required', 'string'] : ['nullable', 'string'],
-            'password' => ['required', 'string', 'min:6', 'confirmed'],
+            'password' => ['required', 'string', Password::min(8)->letters()->numbers(), 'confirmed'],
         ];
     }
 
@@ -31,7 +32,9 @@ class ChangePasswordRequest extends FormRequest
     {
         return [
             'current_password.required' => 'Please enter your current password.',
-            'password.min' => 'New password must be at least 6 characters.',
+            'password.min' => 'New password must be at least 8 characters and include letters and numbers.',
+            'password.letters' => 'New password must include at least one letter.',
+            'password.numbers' => 'New password must include at least one number.',
             'password.confirmed' => 'New passwords do not match.',
         ];
     }

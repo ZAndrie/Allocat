@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Bucket;
+use App\Models\SecurityEvent;
 use App\Models\SharedPotContributor;
 use App\Models\Transaction;
 use App\Models\User;
@@ -54,6 +55,50 @@ class SharedPotPublicController extends Controller
     }
 
     /**
+     * Revoke (turn off) the public share link for an owned SHARED_POT bucket.
+     */
+    public function revokeShareLink(Request $request, string $bucketId): JsonResponse
+    {
+        if (! Str::isUuid($bucketId)) {
+            return response()->json([
+                'message' => 'Shared group pot not found.',
+            ], 404);
+        }
+
+        /** @var User $user */
+        $user = $request->user();
+
+        /** @var Bucket|null $bucket */
+        $bucket = Bucket::query()
+            ->where('id', $bucketId)
+            ->where('user_id', $user->id)
+            ->where('bucket_type', 'SHARED_POT')
+            ->first();
+
+        if (! $bucket) {
+            return response()->json([
+                'message' => 'Shared group pot not found.',
+            ], 404);
+        }
+
+        $bucket->share_token = null;
+        $bucket->save();
+
+        SecurityEvent::record(
+            $request,
+            $user,
+            'share_link_revoked',
+            "Turned off public share link for \"{$bucket->name}\""
+        );
+
+        return response()->json([
+            'bucket_id' => $bucket->id,
+            'share_token' => null,
+            'message' => 'Public share link turned off.',
+        ]);
+    }
+
+    /**
      * Unauthenticated read-only group pot transparency view (strictly zero personal budget leakage).
      */
     public function show(string $shareToken): JsonResponse
@@ -69,6 +114,7 @@ class SharedPotPublicController extends Controller
             ->with('user:id,display_name,currency_code')
             ->where('share_token', $shareToken)
             ->where('bucket_type', 'SHARED_POT')
+            ->whereNull('archived_at')
             ->first();
 
         if (! $pot) {

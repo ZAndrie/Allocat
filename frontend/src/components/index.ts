@@ -23,5 +23,10 @@ export { CustomCheckbox, CustomSwitch } from './ui/CustomToggle';
 export { OptionalTag, RequiredMark } from './ui/FieldLabel';
 export { GoogleAuthButton } from './ui/GoogleAuthButton';
 export { GoogleSyncPanel } from './settings/GoogleSyncPanel';
+export { SecurityCenterPanel } from './settings/SecurityCenterPanel';
 export { AppIcon, PICKABLE_ICONS } from './ui/Icon';
 export { IdleSessionGuard } from './ui/IdleSessionGuard';
+export {
+  PasswordStrengthMeter,
+  evaluatePasswordStrength,
+} from './ui/PasswordStrengthMeter';

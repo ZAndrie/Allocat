@@ -50,7 +50,8 @@ return [
     |
     */
 
-    'expiration' => null,
+    // Hard 24-hour maximum session lifetime (paired with the 10-minute sliding idle timeout)
+    'expiration' => (int) env('SANCTUM_EXPIRATION_MINUTES', 1440),
 
     /*
     |--------------------------------------------------------------------------
@@ -78,7 +79,7 @@ return [
     |
     */
 
-    'token_prefix' => env('SANCTUM_TOKEN_PREFIX', ''),
+    'token_prefix' => env('SANCTUM_TOKEN_PREFIX', 'allocat_'),
 
     /*
     |--------------------------------------------------------------------------

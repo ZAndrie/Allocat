@@ -8,10 +8,12 @@ use App\Http\Requests\Api\V1\Auth\LoginRequest;
 use App\Http\Requests\Api\V1\Auth\RegisterRequest;
 use App\Http\Requests\Api\V1\Auth\UpdateProfileRequest;
 use App\Http\Resources\Api\V1\UserResource;
+use App\Models\SecurityEvent;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -20,7 +22,8 @@ class AuthController extends Controller
     {
         $validated = $request->validated();
 
-        $user = User::query()->create([
+        $user = new User;
+        $user->forceFill([
             'first_name' => $validated['first_name'],
             'middle_initial' => $validated['middle_initial'] ?? null,
             'last_name' => $validated['last_name'],
@@ -32,11 +35,15 @@ class AuthController extends Controller
             'email' => $validated['email'],
             'contact_number' => $validated['contact_number'],
             'password' => $validated['password'],
+            'has_password' => true,
+            'auth_provider' => 'email',
             'is_demo' => false,
-        ]);
+        ])->save();
 
         $tokenName = $validated['device_name'] ?? 'allocat-web';
         $token = $user->createToken($tokenName)->plainTextToken;
+
+        SecurityEvent::record($request, $user, 'account_registered', 'Created account');
 
         return response()->json([
             'token' => $token,
@@ -47,6 +54,24 @@ class AuthController extends Controller
     public function login(LoginRequest $request): JsonResponse
     {
         $validated = $request->validated();
+        $lockKey = 'login_lock:'.strtolower($validated['email']).'|'.(string) $request->ip();
+
+        if (RateLimiter::tooManyAttempts($lockKey, 5)) {
+            $seconds = RateLimiter::availableIn($lockKey);
+            $lockedUser = User::query()->where('email', $validated['email'])->first();
+            if ($lockedUser) {
+                SecurityEvent::record(
+                    $request,
+                    $lockedUser,
+                    'login_locked',
+                    'Sign-in temporarily locked after repeated wrong passwords'
+                );
+            }
+
+            return response()->json([
+                'message' => "Too many failed sign-in attempts. Please wait {$seconds} seconds before trying again.",
+            ], 429)->header('Retry-After', (string) $seconds);
+        }
 
         /** @var User|null $user */
         $user = User::query()->where('email', $validated['email'])->first();
@@ -58,14 +83,22 @@ class AuthController extends Controller
         }
 
         if (! $user || ! Hash::check($validated['password'], $user->password)) {
+            RateLimiter::hit($lockKey, 300);
+            if ($user) {
+                SecurityEvent::record($request, $user, 'login_failed', 'Failed sign-in attempt (wrong password)');
+            }
+
             throw ValidationException::withMessages([
                 'email' => ['Invalid email or password.'],
             ]);
         }
 
+        RateLimiter::clear($lockKey);
         $user->pruneExpiredIdleTokens();
         $tokenName = $validated['device_name'] ?? 'allocat-web';
         $token = $user->createToken($tokenName)->plainTextToken;
+
+        SecurityEvent::record($request, $user, 'login_success', 'Signed in with email and password');
 
         return response()->json([
             'token' => $token,
@@ -137,6 +170,8 @@ class AuthController extends Controller
         $user->tokens()
             ->when($currentTokenId !== null, fn ($q) => $q->where('id', '!=', $currentTokenId))
             ->delete();
+
+        SecurityEvent::record($request, $user, 'password_changed', 'Changed password and signed out other devices');
 
         return response()->json([
             'message' => 'Password updated successfully.',

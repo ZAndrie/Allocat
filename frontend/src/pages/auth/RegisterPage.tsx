@@ -9,7 +9,14 @@ import {
 } from '../../api';
 import { loginWithGoogleAccount, registerAccount } from '../../db';
 import { useToast } from '../../context/ToastContext';
-import { AllocatLogo, GoogleAuthButton, OptionalTag, RequiredMark } from '../../components';
+import {
+  AllocatLogo,
+  GoogleAuthButton,
+  OptionalTag,
+  PasswordStrengthMeter,
+  RequiredMark,
+  evaluatePasswordStrength,
+} from '../../components';
 
 export function RegisterPage() {
   const navigate = useNavigate();
@@ -53,6 +60,11 @@ export function RegisterPage() {
     e.preventDefault();
     setError(null);
 
+    const pwCheck = evaluatePasswordStrength(password);
+    if (!pwCheck.isValid) {
+      setError('Password must be at least 8 characters and include both letters and numbers.');
+      return;
+    }
     if (password !== confirmPassword) {
       setError('Passwords do not match.');
       return;
@@ -308,9 +320,9 @@ export function RegisterPage() {
                       id="reg-password"
                       type={showPw ? 'text' : 'password'}
                       required
-                      minLength={6}
+                      minLength={8}
                       autoComplete="new-password"
-                      placeholder="Min. 6 characters"
+                      placeholder="Min. 8 chars (letters & numbers)"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       className="w-full rounded-xl border border-[#D4D4D8] bg-white py-2.5 pl-3.5 pr-10 text-base text-[#18181B] placeholder:text-[#A1A1AA] focus:border-[#18181B] focus:ring-2 focus:ring-[#18181B]/12 focus:outline-none transition"
@@ -342,7 +354,7 @@ export function RegisterPage() {
                     id="reg-confirm"
                     type={showPw ? 'text' : 'password'}
                     required
-                    minLength={6}
+                    minLength={8}
                     autoComplete="new-password"
                     placeholder="Repeat password"
                     value={confirmPassword}
@@ -351,6 +363,8 @@ export function RegisterPage() {
                   />
                 </div>
               </div>
+
+              <PasswordStrengthMeter password={password} variant="light" />
 
               <div className="pt-2">
                 <button

@@ -12,6 +12,7 @@ use App\Models\DailySnapshot;
 use App\Models\Debt;
 use App\Models\FixedObligation;
 use App\Models\QuickLogPreset;
+use App\Models\SecurityEvent;
 use App\Models\SharedPotContributor;
 use App\Models\SplitRule;
 use App\Models\Streak;
@@ -352,6 +353,8 @@ class SyncController extends Controller
             ])->save();
         });
 
+        SecurityEvent::record($request, $user, 'budget_reset', 'Reset budget data');
+
         return response()->json([
             'message' => 'Budget data reset cleanly.',
             'server_time' => $now->toISOString(),
@@ -426,6 +429,18 @@ class SyncController extends Controller
                 $deletedCount++;
             }
         });
+
+        if ($deletedCount > 0) {
+            SecurityEvent::record(
+                $request,
+                $user,
+                'trash_purged',
+                $emptyTrash
+                    ? "Emptied Trash permanently ({$deletedCount} item".($deletedCount === 1 ? '' : 's').')'
+                    : "Permanently deleted {$deletedCount} item".($deletedCount === 1 ? '' : 's').' from Trash',
+                ['deleted_count' => $deletedCount]
+            );
+        }
 
         return response()->json([
             'message' => $emptyTrash
@@ -549,12 +564,93 @@ class SyncController extends Controller
             return null;
         }
 
+        if (filter_var($trimmed, FILTER_VALIDATE_URL) === false) {
+            return null;
+        }
+
         $scheme = strtolower((string) parse_url($trimmed, PHP_URL_SCHEME));
         if ($scheme !== 'https' && $scheme !== 'http') {
             return null;
         }
 
-        return filter_var($trimmed, FILTER_VALIDATE_URL) !== false ? $trimmed : null;
+        $host = strtolower((string) parse_url($trimmed, PHP_URL_HOST));
+        if ($host === '') {
+            return null;
+        }
+
+        // Block internal/private/cloud-metadata hosts (SSRF protection) outside local/testing
+        if (! app()->environment(['local', 'testing'])) {
+            if (in_array($host, ['localhost', '0.0.0.0', '::1', '[::1]'], true) || str_ends_with($host, '.internal') || str_ends_with($host, '.local')) {
+                return null;
+            }
+            if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
+                $isPublicIp = filter_var(
+                    $host,
+                    FILTER_VALIDATE_IP,
+                    FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE
+                );
+                if ($isPublicIp === false) {
+                    return null;
+                }
+            }
+        }
+
+        return $trimmed;
+    }
+
+    /**
+     * Clamp centavo amounts and trim/cap text fields so oversized or extreme values cannot corrupt storage.
+     *
+     * @param  array<string, mixed>  $attributes
+     * @return array<string, mixed>
+     */
+    private function sanitizeEntityAttributes(array $attributes): array
+    {
+        $maxCents = 100_000_000_000; // 1 billion currency units in centavos
+        $nonNegativeFields = [
+            'amount_cents',
+            'principal_cents',
+            'remaining_cents',
+            'expected_cents',
+            'paid_cents',
+            'target_amount_cents',
+            'ceiling_cents',
+            'spent_cents',
+            'swept_cents',
+            'total_swept_cents',
+        ];
+        $signedBalanceFields = ['current_balance_cents', 'rollover_out_cents'];
+        $shortStringCaps = [
+            'name' => 120,
+            'title' => 120,
+            'label' => 120,
+            'rule_name' => 120,
+            'counterparty_name' => 120,
+            'member_name' => 120,
+            'icon' => 40,
+            'color' => 40,
+            'note' => 500,
+        ];
+
+        foreach ($nonNegativeFields as $field) {
+            if (array_key_exists($field, $attributes) && $attributes[$field] !== null) {
+                $attributes[$field] = max(0, min($maxCents, (int) $attributes[$field]));
+            }
+        }
+
+        foreach ($signedBalanceFields as $field) {
+            if (array_key_exists($field, $attributes) && $attributes[$field] !== null) {
+                $attributes[$field] = max(-$maxCents, min($maxCents, (int) $attributes[$field]));
+            }
+        }
+
+        foreach ($shortStringCaps as $field => $maxLen) {
+            if (array_key_exists($field, $attributes) && is_string($attributes[$field])) {
+                $attributes[$field] = mb_substr($attributes[$field], 0, $maxLen);
+            }
+        }
+
+        return $attributes;
     }
 
     /**
@@ -587,7 +683,7 @@ class SyncController extends Controller
             return true;
         }
 
-        $attributes = Arr::only($payload, $allowedColumns);
+        $attributes = $this->sanitizeEntityAttributes(Arr::only($payload, $allowedColumns));
 
         // Enforce cross-user ownership on shared_pot_contributors.bucket_id
         if ($modelClass === SharedPotContributor::class) {
