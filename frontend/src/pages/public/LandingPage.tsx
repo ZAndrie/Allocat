@@ -728,14 +728,6 @@ export function LandingPage({ state }: LandingPageProps) {
                       Create your free personal account in seconds—pick only the tools you
                       need, choose your theme, and track your real numbers.
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => navigate(isAuthenticated ? '/dashboard' : '/register')}
-                      className="group inline-flex items-center gap-1.5 pt-1 text-base text-[#34D399] hover:text-white transition-colors cursor-pointer"
-                    >
-                      {isAuthenticated ? 'Open your workspace' : 'Create a free account'}
-                      <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-                    </button>
                   </div>
                 </div>
               </EditorialReveal>

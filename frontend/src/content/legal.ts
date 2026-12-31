@@ -22,7 +22,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
   kind: 'terms',
   title: 'Terms of Service',
   subtitle:
-    'Plain-English rules for using Allocat to organize your wallets, budgets, savings goals, and shared group pots.',
+    'Terms and guidelines for using Allocat to organize your wallets, budgets, savings goals, and shared group pots.',
   effectiveDate: LEGAL_EFFECTIVE_DATE,
   version: LEGAL_POLICY_VERSION,
   summaryPoints: [

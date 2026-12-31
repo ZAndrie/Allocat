@@ -88,7 +88,7 @@ export function LegalPage({ kind, isAuthenticated }: LegalPageProps) {
           <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-5">
             <div className="rounded-2xl border border-[#10B981]/25 bg-[#ECFDF5]/60 p-5 space-y-2.5">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#047857]">
-                Plain-English Summary
+                At a Glance
               </p>
               <ul className="space-y-2 text-xs sm:text-[13px] text-[#065F46] leading-relaxed list-disc pl-4">
                 {doc.summaryPoints.map((point) => (
