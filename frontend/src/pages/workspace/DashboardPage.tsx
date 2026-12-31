@@ -232,7 +232,7 @@ export function DashboardPage({ state }: DashboardPageProps) {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="w-full sm:w-auto flex flex-col sm:flex-row sm:items-center gap-2">
           <button
             type="button"
             onClick={() => navigate('/settings')}
@@ -241,7 +241,7 @@ export function DashboardPage({ state }: DashboardPageProps) {
               borderColor: 'var(--ws-border)',
               color: 'var(--ws-text-muted)',
             }}
-            className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium hover:opacity-85 transition cursor-pointer"
+            className="w-fit inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium hover:opacity-85 transition cursor-pointer"
           >
             <CalendarClock className="h-3.5 w-3.5" style={{ color: 'var(--ws-accent)' }} />
             {safeToSpend.isFlexibleBudget || !profile.next_allowance_date
@@ -251,31 +251,33 @@ export function DashboardPage({ state }: DashboardPageProps) {
                 : `${safeToSpend.daysRemaining}d left · Next ${formatShortDate(profile.next_allowance_date)}`}
           </button>
 
-          <button
-            type="button"
-            onClick={() => setIncomeOpen(true)}
-            style={{
-              backgroundColor: 'var(--ws-accent)',
-              color: isDarkTheme ? '#09090B' : '#FFFFFF',
-            }}
-            className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold shadow-2xs hover:opacity-90 transition cursor-pointer"
-          >
-            <ArrowDownLeft className="h-3.5 w-3.5" />
-            Add Money
-          </button>
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIncomeOpen(true)}
+              style={{
+                backgroundColor: 'var(--ws-accent)',
+                color: isDarkTheme ? '#09090B' : '#FFFFFF',
+              }}
+              className="inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2 sm:py-1.5 text-xs font-semibold shadow-2xs hover:opacity-90 transition cursor-pointer"
+            >
+              <ArrowDownLeft className="h-3.5 w-3.5" />
+              Add Money
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setExpenseOpen(true)}
-            style={{
-              backgroundColor: 'var(--ws-primary)',
-              color: 'var(--ws-primary-fg)',
-            }}
-            className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold shadow-2xs hover:opacity-90 transition cursor-pointer"
-          >
-            <ArrowUpRight className="h-3.5 w-3.5" />
-            Record Expense
-          </button>
+            <button
+              type="button"
+              onClick={() => setExpenseOpen(true)}
+              style={{
+                backgroundColor: 'var(--ws-primary)',
+                color: 'var(--ws-primary-fg)',
+              }}
+              className="inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2 sm:py-1.5 text-xs font-semibold shadow-2xs hover:opacity-90 transition cursor-pointer"
+            >
+              <ArrowUpRight className="h-3.5 w-3.5" />
+              Record Expense
+            </button>
+          </div>
         </div>
       </div>
 

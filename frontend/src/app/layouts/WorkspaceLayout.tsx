@@ -3,11 +3,14 @@ import { Link, NavLink, Navigate, useLocation, useNavigate } from 'react-router-
 import {
   AlertTriangle,
   Archive,
+  ArrowDownLeft,
+  ArrowUpRight,
   BarChart3,
   CheckCircle2,
   Info,
   LayoutDashboard,
   LogOut,
+  Plus,
   ReceiptText,
   RefreshCw,
   Settings,
@@ -20,7 +23,7 @@ import type { SystemNoticeDto } from '../../api';
 import { isColorThemeDark } from '../../core';
 import { logoutAccount, SYSTEM_NOTICE_STORAGE_KEY, type AllocatState } from '../../db';
 import { useToast } from '../../context/ToastContext';
-import { AllocatLogo } from '../../components';
+import { AllocatLogo, ExpenseSheet, IncomeSheet } from '../../components';
 import { OnboardingPage } from '../../pages';
 
 /**
@@ -49,6 +52,13 @@ export function WorkspaceLayout({
     }
   });
   const [dismissedNoticeAt, setDismissedNoticeAt] = useState<string | null>(null);
+  const [fabOpen, setFabOpen] = useState(false);
+  const [fabExpenseOpen, setFabExpenseOpen] = useState(false);
+  const [fabIncomeOpen, setFabIncomeOpen] = useState(false);
+
+  useEffect(() => {
+    setFabOpen(false);
+  }, [location.pathname]);
 
   useEffect(() => {
     const onNotice = (e: Event) => {
@@ -306,8 +316,41 @@ export function WorkspaceLayout({
             </Link>
           </div>
 
-          {/* Right: Settings, Account Pill & Immediately Accessible Log Out */}
+          {/* Right: Mobile Archive, Settings, Account Pill & Immediately Accessible Log Out */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <NavLink
+              to="/archive"
+              aria-label="Archive & Trash"
+              title="Archive & Trash"
+              style={({ isActive }) =>
+                isActive
+                  ? {
+                      borderColor: 'var(--ws-accent-border)',
+                      backgroundColor: 'var(--ws-accent-soft)',
+                      color: 'var(--ws-accent-text)',
+                    }
+                  : {
+                      borderColor: 'var(--ws-border)',
+                      backgroundColor: 'var(--ws-surface-muted)',
+                      color: 'var(--ws-text-muted)',
+                    }
+              }
+              className="relative md:hidden inline-flex h-8 w-8 items-center justify-center rounded-full border transition hover:opacity-90"
+            >
+              <Archive className="h-4 w-4" />
+              {state.trashedRecords.length > 0 && (
+                <span
+                  style={{
+                    backgroundColor: 'var(--ws-accent)',
+                    color: isDarkTheme ? '#09090B' : '#FFFFFF',
+                  }}
+                  className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold tabular-nums"
+                >
+                  {state.trashedRecords.length > 9 ? '9+' : state.trashedRecords.length}
+                </span>
+              )}
+            </NavLink>
+
             <NavLink
               to="/settings"
               className="hidden lg:inline-flex items-center text-xs font-medium hover:opacity-80 transition"
@@ -324,7 +367,7 @@ export function WorkspaceLayout({
                 backgroundColor: 'var(--ws-surface-muted)',
                 color: 'var(--ws-text)',
               }}
-              className="inline-flex items-center gap-2 rounded-full border pl-1.5 pr-3 py-1 text-xs font-semibold hover:opacity-90 transition"
+              className="inline-flex items-center gap-2 rounded-full border p-1 sm:pl-1.5 sm:pr-3 sm:py-1 text-xs font-semibold hover:opacity-90 transition"
             >
               <span
                 style={{
@@ -347,7 +390,7 @@ export function WorkspaceLayout({
                 borderColor: 'var(--ws-border)',
                 color: 'var(--ws-text)',
               }}
-              className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold hover:border-rose-400 hover:text-rose-600 transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border px-3 sm:px-3.5 py-1.5 text-xs font-semibold hover:border-rose-400 hover:text-rose-600 transition cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" />
               <span>Log out</span>
@@ -356,7 +399,7 @@ export function WorkspaceLayout({
         </header>
 
         {/* Main Content Canvas */}
-        <main className="flex-1 min-w-0 pb-24 md:pb-8">
+        <main className="flex-1 min-w-0 pb-28 md:pb-8">
           <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-5 space-y-4">
             {systemNotice?.enabled &&
               systemNotice.message.trim().length > 0 &&
@@ -402,6 +445,124 @@ export function WorkspaceLayout({
           </div>
         </main>
       </div>
+
+      {/* Mobile Quick-Action Floating '+' Button (< md only) */}
+      {(() => {
+        const defaultAccount = state.accounts.find((a) => a.is_default) ?? state.accounts[0];
+        const personalBucket =
+          state.buckets.find((b) => b.bucket_type === 'PERSONAL_SPENDING') ?? state.buckets[0];
+
+        if (!defaultAccount || !personalBucket) return null;
+
+        return (
+          <>
+            {fabOpen && (
+              <div
+                aria-hidden="true"
+                onClick={() => setFabOpen(false)}
+                className="md:hidden fixed inset-0 z-40 bg-black/25 backdrop-blur-[1px] transition-opacity"
+              />
+            )}
+
+            <div className="md:hidden fixed bottom-[76px] right-4 z-50 flex flex-col items-end gap-2.5">
+              {fabOpen && (
+                <div className="flex flex-col items-end gap-2 pb-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFabOpen(false);
+                      setFabIncomeOpen(true);
+                    }}
+                    style={{
+                      backgroundColor: 'var(--ws-surface)',
+                      borderColor: 'var(--ws-border)',
+                      color: 'var(--ws-text)',
+                    }}
+                    className="inline-flex items-center gap-2.5 rounded-full border pl-3.5 pr-2 py-2 text-xs font-semibold shadow-lg transition active:scale-95 cursor-pointer"
+                  >
+                    <span>Add Money</span>
+                    <span
+                      style={{
+                        backgroundColor: 'var(--ws-accent)',
+                        color: isDarkTheme ? '#09090B' : '#FFFFFF',
+                      }}
+                      className="flex h-7 w-7 items-center justify-center rounded-full"
+                    >
+                      <ArrowDownLeft className="h-3.5 w-3.5" />
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFabOpen(false);
+                      setFabExpenseOpen(true);
+                    }}
+                    style={{
+                      backgroundColor: 'var(--ws-surface)',
+                      borderColor: 'var(--ws-border)',
+                      color: 'var(--ws-text)',
+                    }}
+                    className="inline-flex items-center gap-2.5 rounded-full border pl-3.5 pr-2 py-2 text-xs font-semibold shadow-lg transition active:scale-95 cursor-pointer"
+                  >
+                    <span>Record Expense</span>
+                    <span
+                      style={{
+                        backgroundColor: 'var(--ws-primary)',
+                        color: 'var(--ws-primary-fg)',
+                      }}
+                      className="flex h-7 w-7 items-center justify-center rounded-full"
+                    >
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </span>
+                  </button>
+                </div>
+              )}
+
+              <button
+                type="button"
+                aria-label={fabOpen ? 'Close quick actions' : 'Add money or record expense'}
+                aria-expanded={fabOpen}
+                onClick={() => setFabOpen((v) => !v)}
+                style={{
+                  backgroundColor: 'var(--ws-accent)',
+                  color: isDarkTheme ? '#09090B' : '#FFFFFF',
+                  boxShadow: '0 8px 24px rgba(16, 24, 40, 0.22)',
+                }}
+                className="flex h-14 w-14 items-center justify-center rounded-full transition-transform duration-200 active:scale-95 cursor-pointer"
+              >
+                <Plus
+                  className={`h-6 w-6 transition-transform duration-200 ${
+                    fabOpen ? 'rotate-45' : ''
+                  }`}
+                />
+              </button>
+            </div>
+
+            <ExpenseSheet
+              isOpen={fabExpenseOpen}
+              onClose={() => setFabExpenseOpen(false)}
+              accounts={state.accounts}
+              buckets={state.buckets}
+              categories={state.categories}
+              defaultAccountId={defaultAccount.id}
+              defaultBucketId={personalBucket.id}
+              simpleWalletMode={state.profile.simple_wallet_mode}
+            />
+
+            <IncomeSheet
+              isOpen={fabIncomeOpen}
+              onClose={() => setFabIncomeOpen(false)}
+              profile={state.profile}
+              accounts={state.accounts}
+              buckets={state.buckets}
+              categories={state.categories}
+              splitRules={state.splitRules}
+              defaultAccountId={defaultAccount.id}
+            />
+          </>
+        );
+      })()}
 
       {/* Mobile Bottom Nav (< md only) */}
       <nav
