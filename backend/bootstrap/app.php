@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AddSecurityHeaders;
+use App\Services\ObservabilityService;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -22,4 +23,14 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+        $exceptions->report(function (\Throwable $e): void {
+            if (app()->runningUnitTests()) {
+                return;
+            }
+            $request = app()->bound('request') ? app('request') : null;
+            app(ObservabilityService::class)->captureException(
+                $e,
+                $request instanceof Request ? $request : null
+            );
+        });
     })->create();

@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { RefreshCw } from 'lucide-react';
+import { reportClientError } from '../../api';
 import { isChunkLoadError, reloadOnceForNewBuild } from '../../utils/chunkRecovery';
 
 interface AppErrorBoundaryProps {
@@ -27,6 +28,11 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
       return;
     }
     console.error('[Allocat] Unhandled render error:', error, info.componentStack);
+    reportClientError({
+      name: error.name || 'RenderError',
+      message: error.message || 'Unhandled React render error',
+      componentStack: info.componentStack,
+    });
   }
 
   private handleReload = () => {

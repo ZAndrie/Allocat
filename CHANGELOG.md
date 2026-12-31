@@ -33,6 +33,15 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v1.9.0-production-readiness` — Password Recovery, Email Verification, Cloud Receipt Storage & Crash/Uptime Monitoring (2026-12-31)
+- **Summary**: Completed the final three production-launch pillars across Laravel 13, Neon PostgreSQL, and React: self-service password reset & signed email verification, durable cloud receipt storage (`ReceiptStorageService` supporting Azure Blob & S3/R2), and full-stack crash monitoring + deep uptime probes.
+- **Highlights**:
+  - **Forgot Password & Email Verification (`PasswordResetAndVerificationController.php`, `PasswordResetMail.php`, `VerifyEmailMail.php`, `ForgotPasswordPage.tsx`, `ResetPasswordPage.tsx`, `VerifyEmailPage.tsx`, `LoginPage.tsx`, `SettingsPage.tsx`)**: Anti-enumeration password reset emails (60-minute hashed tokens, automatic revocation of all active Sanctum sessions on reset), 24-hour HMAC-signed email verification links, and verification status/resend control inside Settings.
+  - **Cloud Receipt Storage (`ReceiptStorageService.php`, `ReceiptController.php`, `config/filesystems.php`)**: Added structured MIME/cache headers, custom CDN/public URL support for Azure Blob Storage & Cloudflare R2/S3, clean `503` guard when cloud credentials are missing, and live storage persistence telemetry.
+  - **Crash Monitoring & Deep Uptime Probes (`2026_12_31_000004_create_system_errors_table.php`, `SystemError.php`, `ObservabilityService.php`, `TelemetryController.php`, `HealthController.php`, `bootstrap/app.php`, `AppErrorBoundary.tsx`, `AdminController.php`, `AdminPage.tsx`)**: Automatic deduplicated 5xx server exception capture + sanitized frontend crash telemetry, optional rate-limited Discord/Slack/Teams `ALERT_WEBHOOK_URL` notifications, `GET /api/v1/health?deep=1` uptime probe (`200`/`503`), and live unresolved error review & resolution inside `/ops` (`35/35` PHPUnit tests, `382` assertions).
+
+---
+
 ## `v1.8.1-legal-terms-policy` — Terms of Service, Privacy Policy & Required Registration Consent (2026-12-31)
 - **Summary**: Added plain-English Terms of Service (`/terms`) and Privacy Policy (`/privacy`) pages plus an in-page reading modal, required explicit user consent during registration (enforced in both frontend and Laravel API with persisted acceptance timestamp & version), and routed newly registered email accounts straight to `/login` to sign in.
 - **Highlights**:

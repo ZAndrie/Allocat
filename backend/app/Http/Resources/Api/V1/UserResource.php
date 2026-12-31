@@ -32,6 +32,8 @@ class UserResource extends JsonResource
             'google_last_synced_at' => $this->google_last_synced_at?->toISOString(),
             'is_demo' => (bool) $this->is_demo,
             'is_admin' => $this->when($this->isAdmin(), true),
+            'email_verified' => $this->email_verified_at !== null,
+            'email_verified_at' => $this->email_verified_at?->toISOString(),
             'terms_accepted_at' => $this->terms_accepted_at?->toISOString(),
             'terms_version' => $this->terms_version,
             'currency_code' => $this->currency_code,

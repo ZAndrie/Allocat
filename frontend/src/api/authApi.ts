@@ -18,6 +18,8 @@ export interface ApiUser {
   google_last_synced_at?: string | null;
   is_demo: boolean;
   is_admin?: boolean;
+  email_verified?: boolean;
+  email_verified_at?: string | null;
   terms_accepted_at?: string | null;
   terms_version?: string | null;
   currency_code: string;
@@ -149,5 +151,53 @@ export async function apiLogout(token: string): Promise<void> {
   await apiRequest<{ message: string }>('/auth/logout', {
     method: 'POST',
     token,
+  });
+}
+
+export async function apiForgotPassword(email: string): Promise<{ message: string }> {
+  return apiRequest<{ message: string }>('/auth/forgot-password', {
+    method: 'POST',
+    body: { email },
+  });
+}
+
+export async function apiResetPassword(input: {
+  email: string;
+  token: string;
+  password: string;
+  passwordConfirmation: string;
+}): Promise<{ message: string }> {
+  return apiRequest<{ message: string }>('/auth/reset-password', {
+    method: 'POST',
+    body: {
+      email: input.email,
+      token: input.token,
+      password: input.password,
+      password_confirmation: input.passwordConfirmation,
+    },
+  });
+}
+
+export async function apiSendVerificationEmail(
+  token: string
+): Promise<{ message: string; email_verified: boolean }> {
+  return apiRequest<{ message: string; email_verified: boolean }>(
+    '/auth/email/verification-notification',
+    {
+      method: 'POST',
+      token,
+    }
+  );
+}
+
+export async function apiVerifyEmail(input: {
+  id: string;
+  hash: string;
+  expires: number;
+  signature: string;
+}): Promise<{ message: string; user: ApiUser }> {
+  return apiRequest<{ message: string; user: ApiUser }>('/auth/email/verify', {
+    method: 'POST',
+    body: input,
   });
 }

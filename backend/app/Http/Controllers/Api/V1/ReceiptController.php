@@ -4,13 +4,15 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\ReceiptStorageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
+use RuntimeException;
 
 class ReceiptController extends Controller
 {
+    public function __construct(private readonly ReceiptStorageService $receiptStorage) {}
+
     public function store(Request $request): JsonResponse
     {
         $request->validate([
@@ -46,34 +48,35 @@ class ReceiptController extends Controller
             ], 422);
         }
 
-        $ext = match ($imageInfo[2]) {
-            IMAGETYPE_PNG => 'png',
-            IMAGETYPE_WEBP => 'webp',
-            default => 'jpg',
+        [$ext, $mimeType] = match ($imageInfo[2]) {
+            IMAGETYPE_PNG => ['png', 'image/png'],
+            IMAGETYPE_WEBP => ['webp', 'image/webp'],
+            default => ['jpg', 'image/jpeg'],
         };
-
-        $diskName = (string) config('filesystems.receipt_disk', 'public');
-        $id = (string) Str::uuid();
-        $path = "receipts/{$user->id}/{$id}.{$ext}";
-        $disk = Storage::disk($diskName);
 
         // Re-encode via GD when available to strip EXIF GPS/camera metadata and trailing polyglot bytes
         $sanitizedBytes = $this->reencodeCleanImage($realPath, $imageInfo[2]);
-        if ($sanitizedBytes !== null) {
-            $disk->put($path, $sanitizedBytes, ['visibility' => 'public']);
-        } else {
-            $disk->putFileAs("receipts/{$user->id}", $file, "{$id}.{$ext}", ['visibility' => 'public']);
-        }
 
-        $url = $disk->url($path);
-        if (! str_starts_with($url, 'http://') && ! str_starts_with($url, 'https://')) {
-            $url = url($url);
+        try {
+            $stored = $this->receiptStorage->storeSanitized(
+                userId: (string) $user->id,
+                ext: $ext,
+                mimeType: $mimeType,
+                sanitizedBytes: $sanitizedBytes,
+                fallbackFile: $file,
+            );
+        } catch (RuntimeException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], 503);
         }
 
         return response()->json([
-            'id' => $id,
-            'path' => $path,
-            'receipt_remote_url' => $url,
+            'id' => $stored['id'],
+            'path' => $stored['path'],
+            'receipt_remote_url' => $stored['url'],
+            'storage_disk' => $stored['disk'],
+            'persistent' => $stored['persistent'],
         ], 201);
     }
 

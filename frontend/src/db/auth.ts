@@ -432,6 +432,7 @@ async function persistRemoteAuthSession(
     password_hash: passwordHash,
     is_demo: Boolean(user.is_demo),
     is_admin: Boolean(user.is_admin),
+    email_verified: user.email_verified ?? Boolean(user.email_verified_at || user.google_linked),
     created_at: user.created_at || existing?.created_at || ts,
     updated_at: user.updated_at || ts,
   };
@@ -749,6 +750,7 @@ export async function refreshAuthAccountFromUser(user: ApiUser): Promise<void> {
     password_hash: existing?.password_hash ?? '',
     is_demo: Boolean(user.is_demo),
     is_admin: Boolean(user.is_admin),
+    email_verified: user.email_verified ?? Boolean(user.email_verified_at || user.google_linked),
     created_at: user.created_at || existing?.created_at || new Date().toISOString(),
     updated_at: user.updated_at || new Date().toISOString(),
   });

@@ -7,9 +7,11 @@ use App\Models\Account;
 use App\Models\AdminAction;
 use App\Models\Bucket;
 use App\Models\SecurityEvent;
+use App\Models\SystemError;
 use App\Models\SystemSetting;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\ReceiptStorageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +21,8 @@ use Laravel\Sanctum\PersonalAccessToken;
 
 class AdminController extends Controller
 {
+    public function __construct(private readonly ReceiptStorageService $receiptStorage) {}
+
     public function overview(Request $request): JsonResponse
     {
         $startedAt = microtime(true);
@@ -73,6 +77,8 @@ class AdminController extends Controller
                     ->where('event_type', 'login_locked')
                     ->where('created_at', '>=', $dayAgo)
                     ->count(),
+                'unresolved_errors' => SystemError::query()->whereNull('resolved_at')->count(),
+                'errors_24h' => SystemError::query()->where('last_seen_at', '>=', $dayAgo)->count(),
             ],
             'health' => [
                 'db_status' => $dbStatus,
@@ -80,6 +86,10 @@ class AdminController extends Controller
                 'db_latency_ms' => $dbLatencyMs,
                 'app_env' => (string) config('app.env'),
                 'server_time' => $now->toISOString(),
+                'receipt_storage' => $this->receiptStorage->status(),
+                'mail_driver' => (string) config('mail.default', 'log'),
+                'mail_configured' => ! in_array((string) config('mail.default', 'log'), ['log', 'array'], true),
+                'alert_webhook_configured' => ! empty(config('app.alert_webhook_url')),
             ],
             'system_notice' => SystemSetting::getAnnouncementBanner(),
         ]);
@@ -548,6 +558,73 @@ class AdminController extends Controller
             'message' => "Cleaned up {$prunedTokens} expired token".($prunedTokens === 1 ? '' : 's')." and {$prunedEvents} old security log".($prunedEvents === 1 ? '' : 's').'.',
             'pruned_tokens' => $prunedTokens,
             'pruned_events' => $prunedEvents,
+        ]);
+    }
+
+    public function errors(Request $request): JsonResponse
+    {
+        $status = strtolower(trim((string) $request->query('status', 'unresolved')));
+        $perPage = max(5, min(100, (int) $request->query('per_page', 25)));
+
+        $query = SystemError::query()->orderByDesc('last_seen_at');
+        if ($status === 'unresolved') {
+            $query->whereNull('resolved_at');
+        } elseif ($status === 'resolved') {
+            $query->whereNotNull('resolved_at');
+        }
+
+        $page = $query->paginate($perPage);
+
+        return response()->json([
+            'data' => collect($page->items())->map(static fn (SystemError $e): array => [
+                'id' => $e->id,
+                'source' => $e->source,
+                'level' => $e->level,
+                'exception_class' => $e->exception_class,
+                'message' => $e->message,
+                'location' => $e->location,
+                'route' => $e->route,
+                'method' => $e->method,
+                'occurrences' => (int) $e->occurrences,
+                'first_seen_at' => $e->first_seen_at?->toISOString(),
+                'last_seen_at' => $e->last_seen_at?->toISOString(),
+                'resolved_at' => $e->resolved_at?->toISOString(),
+            ])->values(),
+            'meta' => [
+                'current_page' => $page->currentPage(),
+                'last_page' => $page->lastPage(),
+                'per_page' => $page->perPage(),
+                'total' => $page->total(),
+            ],
+        ]);
+    }
+
+    public function resolveError(Request $request, int $errorId): JsonResponse
+    {
+        /** @var User $admin */
+        $admin = $request->user();
+
+        /** @var SystemError|null $err */
+        $err = SystemError::query()->find($errorId);
+        if (! $err) {
+            return response()->json(['message' => 'Error entry not found.'], 404);
+        }
+
+        $err->forceFill(['resolved_at' => now('UTC')])->save();
+
+        AdminAction::record(
+            $request,
+            $admin,
+            'error_resolved',
+            "Marked {$err->source} error #{$err->id} ({$err->exception_class}) as resolved",
+            null,
+            null,
+            null,
+            ['error_id' => $err->id, 'source' => $err->source]
+        );
+
+        return response()->json([
+            'message' => 'Error marked as resolved.',
         ]);
     }
 

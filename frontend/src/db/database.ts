@@ -37,6 +37,7 @@ export interface AuthAccountRecord {
   password_hash: string; // PBKDF2-SHA256 hash
   is_demo: boolean;
   is_admin?: boolean;
+  email_verified?: boolean;
   created_at: string;
   updated_at: string;
 }

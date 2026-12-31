@@ -21,6 +21,8 @@ export interface AdminOverviewResponse {
     total_buckets: number;
     failed_logins_24h: number;
     lockouts_24h: number;
+    unresolved_errors?: number;
+    errors_24h?: number;
   };
   health: {
     db_status: 'ok' | 'degraded';
@@ -28,8 +30,32 @@ export interface AdminOverviewResponse {
     db_latency_ms: number;
     app_env: string;
     server_time: string;
+    receipt_storage?: {
+      disk: string;
+      persistent: boolean;
+      configured: boolean;
+      provider_label: string;
+    };
+    mail_driver?: string;
+    mail_configured?: boolean;
+    alert_webhook_configured?: boolean;
   };
   system_notice: SystemNoticeDto;
+}
+
+export interface AdminSystemErrorItem {
+  id: number;
+  source: 'backend' | 'frontend' | string;
+  level: string;
+  exception_class: string;
+  message: string;
+  location: string | null;
+  route: string | null;
+  method: string | null;
+  occurrences: number;
+  first_seen_at: string | null;
+  last_seen_at: string | null;
+  resolved_at: string | null;
 }
 
 export interface AdminUserItem {
@@ -203,5 +229,28 @@ export async function apiAdminPruneMaintenance(
     method: 'POST',
     token,
     body: { older_than_days: olderThanDays },
+  });
+}
+
+export async function apiAdminErrors(
+  token: string,
+  status: 'unresolved' | 'resolved' | 'all' = 'unresolved',
+  page = 1
+): Promise<PaginatedResponse<AdminSystemErrorItem>> {
+  const qs = new URLSearchParams({ status });
+  if (page > 1) qs.set('page', String(page));
+  return apiRequest<PaginatedResponse<AdminSystemErrorItem>>(`/admin/errors?${qs.toString()}`, {
+    method: 'GET',
+    token,
+  });
+}
+
+export async function apiAdminResolveError(
+  token: string,
+  errorId: number
+): Promise<{ message: string }> {
+  return apiRequest(`/admin/errors/${errorId}/resolve`, {
+    method: 'POST',
+    token,
   });
 }

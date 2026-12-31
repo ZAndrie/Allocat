@@ -71,6 +71,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Primary Frontend URL & Incident Webhook
+    |--------------------------------------------------------------------------
+    |
+    | Used to construct password-reset and email-verification links and to
+    | deliver optional crash/uptime webhook alerts (Discord / Slack / Teams).
+    |
+    */
+
+    'frontend_url' => rtrim((string) env('FRONTEND_URL', 'https://allocat-ph.vercel.app'), '/'),
+
+    'alert_webhook_url' => trim((string) env('ALERT_WEBHOOK_URL', '')) ?: null,
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |

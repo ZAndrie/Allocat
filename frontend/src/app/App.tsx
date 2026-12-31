@@ -24,6 +24,15 @@ const LoginPage = lazyWithRetry(() =>
 const RegisterPage = lazyWithRetry(() =>
   import('../pages/auth/RegisterPage').then((m) => ({ default: m.RegisterPage }))
 );
+const ForgotPasswordPage = lazyWithRetry(() =>
+  import('../pages/auth/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage }))
+);
+const ResetPasswordPage = lazyWithRetry(() =>
+  import('../pages/auth/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage }))
+);
+const VerifyEmailPage = lazyWithRetry(() =>
+  import('../pages/auth/VerifyEmailPage').then((m) => ({ default: m.VerifyEmailPage }))
+);
 const DashboardPage = lazyWithRetry(() =>
   import('../pages/workspace/DashboardPage').then((m) => ({ default: m.DashboardPage }))
 );
@@ -94,6 +103,9 @@ function AppRoutes() {
           <Route path="/shared/:shareToken" element={<SharedPotPublicPage />} />
           <Route path="/login" element={guestOnly(<LoginPage />)} />
           <Route path="/register" element={guestOnly(<RegisterPage />)} />
+          <Route path="/forgot-password" element={guestOnly(<ForgotPasswordPage />)} />
+          <Route path="/reset-password" element={guestOnly(<ResetPasswordPage />)} />
+          <Route path="/verify-email" element={<VerifyEmailPage isAuthenticated={state.isAuthenticated} />} />
 
           {/* Protected workspace */}
           {WORKSPACE_ROUTES.map(({ path, render }) => (

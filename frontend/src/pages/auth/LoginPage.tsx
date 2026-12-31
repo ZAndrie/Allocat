@@ -18,6 +18,7 @@ export function LoginPage() {
 
   const nextPath = searchParams.get('next') || '/dashboard';
   const justRegistered = searchParams.get('registered') === '1';
+  const justReset = searchParams.get('reset') === '1';
   const prefilledEmail = searchParams.get('email') || '';
   const registerHref = `/register${
     nextPath !== '/dashboard' ? `?next=${encodeURIComponent(nextPath)}` : ''
@@ -148,13 +149,17 @@ export function LoginPage() {
               Sign in
             </h2>
 
-            {justRegistered && !error && (
+            {(justRegistered || justReset) && !error && (
               <div
                 role="status"
                 className="mt-5 flex items-start gap-2.5 border-l-2 border-[#10B981] bg-[#ECFDF5] px-4 py-2.5 text-[14px] text-[#065F46]"
               >
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-[#059669] mt-0.5" />
-                <span>Account created! Please sign in with your email and password to continue.</span>
+                <span>
+                  {justReset
+                    ? 'Password updated! Please sign in with your new password.'
+                    : 'Account created! Please sign in with your email and password to continue.'}
+                </span>
               </div>
             )}
 
@@ -194,13 +199,21 @@ export function LoginPage() {
               </div>
 
               <div>
-                <label
-                  htmlFor="login-password"
-                  className="block text-[15px] font-medium text-[#18181B] mb-1.5"
-                >
-                  Password
-                  <RequiredMark />
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <label
+                    htmlFor="login-password"
+                    className="block text-[15px] font-medium text-[#18181B]"
+                  >
+                    Password
+                    <RequiredMark />
+                  </label>
+                  <Link
+                    to="/forgot-password"
+                    className="text-xs font-medium text-[#52525B] hover:text-[#059669] underline-offset-4 hover:underline transition"
+                  >
+                    Forgot password?
+                  </Link>
+                </div>
                 <div className="relative">
                   <input
                     id="login-password"

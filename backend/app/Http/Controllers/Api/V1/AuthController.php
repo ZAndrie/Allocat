@@ -56,6 +56,7 @@ class AuthController extends Controller
         }
 
         SecurityEvent::record($request, $user, 'account_registered', 'Created account');
+        PasswordResetAndVerificationController::sendVerificationSafely($user);
 
         return response()->json([
             'token' => $token,

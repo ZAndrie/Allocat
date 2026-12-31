@@ -29,9 +29,11 @@ import {
 import {
   apiAdminActions,
   apiAdminDeleteUser,
+  apiAdminErrors,
   apiAdminOverview,
   apiAdminPruneMaintenance,
   apiAdminReactivateUser,
+  apiAdminResolveError,
   apiAdminRevokeUserSessions,
   apiAdminSecurityLogs,
   apiAdminSuspendUser,
@@ -41,6 +43,7 @@ import {
   type AdminActionItem,
   type AdminOverviewResponse,
   type AdminSecurityLogItem,
+  type AdminSystemErrorItem,
   type AdminUserItem,
 } from '../../api';
 import { isColorThemeDark, toLocalDateKey } from '../../core';
@@ -131,13 +134,14 @@ export function AdminPage({ state }: AdminPageProps) {
   const [tab, setTab] = useState<AdminTab>('OVERVIEW');
   const [loading, setLoading] = useState(true);
   const [busyKey, setBusyKey] = useState<string | null>(null);
-  const [overviewFeedMode, setOverviewFeedMode] = useState<'SECURITY' | 'ACTIONS'>('SECURITY');
+  const [overviewFeedMode, setOverviewFeedMode] = useState<'SECURITY' | 'ACTIONS' | 'ERRORS'>('SECURITY');
 
   // Overview + dashboard snapshot data
   const [overview, setOverview] = useState<AdminOverviewResponse | null>(null);
   const [recentUsers, setRecentUsers] = useState<AdminUserItem[]>([]);
   const [recentLogs, setRecentLogs] = useState<AdminSecurityLogItem[]>([]);
   const [recentActions, setRecentActions] = useState<AdminActionItem[]>([]);
+  const [systemErrors, setSystemErrors] = useState<AdminSystemErrorItem[]>([]);
 
   // Users tab
   const [users, setUsers] = useState<AdminUserItem[]>([]);
@@ -181,11 +185,12 @@ export function AdminPage({ state }: AdminPageProps) {
   const loadDashboardSnapshot = useCallback(async () => {
     const token = await getAuthToken();
     if (!token) return;
-    const [ov, uRes, lRes, aRes] = await Promise.all([
+    const [ov, uRes, lRes, aRes, eRes] = await Promise.all([
       apiAdminOverview(token),
       apiAdminUsers(token, { perPage: 6 }),
       apiAdminSecurityLogs(token, { page: 1 }),
       apiAdminActions(token, 1),
+      apiAdminErrors(token, 'unresolved', 1).catch(() => ({ data: [], meta: { current_page: 1, last_page: 1, per_page: 25, total: 0 } })),
     ]);
     setOverview(ov);
     setBannerEnabled(ov.system_notice.enabled);
@@ -194,7 +199,26 @@ export function AdminPage({ state }: AdminPageProps) {
     setRecentUsers(uRes.data);
     setRecentLogs(lRes.data);
     setRecentActions(aRes.data);
+    setSystemErrors(eRes.data);
   }, []);
+
+  const handleResolveError = async (errorId: number) => {
+    const token = await getAuthToken();
+    if (!token) return;
+    setBusyKey(`err:${errorId}`);
+    try {
+      const res = await apiAdminResolveError(token, errorId);
+      showToast({ message: res.message, tone: 'success' });
+      await loadDashboardSnapshot();
+    } catch (err) {
+      showToast({
+        message: err instanceof Error ? err.message : 'Could not resolve error.',
+        tone: 'error',
+      });
+    } finally {
+      setBusyKey(null);
+    }
+  };
 
   const loadUsers = useCallback(
     async (page = 1) => {
@@ -1035,6 +1059,48 @@ export function AdminPage({ state }: AdminPageProps) {
                           </p>
                         </div>
                       </div>
+                      {/* Production Readiness Pills: Receipt Storage, Email, Webhook Alerts */}
+                      <div className="flex flex-wrap gap-1.5 pt-1 text-[10px] font-semibold">
+                        <span
+                          style={{
+                            backgroundColor: overview?.health.receipt_storage?.persistent
+                              ? 'var(--ws-accent-soft)'
+                              : 'var(--ws-surface-muted)',
+                            color: overview?.health.receipt_storage?.persistent
+                              ? 'var(--ws-accent-text)'
+                              : 'var(--ws-text-muted)',
+                          }}
+                          className="rounded-full px-2.5 py-0.5"
+                        >
+                          Receipts: {overview?.health.receipt_storage?.persistent ? 'Cloud' : 'Local Disk'}
+                        </span>
+                        <span
+                          style={{
+                            backgroundColor: overview?.health.mail_configured
+                              ? 'var(--ws-accent-soft)'
+                              : 'var(--ws-surface-muted)',
+                            color: overview?.health.mail_configured
+                              ? 'var(--ws-accent-text)'
+                              : 'var(--ws-text-muted)',
+                          }}
+                          className="rounded-full px-2.5 py-0.5"
+                        >
+                          Email: {overview?.health.mail_configured ? 'Live' : 'Log Only'}
+                        </span>
+                        <span
+                          style={{
+                            backgroundColor: overview?.health.alert_webhook_configured
+                              ? 'var(--ws-accent-soft)'
+                              : 'var(--ws-surface-muted)',
+                            color: overview?.health.alert_webhook_configured
+                              ? 'var(--ws-accent-text)'
+                              : 'var(--ws-text-muted)',
+                          }}
+                          className="rounded-full px-2.5 py-0.5"
+                        >
+                          Alerts: {overview?.health.alert_webhook_configured ? 'Webhook On' : 'In-App'}
+                        </span>
+                      </div>
                     </div>
 
                     {/* Announcement Banner Mini Card */}
@@ -1179,6 +1245,10 @@ export function AdminPage({ state }: AdminPageProps) {
                           [
                             { id: 'SECURITY', label: 'Security Feed' },
                             { id: 'ACTIONS', label: 'Admin Actions' },
+                            {
+                              id: 'ERRORS',
+                              label: `Errors${(overview?.metrics.unresolved_errors ?? 0) > 0 ? ` (${overview?.metrics.unresolved_errors})` : ''}`,
+                            },
                           ] as const
                         ).map((mode) => (
                           <button
@@ -1199,15 +1269,17 @@ export function AdminPage({ state }: AdminPageProps) {
                         ))}
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => setTab(overviewFeedMode === 'SECURITY' ? 'LOGS' : 'ACTIONS')}
-                        style={{ color: 'var(--ws-accent)' }}
-                        className="inline-flex items-center gap-1 text-xs font-semibold hover:underline cursor-pointer"
-                      >
-                        View all
-                        <ArrowRight className="h-3 w-3" />
-                      </button>
+                      {overviewFeedMode !== 'ERRORS' && (
+                        <button
+                          type="button"
+                          onClick={() => setTab(overviewFeedMode === 'SECURITY' ? 'LOGS' : 'ACTIONS')}
+                          style={{ color: 'var(--ws-accent)' }}
+                          className="inline-flex items-center gap-1 text-xs font-semibold hover:underline cursor-pointer"
+                        >
+                          View all
+                          <ArrowRight className="h-3 w-3" />
+                        </button>
+                      )}
                     </div>
 
                     {overviewFeedMode === 'SECURITY' ? (
@@ -1261,7 +1333,7 @@ export function AdminPage({ state }: AdminPageProps) {
                           </p>
                         )}
                       </div>
-                    ) : (
+                    ) : overviewFeedMode === 'ACTIONS' ? (
                       <div className="divide-y" style={{ borderColor: 'var(--ws-border)' }}>
                         {recentActions.slice(0, 6).map((a) => (
                           <div
@@ -1293,6 +1365,55 @@ export function AdminPage({ state }: AdminPageProps) {
                             style={{ color: 'var(--ws-text-muted)' }}
                           >
                             No admin actions recorded yet.
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="divide-y" style={{ borderColor: 'var(--ws-border)' }}>
+                        {systemErrors.slice(0, 6).map((err) => (
+                          <div
+                            key={err.id}
+                            style={{ borderColor: 'var(--ws-border)' }}
+                            className="py-2.5 flex items-start justify-between gap-3 text-xs"
+                          >
+                            <div className="min-w-0 space-y-0.5">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="rounded-full bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-rose-500">
+                                  {err.source}
+                                </span>
+                                <span className="font-semibold truncate">{err.exception_class}</span>
+                                <span
+                                  className="text-[10px] tabular-nums"
+                                  style={{ color: 'var(--ws-text-muted)' }}
+                                >
+                                  ({err.occurrences}x)
+                                </span>
+                              </div>
+                              <p
+                                className="text-[11px] truncate"
+                                style={{ color: 'var(--ws-text-muted)' }}
+                              >
+                                {err.route ? `${err.route} · ` : ''}
+                                {err.message}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              disabled={busyKey === `err:${err.id}`}
+                              onClick={() => void handleResolveError(err.id)}
+                              style={{ borderColor: 'var(--ws-border)', color: 'var(--ws-text)' }}
+                              className="shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-semibold hover:opacity-80 cursor-pointer disabled:opacity-50"
+                            >
+                              {busyKey === `err:${err.id}` ? '...' : 'Resolve'}
+                            </button>
+                          </div>
+                        ))}
+                        {systemErrors.length === 0 && (
+                          <p
+                            className="py-6 text-center text-xs"
+                            style={{ color: 'var(--ws-text-muted)' }}
+                          >
+                            Zero unresolved server or client crashes.
                           </p>
                         )}
                       </div>

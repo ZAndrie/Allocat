@@ -5,16 +5,22 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\GoogleAuthController;
 use App\Http\Controllers\Api\V1\GoogleSyncController;
 use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Controllers\Api\V1\PasswordResetAndVerificationController;
 use App\Http\Controllers\Api\V1\ReceiptController;
 use App\Http\Controllers\Api\V1\SecurityController;
 use App\Http\Controllers\Api\V1\SharedPotPublicController;
 use App\Http\Controllers\Api\V1\SyncController;
+use App\Http\Controllers\Api\V1\TelemetryController;
 use App\Http\Controllers\Api\V1\TransactionController;
 use App\Http\Middleware\EnsureAdmin;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->middleware('throttle:api')->group(function (): void {
     Route::get('/health', HealthController::class);
+
+    // Sanitized client runtime crash telemetry (rate-limited, zero PII)
+    Route::post('/telemetry/client-error', [TelemetryController::class, 'reportClientError'])
+        ->middleware('throttle:15,1');
 
     // Unauthenticated read-only group pot transparency link
     Route::get('/public/shared-pots/{shareToken}', [SharedPotPublicController::class, 'show'])
@@ -25,12 +31,17 @@ Route::prefix('v1')->middleware('throttle:api')->group(function (): void {
             Route::post('/register', [AuthController::class, 'register']);
             Route::post('/login', [AuthController::class, 'login']);
             Route::post('/google', [GoogleAuthController::class, 'authenticate']);
+            Route::post('/forgot-password', [PasswordResetAndVerificationController::class, 'forgotPassword']);
+            Route::post('/reset-password', [PasswordResetAndVerificationController::class, 'resetPassword']);
+            Route::post('/email/verify', [PasswordResetAndVerificationController::class, 'verifyEmail']);
         });
 
         Route::middleware('auth:sanctum')->group(function (): void {
             Route::get('/me', [AuthController::class, 'me']);
             Route::patch('/profile', [AuthController::class, 'updateProfile'])->middleware('throttle:30,1');
             Route::put('/password', [AuthController::class, 'changePassword'])->middleware('throttle:10,1');
+            Route::post('/email/verification-notification', [PasswordResetAndVerificationController::class, 'sendVerificationEmail'])
+                ->middleware('throttle:6,1');
             Route::delete('/account', [AuthController::class, 'deleteAccount'])->middleware('throttle:10,1');
             Route::post('/logout', [AuthController::class, 'logout']);
         });
@@ -89,6 +100,8 @@ Route::prefix('v1')->middleware('throttle:api')->group(function (): void {
                 Route::delete('/users/{userId}', [AdminController::class, 'deleteUser']);
                 Route::get('/security-logs', [AdminController::class, 'securityLogs']);
                 Route::get('/actions', [AdminController::class, 'actions']);
+                Route::get('/errors', [AdminController::class, 'errors']);
+                Route::post('/errors/{errorId}/resolve', [AdminController::class, 'resolveError'])->whereNumber('errorId');
                 Route::put('/system/banner', [AdminController::class, 'updateSystemBanner']);
                 Route::post('/system/prune', [AdminController::class, 'pruneMaintenance']);
             });

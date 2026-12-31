@@ -32,6 +32,7 @@ import {
   type RolloverMode,
   type TrackerModulesConfig,
 } from '../../core';
+import { apiSendVerificationEmail } from '../../api';
 import {
   changeAccountPassword,
   createCategory,
@@ -41,6 +42,7 @@ import {
   deleteQuickLogPreset,
   exportBackupJson,
   exportTransactionsCsv,
+  getAuthToken,
   importBackupJson,
   resetAllLocalData,
   syncNow,
@@ -130,6 +132,24 @@ export function SettingsPage({ state }: SettingsPageProps) {
   const [lastName, setLastName] = useState(state.authAccount?.last_name ?? '');
   const [contactNumber, setContactNumber] = useState(state.authAccount?.contact_number ?? '');
   const [identityBusy, setIdentityBusy] = useState(false);
+  const [verifyBusy, setVerifyBusy] = useState(false);
+
+  const handleResendVerification = async () => {
+    const token = await getAuthToken();
+    if (!token) return;
+    setVerifyBusy(true);
+    try {
+      const res = await apiSendVerificationEmail(token);
+      showToast({ message: res.message, tone: 'success' });
+    } catch (err) {
+      showToast({
+        message: err instanceof Error ? err.message : 'Could not send verification email.',
+        tone: 'error',
+      });
+    } finally {
+      setVerifyBusy(false);
+    }
+  };
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -873,9 +893,32 @@ export function SettingsPage({ state }: SettingsPageProps) {
                 <UserRound className="h-4 w-4" style={{ color: 'var(--ws-accent)' }} />
                 Personal Details
               </h2>
-              <span className="text-xs" style={{ color: 'var(--ws-text-muted)' }}>
-                {state.authAccount?.email}
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs" style={{ color: 'var(--ws-text-muted)' }}>
+                  {state.authAccount?.email}
+                </span>
+                {state.authAccount?.email_verified ? (
+                  <span
+                    style={{
+                      backgroundColor: 'var(--ws-accent-soft)',
+                      color: 'var(--ws-accent-text)',
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                  >
+                    <CheckCircle2 className="h-3 w-3" />
+                    Verified
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={verifyBusy}
+                    onClick={() => void handleResendVerification()}
+                    className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-amber-700 hover:bg-amber-500/15 transition cursor-pointer disabled:opacity-50"
+                  >
+                    {verifyBusy ? 'Sending...' : 'Verify email'}
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
