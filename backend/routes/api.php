@@ -36,6 +36,9 @@ Route::prefix('v1')->middleware('throttle:api')->group(function (): void {
             Route::post('/email/verify', [PasswordResetAndVerificationController::class, 'verifyEmail']);
         });
 
+        // Idempotent logout: revokes active token if valid, or returns 200 cleanly if already expired/revoked
+        Route::post('/logout', [AuthController::class, 'logout'])->middleware('throttle:30,1');
+
         Route::middleware('auth:sanctum')->group(function (): void {
             Route::get('/me', [AuthController::class, 'me']);
             Route::patch('/profile', [AuthController::class, 'updateProfile'])->middleware('throttle:30,1');
@@ -43,7 +46,6 @@ Route::prefix('v1')->middleware('throttle:api')->group(function (): void {
             Route::post('/email/verification-notification', [PasswordResetAndVerificationController::class, 'sendVerificationEmail'])
                 ->middleware('throttle:6,1');
             Route::delete('/account', [AuthController::class, 'deleteAccount'])->middleware('throttle:10,1');
-            Route::post('/logout', [AuthController::class, 'logout']);
         });
     });
 

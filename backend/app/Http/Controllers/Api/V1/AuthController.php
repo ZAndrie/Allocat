@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends Controller
 {
@@ -231,7 +232,12 @@ class AuthController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
-        $request->user()?->currentAccessToken()?->delete();
+        $bearer = $request->bearerToken();
+        if (is_string($bearer) && $bearer !== '') {
+            PersonalAccessToken::findToken($bearer)?->delete();
+        } else {
+            $request->user()?->currentAccessToken()?->delete();
+        }
 
         return response()->json([
             'message' => 'Signed out successfully.',

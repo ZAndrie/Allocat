@@ -182,12 +182,17 @@ class AuthTest extends TestCase
             ->assertOk()
             ->assertJsonPath('user.id', $user->id);
 
-        // Logout revokes token
+        // Logout revokes token cleanly
         $this->withToken($token)
             ->postJson('/api/v1/auth/logout')
             ->assertOk();
 
         $this->assertDatabaseCount('personal_access_tokens', 0);
+
+        // Calling logout again with an already-revoked or expired token is idempotent (200 OK, no 401 noise)
+        $this->withToken($token)
+            ->postJson('/api/v1/auth/logout')
+            ->assertOk();
     }
 
     public function test_demo_endpoint_is_removed(): void
