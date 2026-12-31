@@ -18,6 +18,8 @@ export interface ApiUser {
   google_last_synced_at?: string | null;
   is_demo: boolean;
   is_admin?: boolean;
+  terms_accepted_at?: string | null;
+  terms_version?: string | null;
   currency_code: string;
   tracker_preset: string;
   color_theme: string;
@@ -43,6 +45,12 @@ export interface ApiAuthResponse {
   user: ApiUser;
 }
 
+export interface ApiRegisterResponse {
+  token: string | null;
+  user: ApiUser;
+  message?: string;
+}
+
 export async function apiRegister(input: {
   lastName: string;
   firstName: string;
@@ -51,8 +59,11 @@ export async function apiRegister(input: {
   contactNumber: string;
   password: string;
   passwordConfirmation: string;
-}): Promise<ApiAuthResponse> {
-  return apiRequest<ApiAuthResponse>('/auth/register', {
+  acceptedTerms: boolean;
+  termsVersion?: string;
+  autoLogin?: boolean;
+}): Promise<ApiRegisterResponse> {
+  return apiRequest<ApiRegisterResponse>('/auth/register', {
     method: 'POST',
     body: {
       last_name: input.lastName,
@@ -62,6 +73,9 @@ export async function apiRegister(input: {
       contact_number: input.contactNumber,
       password: input.password,
       password_confirmation: input.passwordConfirmation,
+      accepted_terms: input.acceptedTerms,
+      terms_version: input.termsVersion,
+      auto_login: input.autoLogin ?? true,
       device_name: 'allocat-web',
     },
   });

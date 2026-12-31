@@ -7,11 +7,13 @@ import {
   requestGoogleAuthCode,
   warmUpApi,
 } from '../../api';
+import { LEGAL_POLICY_VERSION } from '../../content/legal';
 import { loginWithGoogleAccount, registerAccount } from '../../db';
 import { useToast } from '../../context/ToastContext';
 import {
   AllocatLogo,
   GoogleAuthButton,
+  LegalDocumentModal,
   OptionalTag,
   PasswordStrengthMeter,
   RequiredMark,
@@ -35,6 +37,9 @@ export function RegisterPage() {
   const [contactNumber, setContactNumber] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [termsHighlight, setTermsHighlight] = useState(false);
+  const [legalModalDoc, setLegalModalDoc] = useState<'terms' | 'privacy' | null>(null);
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -59,6 +64,13 @@ export function RegisterPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setTermsHighlight(false);
+
+    if (!acceptedTerms) {
+      setTermsHighlight(true);
+      setError('Please read and agree to the Terms of Service and Privacy Policy before registering.');
+      return;
+    }
 
     const pwCheck = evaluatePasswordStrength(password);
     if (!pwCheck.isValid) {
@@ -80,12 +92,22 @@ export function RegisterPage() {
         contactNumber,
         password,
         passwordConfirmation: confirmPassword,
+        acceptedTerms: true,
+        termsVersion: LEGAL_POLICY_VERSION,
+        autoSignIn: false,
       });
       showToast({
-        message: `Welcome, ${account.display_name}!`,
+        message: 'Account created! Please sign in to continue.',
         tone: 'success',
       });
-      navigate(nextPath, { replace: true });
+      const params = new URLSearchParams({
+        registered: '1',
+        email: account.email,
+      });
+      if (nextPath !== '/dashboard') {
+        params.set('next', nextPath);
+      }
+      navigate(`/login?${params.toString()}`, { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not create your account.');
     } finally {
@@ -95,10 +117,19 @@ export function RegisterPage() {
 
   const handleGoogleSignUp = async () => {
     setError(null);
+    setTermsHighlight(false);
+    if (!acceptedTerms) {
+      setTermsHighlight(true);
+      setError('Please read and agree to the Terms of Service and Privacy Policy before continuing with Google.');
+      return;
+    }
     setGoogleBusy(true);
     try {
       const code = await requestGoogleAuthCode(GOOGLE_AUTH_SCOPES);
-      const account = await loginWithGoogleAccount(code);
+      const account = await loginWithGoogleAccount(code, {
+        acceptedTerms: true,
+        termsVersion: LEGAL_POLICY_VERSION,
+      });
       showToast({ message: `Welcome, ${account.display_name}!`, tone: 'success' });
       navigate(nextPath, { replace: true });
     } catch (err) {
@@ -366,11 +397,63 @@ export function RegisterPage() {
 
               <PasswordStrengthMeter password={password} variant="light" />
 
-              <div className="pt-2">
+              {/* Required Terms of Service & Privacy Policy Consent */}
+              <div
+                className={`rounded-xl border px-3.5 py-3 transition ${
+                  termsHighlight && !acceptedTerms
+                    ? 'border-[#F59E0B] bg-[#FFFBEB] ring-2 ring-[#F59E0B]/20'
+                    : acceptedTerms
+                      ? 'border-[#10B981]/40 bg-[#ECFDF5]/50'
+                      : 'border-[#E4E4E7] bg-[#FAFAFA]'
+                }`}
+              >
+                <label
+                  htmlFor="reg-accept-terms"
+                  className="flex items-start gap-2.5 text-[13px] leading-relaxed text-[#3F3F46] cursor-pointer select-none"
+                >
+                  <input
+                    id="reg-accept-terms"
+                    type="checkbox"
+                    checked={acceptedTerms}
+                    onChange={(e) => {
+                      setAcceptedTerms(e.target.checked);
+                      if (e.target.checked) setTermsHighlight(false);
+                    }}
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#D4D4D8] accent-[#18181B] cursor-pointer"
+                  />
+                  <span>
+                    I have read and agree to the{' '}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setLegalModalDoc('terms');
+                      }}
+                      className="font-medium text-[#18181B] underline underline-offset-4 decoration-[#10B981]/80 hover:text-[#059669] transition cursor-pointer"
+                    >
+                      Terms of Service
+                    </button>{' '}
+                    and{' '}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setLegalModalDoc('privacy');
+                      }}
+                      className="font-medium text-[#18181B] underline underline-offset-4 decoration-[#10B981]/80 hover:text-[#059669] transition cursor-pointer"
+                    >
+                      Privacy Policy
+                    </button>
+                    .<RequiredMark />
+                  </span>
+                </label>
+              </div>
+
+              <div className="pt-1">
                 <button
                   type="submit"
-                  disabled={busy}
-                  className="w-full rounded-full bg-[#18181B] px-6 py-3 text-base text-white hover:bg-[#27272A] transition cursor-pointer disabled:opacity-50"
+                  disabled={busy || !acceptedTerms}
+                  className="w-full rounded-full bg-[#18181B] px-6 py-3 text-base text-white hover:bg-[#27272A] transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                 >
                   {busy
                     ? wakingServer
@@ -411,6 +494,19 @@ export function RegisterPage() {
           </div>
         </div>
       </main>
+
+      <LegalDocumentModal
+        open={legalModalDoc !== null}
+        docType={legalModalDoc ?? 'terms'}
+        onSwitchDoc={(doc) => setLegalModalDoc(doc)}
+        onClose={() => setLegalModalDoc(null)}
+        onAcceptAndClose={() => {
+          setAcceptedTerms(true);
+          setTermsHighlight(false);
+          setError(null);
+          setLegalModalDoc(null);
+        }}
+      />
     </div>
   );
 }

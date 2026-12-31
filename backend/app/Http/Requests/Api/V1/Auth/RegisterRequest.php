@@ -52,6 +52,9 @@ class RegisterRequest extends FormRequest
                 },
             ],
             'password' => ['required', 'string', Password::min(8)->letters()->numbers(), 'confirmed'],
+            'accepted_terms' => ['required', 'accepted'],
+            'terms_version' => ['nullable', 'string', 'max:32'],
+            'auto_login' => ['nullable', 'boolean'],
             'device_name' => ['nullable', 'string', 'max:80'],
         ];
     }
@@ -74,6 +77,8 @@ class RegisterRequest extends FormRequest
             'password.letters' => 'Password must include at least one letter.',
             'password.numbers' => 'Password must include at least one number.',
             'password.confirmed' => 'Passwords do not match.',
+            'accepted_terms.required' => 'Please read and accept the Terms of Service and Privacy Policy.',
+            'accepted_terms.accepted' => 'Please read and accept the Terms of Service and Privacy Policy.',
         ];
     }
 }

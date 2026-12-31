@@ -33,6 +33,14 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v1.8.1-legal-terms-policy` — Terms of Service, Privacy Policy & Required Registration Consent (2026-12-31)
+- **Summary**: Added plain-English Terms of Service (`/terms`) and Privacy Policy (`/privacy`) pages plus an in-page reading modal, required explicit user consent during registration (enforced in both frontend and Laravel API with persisted acceptance timestamp & version), and routed newly registered email accounts straight to `/login` to sign in.
+- **Highlights**:
+  - **Backend Persistence & Validation (`2026_12_31_000003_add_terms_acceptance_to_users_table.php`, `RegisterRequest.php`, `AuthController.php`, `GoogleAuthController.php`, `User.php`, `UserResource.php`, `AuthTest.php`)**: Added `terms_accepted_at` and `terms_version` columns to `users`, enforced `accepted_terms` validation on `POST /api/v1/auth/register`, and added `auto_login: false` support so newly registered users proceed cleanly to `/login` without minting an unused token (`31/31` PHPUnit tests, `325` assertions).
+  - **Public Legal Pages & Registration Consent (`content/legal.ts`, `pages/public/LegalPage.tsx`, `components/legal/LegalDocumentModal.tsx`, `RegisterPage.tsx`, `LoginPage.tsx`, `LandingPage.tsx`, `App.tsx`)**: Created `/terms` and `/privacy` routes, added an in-page modal viewer on `/register` with one-click agreement, disabled registration until accepted, pre-filled `/login` with a confirmation banner after registration, and linked Terms & Privacy in the landing page and login page footers.
+
+---
+
 ## `v1.8.0-admin-console` — Hidden Admin Console (`/ops`), User Controls, Global Logs & System Banner (2026-12-31)
 - **Summary**: Added a completely hidden, server-enforced Admin Console at `/ops` (zero links anywhere in the public or workspace UI, stealth `404` for non-admins on `/api/v1/admin/*`, and lazy-loaded admin bundle).
 - **Highlights**:

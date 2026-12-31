@@ -496,6 +496,9 @@ export async function registerAccount(input: {
   contactNumber: string;
   password: string;
   passwordConfirmation?: string;
+  acceptedTerms: boolean;
+  termsVersion?: string;
+  autoSignIn?: boolean;
 }): Promise<AuthAccountRecord> {
   const lastName = input.lastName.trim();
   const firstName = input.firstName.trim();
@@ -506,6 +509,7 @@ export async function registerAccount(input: {
   const normalizedEmail = input.email.trim().toLowerCase();
   const contactNumber = input.contactNumber.trim();
   const contactDigits = contactNumber.replace(/\D/g, '');
+  const autoSignIn = input.autoSignIn ?? true;
 
   if (!lastName) {
     throw new Error('Please enter your last name.');
@@ -530,6 +534,9 @@ export async function registerAccount(input: {
   if (input.password.length < 8 || !/[A-Za-z]/.test(input.password) || !/\d/.test(input.password)) {
     throw new Error('Password must be at least 8 characters and include both letters and numbers.');
   }
+  if (!input.acceptedTerms) {
+    throw new Error('Please read and accept the Terms of Service and Privacy Policy.');
+  }
 
   // Primary path: authenticate & register via Laravel 13 Sanctum API when reachable
   if (isApiConfigured()) {
@@ -542,7 +549,36 @@ export async function registerAccount(input: {
         contactNumber,
         password: input.password,
         passwordConfirmation: input.passwordConfirmation ?? input.password,
+        acceptedTerms: input.acceptedTerms,
+        termsVersion: input.termsVersion,
+        autoLogin: autoSignIn,
       });
+
+      if (!autoSignIn || !response.token) {
+        const ts = new Date().toISOString();
+        const passwordHash = await hashPassword(input.password, normalizedEmail);
+        const record: AuthAccountRecord = {
+          id: response.user.id,
+          email: response.user.email.trim().toLowerCase(),
+          first_name: response.user.first_name,
+          middle_initial: response.user.middle_initial ?? '',
+          last_name: response.user.last_name,
+          contact_number: response.user.contact_number,
+          display_name: response.user.display_name,
+          google_linked: Boolean(response.user.google_linked),
+          google_email: response.user.google_email ?? null,
+          avatar_url: response.user.avatar_url ?? null,
+          has_password: response.user.has_password ?? true,
+          password_hash: passwordHash,
+          is_demo: Boolean(response.user.is_demo),
+          is_admin: Boolean(response.user.is_admin),
+          created_at: response.user.created_at || ts,
+          updated_at: response.user.updated_at || ts,
+        };
+        await db.authAccounts.put(record);
+        return record;
+      }
+
       const record = await persistRemoteAuthSession(response.user, response.token, input.password);
       // On a fresh/wiped browser with no local wallets yet, await the initial cloud pull
       // so existing users land straight on their dashboard with zero Onboarding flash.
@@ -589,18 +625,21 @@ export async function registerAccount(input: {
     updated_at: ts,
   };
 
-  await db.transaction('rw', [db.authAccounts, db.authSession], async () => {
-    await db.authAccounts.put(account);
-    await db.authSession.put({
-      key: 'current',
-      user_id: account.id,
-      email: account.email,
-      token: null,
-      signed_in_at: ts,
+  if (autoSignIn) {
+    await db.transaction('rw', [db.authAccounts, db.authSession], async () => {
+      await db.authAccounts.put(account);
+      await db.authSession.put({
+        key: 'current',
+        user_id: account.id,
+        email: account.email,
+        token: null,
+        signed_in_at: ts,
+      });
     });
-  });
-
-  markTabSessionActive(account.id);
+    markTabSessionActive(account.id);
+  } else {
+    await db.authAccounts.put(account);
+  }
 
   return account;
 }
@@ -674,12 +713,15 @@ export async function loginAccount(input: {
   return account;
 }
 
-export async function loginWithGoogleAccount(code: string): Promise<AuthAccountRecord> {
+export async function loginWithGoogleAccount(
+  code: string,
+  options?: { acceptedTerms?: boolean; termsVersion?: string }
+): Promise<AuthAccountRecord> {
   if (!isApiConfigured()) {
     throw new Error('Google Sign-In requires an active connection to the Allocat server.');
   }
 
-  const response = await apiGoogleAuthenticate(code);
+  const response = await apiGoogleAuthenticate(code, options);
   const record = await persistRemoteAuthSession(response.user, response.token);
   const hasLocalAccounts = (await db.accounts.where('user_id').equals(record.id).count()) > 0;
   if (!hasLocalAccounts) {

@@ -15,6 +15,9 @@ const SharedPotPublicPage = lazyWithRetry(() =>
     default: m.SharedPotPublicPage,
   }))
 );
+const LegalPage = lazyWithRetry(() =>
+  import('../pages/public/LegalPage').then((m) => ({ default: m.LegalPage }))
+);
 const LoginPage = lazyWithRetry(() =>
   import('../pages/auth/LoginPage').then((m) => ({ default: m.LoginPage }))
 );
@@ -84,8 +87,10 @@ function AppRoutes() {
       <IdleSessionGuard enabled={state.isAuthenticated} />
       <Suspense fallback={<LoadingScreen />}>
         <Routes>
-          {/* Public homepage, shared pot links & authentication (blocked while signed in) */}
+          {/* Public homepage, legal docs, shared pot links & authentication */}
           <Route path="/" element={guestOnly(<LandingPage state={state} />)} />
+          <Route path="/terms" element={<LegalPage kind="terms" isAuthenticated={state.isAuthenticated} />} />
+          <Route path="/privacy" element={<LegalPage kind="privacy" isAuthenticated={state.isAuthenticated} />} />
           <Route path="/shared/:shareToken" element={<SharedPotPublicPage />} />
           <Route path="/login" element={guestOnly(<LoginPage />)} />
           <Route path="/register" element={guestOnly(<RegisterPage />)} />

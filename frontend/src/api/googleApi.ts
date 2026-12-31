@@ -196,14 +196,17 @@ export async function requestGoogleAuthCode(scope: string): Promise<string> {
   });
 }
 
-export async function apiGoogleAuthenticate(code: string): Promise<
-  ApiAuthResponse & { is_new_user: boolean }
-> {
+export async function apiGoogleAuthenticate(
+  code: string,
+  options?: { acceptedTerms?: boolean; termsVersion?: string }
+): Promise<ApiAuthResponse & { is_new_user: boolean }> {
   return apiRequest<ApiAuthResponse & { is_new_user: boolean }>('/auth/google', {
     method: 'POST',
     body: {
       code,
       device_name: 'allocat-web',
+      ...(options?.acceptedTerms ? { accepted_terms: true } : {}),
+      ...(options?.termsVersion ? { terms_version: options.termsVersion } : {}),
     },
   });
 }

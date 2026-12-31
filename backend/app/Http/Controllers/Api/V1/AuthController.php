@@ -23,6 +23,8 @@ class AuthController extends Controller
     {
         $validated = $request->validated();
 
+        $termsVersion = trim((string) ($validated['terms_version'] ?? '')) ?: '2026-12-31';
+
         $user = new User;
         $user->forceFill([
             'first_name' => $validated['first_name'],
@@ -39,16 +41,28 @@ class AuthController extends Controller
             'has_password' => true,
             'auth_provider' => 'email',
             'is_demo' => false,
+            'terms_accepted_at' => now(),
+            'terms_version' => $termsVersion,
         ])->save();
 
-        $tokenName = $validated['device_name'] ?? 'allocat-web';
-        $token = $user->createToken($tokenName)->plainTextToken;
+        $autoLogin = array_key_exists('auto_login', $validated)
+            ? (bool) $validated['auto_login']
+            : true;
+
+        $token = null;
+        if ($autoLogin) {
+            $tokenName = $validated['device_name'] ?? 'allocat-web';
+            $token = $user->createToken($tokenName)->plainTextToken;
+        }
 
         SecurityEvent::record($request, $user, 'account_registered', 'Created account');
 
         return response()->json([
             'token' => $token,
             'user' => (new UserResource($user))->resolve($request),
+            'message' => $autoLogin
+                ? 'Account created successfully.'
+                : 'Account created successfully. Please sign in to continue.',
         ], 201);
     }
 

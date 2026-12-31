@@ -127,6 +127,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'terms_accepted_at' => 'datetime',
             'password' => 'hashed',
             'has_password' => 'boolean',
             'is_demo' => 'boolean',

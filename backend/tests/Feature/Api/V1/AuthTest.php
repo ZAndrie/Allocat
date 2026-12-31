@@ -41,17 +41,20 @@ class AuthTest extends TestCase
             'contact_number' => '0917 555 0199',
             'password' => 'secret123',
             'password_confirmation' => 'secret123',
+            'accepted_terms' => true,
+            'terms_version' => '2026-12-31',
         ]);
 
         $response
             ->assertCreated()
-            ->assertJsonStructure(['token', 'user' => ['id', 'email', 'first_name', 'middle_initial', 'last_name', 'display_name', 'contact_number']])
+            ->assertJsonStructure(['token', 'user' => ['id', 'email', 'first_name', 'middle_initial', 'last_name', 'display_name', 'contact_number', 'terms_accepted_at', 'terms_version']])
             ->assertJsonPath('user.email', 'maria.santos@example.com')
             ->assertJsonPath('user.first_name', 'Maria')
             ->assertJsonPath('user.middle_initial', 'C')
             ->assertJsonPath('user.last_name', 'Santos')
             ->assertJsonPath('user.display_name', 'Maria C. Santos')
             ->assertJsonPath('user.contact_number', '0917 555 0199')
+            ->assertJsonPath('user.terms_version', '2026-12-31')
             ->assertJsonPath('user.is_demo', false);
 
         $userId = (string) $response->json('user.id');
@@ -62,6 +65,7 @@ class AuthTest extends TestCase
             'email' => 'maria.santos@example.com',
             'display_name' => 'Maria C. Santos',
             'contact_number' => '0917 555 0199',
+            'terms_version' => '2026-12-31',
         ]);
     }
 
@@ -75,12 +79,53 @@ class AuthTest extends TestCase
             'contact_number' => '+63 917 123 4567',
             'password' => 'secret123',
             'password_confirmation' => 'secret123',
+            'accepted_terms' => true,
         ]);
 
         $response
             ->assertCreated()
             ->assertJsonPath('user.middle_initial', '')
             ->assertJsonPath('user.display_name', 'Juan Dela Cruz');
+    }
+
+    public function test_register_requires_terms_acceptance_and_supports_redirect_to_login_mode(): void
+    {
+        // Reject when accepted_terms is missing or false
+        $this->postJson('/api/v1/auth/register', [
+            'last_name' => 'Reyes',
+            'first_name' => 'Ana',
+            'email' => 'ana@example.com',
+            'contact_number' => '09171234567',
+            'password' => 'secret123',
+            'password_confirmation' => 'secret123',
+            'accepted_terms' => false,
+        ])->assertUnprocessable()->assertJsonValidationErrors(['accepted_terms']);
+
+        // Succeeds with accepted_terms=true & auto_login=false without creating an active token
+        $reg = $this->postJson('/api/v1/auth/register', [
+            'last_name' => 'Reyes',
+            'first_name' => 'Ana',
+            'email' => 'ana@example.com',
+            'contact_number' => '09171234567',
+            'password' => 'secret123',
+            'password_confirmation' => 'secret123',
+            'accepted_terms' => true,
+            'terms_version' => '2026-12-31',
+            'auto_login' => false,
+        ]);
+
+        $reg->assertCreated()
+            ->assertJsonPath('token', null)
+            ->assertJsonPath('user.terms_version', '2026-12-31');
+
+        $this->assertNotNull($reg->json('user.terms_accepted_at'));
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+
+        // User can then sign in cleanly via /login
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'ana@example.com',
+            'password' => 'secret123',
+        ])->assertOk()->assertJsonPath('user.email', 'ana@example.com');
     }
 
     public function test_register_validates_duplicate_email_contact_number_and_password_confirmation(): void
@@ -98,7 +143,7 @@ class AuthTest extends TestCase
 
         $response
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['email', 'contact_number', 'password']);
+            ->assertJsonValidationErrors(['email', 'contact_number', 'password', 'accepted_terms']);
     }
 
     public function test_user_can_login_fetch_me_and_logout_with_sanctum_bearer_token(): void

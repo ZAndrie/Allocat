@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CheckCircle2, Eye, EyeOff } from 'lucide-react';
 import {
   GOOGLE_AUTH_SCOPES,
   preloadGoogleIdentityScript,
@@ -17,11 +17,13 @@ export function LoginPage() {
   const { showToast } = useToast();
 
   const nextPath = searchParams.get('next') || '/dashboard';
+  const justRegistered = searchParams.get('registered') === '1';
+  const prefilledEmail = searchParams.get('email') || '';
   const registerHref = `/register${
     nextPath !== '/dashboard' ? `?next=${encodeURIComponent(nextPath)}` : ''
   }`;
 
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(prefilledEmail);
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -146,6 +148,16 @@ export function LoginPage() {
               Sign in
             </h2>
 
+            {justRegistered && !error && (
+              <div
+                role="status"
+                className="mt-5 flex items-start gap-2.5 border-l-2 border-[#10B981] bg-[#ECFDF5] px-4 py-2.5 text-[14px] text-[#065F46]"
+              >
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#059669] mt-0.5" />
+                <span>Account created! Please sign in with your email and password to continue.</span>
+              </div>
+            )}
+
             {error && (
               <div
                 role="alert"
@@ -248,6 +260,16 @@ export function LoginPage() {
                   className="text-[#18181B] underline underline-offset-4 decoration-[#10B981]/75 hover:text-[#059669] transition"
                 >
                   Create one
+                </Link>
+              </p>
+
+              <p className="text-center text-xs text-[#71717A] pt-1">
+                <Link to="/terms" className="hover:text-[#18181B] underline-offset-4 hover:underline transition">
+                  Terms of Service
+                </Link>
+                <span className="mx-2 text-[#D4D4D8]">·</span>
+                <Link to="/privacy" className="hover:text-[#18181B] underline-offset-4 hover:underline transition">
+                  Privacy Policy
                 </Link>
               </p>
             </div>

@@ -14,6 +14,9 @@ export { IncomeSheet } from './sheets/IncomeSheet';
 export { InstallAppModal } from './sheets/InstallAppModal';
 export { SharedPotDetailSheet } from './sheets/SharedPotDetailSheet';
 
+// Legal documents modal
+export { LegalDocumentModal } from './legal/LegalDocumentModal';
+
 // Generic UI primitives
 export { AppErrorBoundary } from './ui/AppErrorBoundary';
 export { ConfirmDialog } from './ui/ConfirmDialog';

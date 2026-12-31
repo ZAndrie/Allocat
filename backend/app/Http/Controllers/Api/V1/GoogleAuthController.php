@@ -27,6 +27,8 @@ class GoogleAuthController extends Controller
             'code' => ['nullable', 'string', 'max:2048'],
             'credential' => ['nullable', 'string', 'max:4096'],
             'device_name' => ['nullable', 'string', 'max:80'],
+            'accepted_terms' => ['nullable', 'boolean'],
+            'terms_version' => ['nullable', 'string', 'max:32'],
         ]);
 
         $code = isset($validated['code']) ? trim($validated['code']) : '';
@@ -66,6 +68,7 @@ class GoogleAuthController extends Controller
 
         if (! $user) {
             $isNewUser = true;
+            $termsVersion = trim((string) ($validated['terms_version'] ?? '')) ?: '2026-12-31';
             $user = new User;
             $user->forceFill([
                 'first_name' => $profile['first_name'],
@@ -79,6 +82,8 @@ class GoogleAuthController extends Controller
                 'auth_provider' => 'google',
                 'contact_number' => '',
                 'email_verified_at' => now(),
+                'terms_accepted_at' => now(),
+                'terms_version' => $termsVersion,
                 'password' => Str::password(48),
                 'has_password' => false,
                 'is_demo' => false,

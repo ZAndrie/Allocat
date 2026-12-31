@@ -254,6 +254,7 @@ class SecurityHardeningTest extends TestCase
             'contact_number' => '09171234567',
             'password' => 'StrongPass123',
             'password_confirmation' => 'StrongPass123',
+            'accepted_terms' => true,
         ])->assertCreated();
 
         $token = (string) $reg->json('token');

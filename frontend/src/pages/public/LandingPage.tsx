@@ -922,13 +922,19 @@ export function LandingPage({ state }: LandingPageProps) {
                       <li>
                         <button
                           type="button"
-                          onClick={() => {
-                            setOpenFaq(0);
-                            scrollTo('questions');
-                          }}
+                          onClick={() => navigate('/terms')}
                           className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-[#18181B] cursor-pointer"
                         >
-                          Your privacy
+                          Terms of Service
+                        </button>
+                      </li>
+                      <li>
+                        <button
+                          type="button"
+                          onClick={() => navigate('/privacy')}
+                          className="inline-block transition-all duration-200 hover:translate-x-0.5 hover:text-[#18181B] cursor-pointer"
+                        >
+                          Privacy Policy
                         </button>
                       </li>
                     </>
