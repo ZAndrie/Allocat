@@ -1,9 +1,11 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import {
+  AlertTriangle,
   Archive,
   BarChart3,
   CheckCircle2,
+  Info,
   LayoutDashboard,
   LogOut,
   ReceiptText,
@@ -12,9 +14,11 @@ import {
   Split,
   Wallet,
   WifiOff,
+  X,
 } from 'lucide-react';
+import type { SystemNoticeDto } from '../../api';
 import { isColorThemeDark } from '../../core';
-import { logoutAccount, type AllocatState } from '../../db';
+import { logoutAccount, SYSTEM_NOTICE_STORAGE_KEY, type AllocatState } from '../../db';
 import { useToast } from '../../context/ToastContext';
 import { AllocatLogo } from '../../components';
 import { OnboardingPage } from '../../pages';
@@ -36,6 +40,24 @@ export function WorkspaceLayout({
   const { showToast } = useToast();
   const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
   const isDarkTheme = isColorThemeDark(state.colorTheme);
+  const [systemNotice, setSystemNotice] = useState<SystemNoticeDto | null>(() => {
+    try {
+      const raw = sessionStorage.getItem(SYSTEM_NOTICE_STORAGE_KEY);
+      return raw ? (JSON.parse(raw) as SystemNoticeDto) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [dismissedNoticeAt, setDismissedNoticeAt] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onNotice = (e: Event) => {
+      const detail = (e as CustomEvent<SystemNoticeDto>).detail;
+      if (detail) setSystemNotice(detail);
+    };
+    window.addEventListener('allocat:system-notice', onNotice);
+    return () => window.removeEventListener('allocat:system-notice', onNotice);
+  }, []);
 
   useEffect(() => {
     if (!state.isAuthenticated || !state.profile?.onboarding_completed) return;
@@ -335,7 +357,47 @@ export function WorkspaceLayout({
 
         {/* Main Content Canvas */}
         <main className="flex-1 min-w-0 pb-24 md:pb-8">
-          <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-5">
+          <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-5 space-y-4">
+            {systemNotice?.enabled &&
+              systemNotice.message.trim().length > 0 &&
+              dismissedNoticeAt !== (systemNotice.updated_at ?? systemNotice.message) && (
+                <div
+                  role="status"
+                  className={`rounded-2xl border px-4 py-2.5 text-xs flex items-center justify-between gap-3 ${
+                    systemNotice.tone === 'warning'
+                      ? 'border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                      : ''
+                  }`}
+                  style={
+                    systemNotice.tone !== 'warning'
+                      ? {
+                          backgroundColor: 'var(--ws-accent-soft)',
+                          borderColor: 'var(--ws-accent-border)',
+                          color: 'var(--ws-accent-text)',
+                        }
+                      : undefined
+                  }
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    {systemNotice.tone === 'warning' ? (
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                    ) : (
+                      <Info className="h-3.5 w-3.5 shrink-0" />
+                    )}
+                    <span className="font-medium leading-snug">{systemNotice.message}</span>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Dismiss announcement"
+                    onClick={() =>
+                      setDismissedNoticeAt(systemNotice.updated_at ?? systemNotice.message)
+                    }
+                    className="rounded-lg p-1 opacity-70 hover:opacity-100 cursor-pointer shrink-0"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
             {children}
           </div>
         </main>

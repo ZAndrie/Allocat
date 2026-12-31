@@ -1,4 +1,5 @@
 import { apiRequest } from './client';
+import type { SystemNoticeDto } from './adminApi';
 import type { TrackerModulesConfig } from '../core';
 
 export interface ApiUser {
@@ -16,6 +17,7 @@ export interface ApiUser {
   has_password?: boolean;
   google_last_synced_at?: string | null;
   is_demo: boolean;
+  is_admin?: boolean;
   currency_code: string;
   tracker_preset: string;
   color_theme: string;
@@ -79,8 +81,10 @@ export async function apiLogin(input: {
   });
 }
 
-export async function apiMe(token: string): Promise<{ user: ApiUser }> {
-  return apiRequest<{ user: ApiUser }>('/auth/me', {
+export async function apiMe(
+  token: string
+): Promise<{ user: ApiUser; system_notice?: SystemNoticeDto }> {
+  return apiRequest<{ user: ApiUser; system_notice?: SystemNoticeDto }>('/auth/me', {
     method: 'GET',
     token,
   });

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AdminController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\GoogleAuthController;
 use App\Http\Controllers\Api\V1\GoogleSyncController;
@@ -9,6 +10,7 @@ use App\Http\Controllers\Api\V1\SecurityController;
 use App\Http\Controllers\Api\V1\SharedPotPublicController;
 use App\Http\Controllers\Api\V1\SyncController;
 use App\Http\Controllers\Api\V1\TransactionController;
+use App\Http\Middleware\EnsureAdmin;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->middleware('throttle:api')->group(function (): void {
@@ -73,5 +75,22 @@ Route::prefix('v1')->middleware('throttle:api')->group(function (): void {
             ->middleware('throttle:20,1');
         Route::delete('/shared-pots/{bucketId}/share-link', [SharedPotPublicController::class, 'revokeShareLink'])
             ->middleware('throttle:20,1');
+
+        // Stealth Admin Operations API (non-admins receive 404 Not Found)
+        Route::prefix('admin')
+            ->middleware([EnsureAdmin::class, 'throttle:60,1'])
+            ->group(function (): void {
+                Route::get('/overview', [AdminController::class, 'overview']);
+                Route::get('/users', [AdminController::class, 'users']);
+                Route::post('/users/{userId}/suspend', [AdminController::class, 'suspendUser']);
+                Route::post('/users/{userId}/reactivate', [AdminController::class, 'reactivateUser']);
+                Route::post('/users/{userId}/revoke-sessions', [AdminController::class, 'revokeUserSessions']);
+                Route::post('/users/{userId}/unlock-login', [AdminController::class, 'unlockUserLogin']);
+                Route::delete('/users/{userId}', [AdminController::class, 'deleteUser']);
+                Route::get('/security-logs', [AdminController::class, 'securityLogs']);
+                Route::get('/actions', [AdminController::class, 'actions']);
+                Route::put('/system/banner', [AdminController::class, 'updateSystemBanner']);
+                Route::post('/system/prune', [AdminController::class, 'pruneMaintenance']);
+            });
     });
 });

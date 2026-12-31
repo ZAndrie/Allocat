@@ -5,4 +5,5 @@ export * from './syncApi';
 export * from './receiptsApi';
 export * from './sharedPotsApi';
 export * from './securityApi';
+export * from './adminApi';
 export * from './transactionsApi';

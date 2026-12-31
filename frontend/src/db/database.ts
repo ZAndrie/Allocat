@@ -34,8 +34,9 @@ export interface AuthAccountRecord {
   google_email?: string | null;
   avatar_url?: string | null;
   has_password?: boolean;
-  password_hash: string; // Salted SHA-256 hex
+  password_hash: string; // PBKDF2-SHA256 hash
   is_demo: boolean;
+  is_admin?: boolean;
   created_at: string;
   updated_at: string;
 }

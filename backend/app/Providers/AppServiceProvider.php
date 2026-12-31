@@ -36,9 +36,16 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(180)->by($key);
         });
 
-        // Enforce sliding idle session timeout (default 10 minutes) before Sanctum updates last_used_at
+        // Enforce sliding idle session timeout (default 10 minutes) and account suspension check
         Sanctum::authenticateAccessTokensUsing(function (PersonalAccessToken $accessToken, bool $isValid): bool {
             if (! $isValid) {
+                return false;
+            }
+
+            $owner = $accessToken->tokenable;
+            if ($owner instanceof \App\Models\User && $owner->isSuspended()) {
+                $accessToken->delete();
+
                 return false;
             }
 

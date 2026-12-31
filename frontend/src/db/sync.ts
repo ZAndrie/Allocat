@@ -226,6 +226,7 @@ async function runSyncInternal(options: { forceFullPull?: boolean }): Promise<Sy
               has_password: pullRes.user.has_password ?? existingAcc?.has_password ?? true,
               password_hash: existingAcc?.password_hash ?? '',
               is_demo: Boolean(pullRes.user.is_demo),
+              is_admin: Boolean(pullRes.user.is_admin),
               created_at: pullRes.user.created_at,
               updated_at: pullRes.user.updated_at,
             });

@@ -30,6 +30,7 @@ export const TAB_SESSION_USER_KEY = 'allocat_tab_session_user';
 export const TAB_ALIVE_AT_KEY = 'allocat_tab_alive_at';
 export const SESSION_CHANNEL_NAME = 'allocat_session_channel';
 export const LOGOUT_BROADCAST_STORAGE_KEY = 'allocat_session_logout_at';
+export const SYSTEM_NOTICE_STORAGE_KEY = 'allocat_system_notice';
 
 const IDLE_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes
 const MAX_RELOAD_GAP_MS = 20_000; // Allows normal F5/chunk reloads while catching PC shutdown / Chrome tab restore
@@ -430,6 +431,7 @@ async function persistRemoteAuthSession(
     has_password: user.has_password ?? true,
     password_hash: passwordHash,
     is_demo: Boolean(user.is_demo),
+    is_admin: Boolean(user.is_admin),
     created_at: user.created_at || existing?.created_at || ts,
     updated_at: user.updated_at || ts,
   };
@@ -704,6 +706,7 @@ export async function refreshAuthAccountFromUser(user: ApiUser): Promise<void> {
     has_password: user.has_password ?? existing?.has_password ?? true,
     password_hash: existing?.password_hash ?? '',
     is_demo: Boolean(user.is_demo),
+    is_admin: Boolean(user.is_admin),
     created_at: user.created_at || existing?.created_at || new Date().toISOString(),
     updated_at: user.updated_at || new Date().toISOString(),
   });
@@ -717,8 +720,16 @@ export async function verifyRemoteSession(): Promise<boolean> {
   if (!session?.token) return Boolean(session);
 
   try {
-    const { user } = await apiMe(session.token);
+    const { user, system_notice } = await apiMe(session.token);
     await refreshAuthAccountFromUser(user);
+    if (system_notice && typeof sessionStorage !== 'undefined') {
+      try {
+        sessionStorage.setItem(SYSTEM_NOTICE_STORAGE_KEY, JSON.stringify(system_notice));
+        window.dispatchEvent(new CustomEvent('allocat:system-notice', { detail: system_notice }));
+      } catch {
+        // Ignore storage failures
+      }
+    }
     return true;
   } catch (err) {
     if (err instanceof ApiHttpError && err.status === 401) {

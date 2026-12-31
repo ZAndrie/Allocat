@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -86,6 +87,37 @@ class User extends Authenticatable
             ->delete();
     }
 
+    public function isAdmin(): bool
+    {
+        if ((bool) ($this->is_admin ?? false)) {
+            return true;
+        }
+
+        $allowlist = config('app.admin_emails', []);
+
+        return is_array($allowlist) && in_array(strtolower((string) $this->email), $allowlist, true);
+    }
+
+    public function isSuspended(): bool
+    {
+        return $this->suspended_at !== null;
+    }
+
+    public function accounts(): HasMany
+    {
+        return $this->hasMany(Account::class);
+    }
+
+    public function transactions(): HasMany
+    {
+        return $this->hasMany(Transaction::class);
+    }
+
+    public function securityEvents(): HasMany
+    {
+        return $this->hasMany(SecurityEvent::class);
+    }
+
     /**
      * Get the attributes that should be cast.
      *
@@ -98,6 +130,8 @@ class User extends Authenticatable
             'password' => 'hashed',
             'has_password' => 'boolean',
             'is_demo' => 'boolean',
+            'is_admin' => 'boolean',
+            'suspended_at' => 'datetime',
             'savings_target_percent' => 'integer',
             'enabled_modules' => 'array',
             'essential_daily_floor_cents' => 'integer',

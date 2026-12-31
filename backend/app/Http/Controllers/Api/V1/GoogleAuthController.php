@@ -84,6 +84,14 @@ class GoogleAuthController extends Controller
                 'is_demo' => false,
             ])->save();
         } else {
+            if ($user->isSuspended()) {
+                SecurityEvent::record($request, $user, 'login_blocked_suspended', 'Google sign-in blocked (account suspended)');
+
+                return response()->json([
+                    'message' => 'This account has been suspended. Please contact support if you think this is a mistake.',
+                ], 403);
+            }
+
             $updates = [
                 'google_id' => $profile['google_id'],
                 'google_email' => $profile['email'],

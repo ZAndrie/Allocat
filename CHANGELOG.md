@@ -33,6 +33,15 @@ All notable pushes to `main` on [`ZAndrie/Allocat`](https://github.com/ZAndrie/A
 
 ---
 
+## `v1.8.0-admin-console` — Hidden Admin Console (`/ops`), User Controls, Global Logs & System Banner (2026-12-31)
+- **Summary**: Added a completely hidden, server-enforced Admin Console at `/ops` (zero links anywhere in the public or workspace UI, stealth `404` for non-admins on `/api/v1/admin/*`, and lazy-loaded admin bundle).
+- **Highlights**:
+  - **Database & Stealth Access (`2026_12_31_000001_add_admin_and_suspension_to_users_table.php`, `2026_12_31_000002_create_admin_actions_and_system_settings_tables.php`, `EnsureAdmin.php`, `User.php`, `UserResource.php`, `config/app.php`)**: Added `is_admin`, `suspended_at`, `suspended_reason`, `admin_actions`, and `system_settings` tables; server-controlled `ADMIN_EMAILS` env allowlist; immediate Sanctum/login suspension blocking; and omitted `is_admin` from non-admin JSON responses.
+  - **Admin Operations API (`AdminController.php`, `routes/api.php`, `AdminConsoleTest.php`)**: Added `/api/v1/admin/overview`, `/users`, `suspend`, `reactivate`, `revoke-sessions`, `unlock-login`, `DELETE /users/{id}`, `/security-logs`, `/actions`, `PUT /system/banner`, and `POST /system/prune`.
+  - **Hidden `/ops` Console & System Notice Banner (`AdminPage.tsx`, `adminApi.ts`, `App.tsx`, `WorkspaceLayout.tsx`)**: Added 5-tab Admin Console (Overview, Users, Security Logs, Admin Actions, System Controls) plus dismissible workspace announcement banner, Geist self-hosted typography, custom themed scrollbars, and instant cross-tab auto-logout.
+
+---
+
 ## `v1.7.0-security-hardening` — Full-Stack Security Hardening (App, Database, Network, Cache & Cookies) (2026-12-30)
 - **Summary**: Implemented comprehensive full-stack security hardening covering browser CSP/HSTS headers, password strength & brute-force login lockout, PBKDF2 offline hashing, shared-PC logout cache wipe, active device management & security audit trail, Neon TLS/model/sync database hardening, network/CORS/Caddy limits, private API `no-store` caching, cookie hardening, receipt EXIF sanitization, shared-pot revocation, and zero production dependency vulnerabilities.
 - **Highlights**:

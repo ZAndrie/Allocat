@@ -31,6 +31,7 @@ class UserResource extends JsonResource
             'has_password' => (bool) ($this->has_password ?? true),
             'google_last_synced_at' => $this->google_last_synced_at?->toISOString(),
             'is_demo' => (bool) $this->is_demo,
+            'is_admin' => $this->when($this->isAdmin(), true),
             'currency_code' => $this->currency_code,
             'tracker_preset' => $this->tracker_preset ?? 'GENERAL',
             'color_theme' => $this->color_theme ?? 'charcoal-emerald',

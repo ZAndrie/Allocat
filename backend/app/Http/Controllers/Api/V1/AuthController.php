@@ -9,6 +9,7 @@ use App\Http\Requests\Api\V1\Auth\RegisterRequest;
 use App\Http\Requests\Api\V1\Auth\UpdateProfileRequest;
 use App\Http\Resources\Api\V1\UserResource;
 use App\Models\SecurityEvent;
+use App\Models\SystemSetting;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -93,6 +94,14 @@ class AuthController extends Controller
             ]);
         }
 
+        if ($user->isSuspended()) {
+            SecurityEvent::record($request, $user, 'login_blocked_suspended', 'Sign-in blocked (account suspended)');
+
+            return response()->json([
+                'message' => 'This account has been suspended. Please contact support if you think this is a mistake.',
+            ], 403);
+        }
+
         RateLimiter::clear($lockKey);
         $user->pruneExpiredIdleTokens();
         $tokenName = $validated['device_name'] ?? 'allocat-web';
@@ -113,6 +122,7 @@ class AuthController extends Controller
 
         return response()->json([
             'user' => (new UserResource($user))->resolve($request),
+            'system_notice' => SystemSetting::getAnnouncementBanner(),
         ]);
     }
 

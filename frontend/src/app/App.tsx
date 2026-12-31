@@ -42,6 +42,9 @@ const ArchiveTrashPage = lazyWithRetry(() =>
 const SettingsPage = lazyWithRetry(() =>
   import('../pages/workspace/SettingsPage').then((m) => ({ default: m.SettingsPage }))
 );
+const AdminPage = lazyWithRetry(() =>
+  import('../pages/admin/AdminPage').then((m) => ({ default: m.AdminPage }))
+);
 
 /** Signed-in screens, each rendered inside the workspace layout. */
 const WORKSPACE_ROUTES: Array<{
@@ -99,6 +102,18 @@ function AppRoutes() {
               }
             />
           ))}
+
+          {/* Stealth admin operations route (never linked in UI; non-admins redirect silently) */}
+          <Route
+            path="/ops"
+            element={
+              state.isAuthenticated && state.authAccount?.is_admin ? (
+                <AdminPage state={state} />
+              ) : (
+                <Navigate to={state.isAuthenticated ? '/dashboard' : '/'} replace />
+              )
+            }
+          />
 
           {/* Legacy redirects & fallback */}
           <Route path="/insights" element={<Navigate to="/analytics" replace />} />
