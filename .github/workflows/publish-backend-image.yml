@@ -38,10 +38,11 @@ jobs:
       - name: Run Laravel PHPUnit test suite
         env:
           APP_ENV: testing
-          APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
           DB_CONNECTION: sqlite
           DB_DATABASE: ':memory:'
-        run: php artisan test
+        run: |
+          export APP_KEY="base64:$(php -r 'echo base64_encode(random_bytes(32));')"
+          php artisan test
 
   build-and-push:
     name: Build & Push FrankenPHP Image (GHCR)

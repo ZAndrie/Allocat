@@ -30,7 +30,7 @@ services:
       DB_PORT: ${DB_PORT:-5432}
       DB_DATABASE: ${POSTGRES_DB:-allocat}
       DB_USERNAME: ${POSTGRES_USER:-allocat}
-      DB_PASSWORD: ${POSTGRES_PASSWORD:-allocat_dev_password}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your local .env}
       DB_SSLMODE: ${DB_SSLMODE:-prefer}
       DB_URL: ${DB_URL:-}
       DIRECT_DB_URL: ${DIRECT_DB_URL:-}

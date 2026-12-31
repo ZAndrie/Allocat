@@ -16,12 +16,15 @@ class GoogleAuthAndSyncTest extends TestCase
 {
     use RefreshDatabase;
 
+    private string $testClientId;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        config()->set('services.google.client_id', 'test-google-client-id.apps.googleusercontent.com');
-        config()->set('services.google.client_secret', 'test-google-client-secret');
+        $this->testClientId = Str::uuid()->toString();
+        config()->set('services.google.client_id', $this->testClientId);
+        config()->set('services.google.client_secret', Str::random(24));
     }
 
     public function test_user_can_register_and_sign_in_with_google_code_and_auto_link_existing_email(): void
@@ -248,7 +251,7 @@ class GoogleAuthAndSyncTest extends TestCase
     {
         $validPayload = rtrim(strtr(base64_encode((string) json_encode([
             'iss' => 'https://accounts.google.com',
-            'aud' => 'test-google-client-id.apps.googleusercontent.com',
+            'aud' => $this->testClientId,
             'exp' => time() + 3600,
             'sub' => 'fast-sub-001',
             'email' => 'fast@gmail.com',
