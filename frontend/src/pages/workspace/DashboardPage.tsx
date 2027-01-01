@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  AlertTriangle,
   ArrowDownLeft,
   ArrowUpRight,
   CalendarClock,
@@ -281,19 +280,6 @@ export function DashboardPage({ state }: DashboardPageProps) {
         </div>
       </div>
 
-      {safeToSpend.status === 'DEFICIT' && (
-        <div className="flex items-start gap-2 rounded-xl bg-rose-500/10 border border-rose-500/25 px-4 py-2.5 text-xs text-rose-600">
-          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-          <span>
-            Locked savings and upcoming bills exceed your wallet cash by{' '}
-            <strong className="tabular-nums">
-              {fmt(Math.abs(safeToSpend.spendablePoolCents))}
-            </strong>
-            .
-          </span>
-        </div>
-      )}
-
       {/* ROW 1 — 3 EQUAL BENTO CARDS (Total Balance Donut, Total Spent Bars, Wallet Cards) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Card 1: Total Balance Donut Ring */}
@@ -358,17 +344,44 @@ export function DashboardPage({ state }: DashboardPageProps) {
             </div>
           </div>
 
-          {/* 3-Dot Breakdown Legend */}
-          <div className="flex items-center justify-center gap-4 text-[11px]">
-            {segments.map((seg) => (
-              <div key={seg.label} className="inline-flex items-center gap-1.5">
-                <span
-                  className="h-2.5 w-2.5 rounded-full shrink-0"
-                  style={{ backgroundColor: seg.color }}
-                />
-                <span style={{ color: 'var(--ws-text-muted)' }}>{seg.label}</span>
-              </div>
-            ))}
+          {/* 3-Dot Breakdown Legend + Quiet Reserved Note */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-center gap-4 text-[11px]">
+              {segments.map((seg) => (
+                <div key={seg.label} className="inline-flex items-center gap-1.5">
+                  <span
+                    className="h-2.5 w-2.5 rounded-full shrink-0"
+                    style={{ backgroundColor: seg.color }}
+                  />
+                  <span style={{ color: 'var(--ws-text-muted)' }}>{seg.label}</span>
+                </div>
+              ))}
+            </div>
+
+            {safeToSpend.status === 'DEFICIT' && (() => {
+              const reservedTotal =
+                safeToSpend.lockedBucketsCents +
+                safeToSpend.fixedObligationsCents +
+                safeToSpend.sharedPotsCents;
+              const reason =
+                safeToSpend.fixedObligationsCents > 0 &&
+                safeToSpend.lockedBucketsCents === 0 &&
+                safeToSpend.sharedPotsCents === 0
+                  ? 'upcoming bills'
+                  : safeToSpend.lockedBucketsCents > 0 &&
+                      safeToSpend.fixedObligationsCents === 0
+                    ? 'reserved savings'
+                    : 'savings & upcoming bills';
+
+              return (
+                <p
+                  className="text-center text-[11px] leading-snug"
+                  style={{ color: 'var(--ws-text-muted)' }}
+                >
+                  {mask(fmt(reservedTotal, { omitDecimalsIfZero: true }))} set aside for {reason}
+                </p>
+              );
+            })()}
           </div>
         </section>
 

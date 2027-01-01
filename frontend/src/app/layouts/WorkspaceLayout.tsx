@@ -363,14 +363,6 @@ export function WorkspaceLayout({
 
             <NavLink
               to="/settings"
-              className="hidden lg:inline-flex items-center text-xs font-medium hover:opacity-80 transition"
-              style={{ color: 'var(--ws-text-muted)' }}
-            >
-              Settings
-            </NavLink>
-
-            <NavLink
-              to="/settings"
               title="Account & Settings"
               style={{
                 borderColor: 'var(--ws-border)',
