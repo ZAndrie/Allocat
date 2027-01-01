@@ -428,144 +428,146 @@ export function SettingsPage({ state }: SettingsPageProps) {
 
       {/* TAB 1: BUDGET & COLOR THEME */}
       {tab === 'GENERAL' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
           <form
             onSubmit={handleSavePreferences}
             style={cardStyle}
-            className="lg:col-span-5 rounded-2xl border p-5 shadow-2xs space-y-4"
+            className="lg:col-span-5 rounded-2xl border p-5 shadow-2xs flex flex-col justify-between gap-4"
           >
-            <h2 className="text-sm font-semibold" style={{ color: 'var(--ws-text)' }}>
-              Budget Preferences
-            </h2>
+            <div className="space-y-4">
+              <h2 className="text-sm font-semibold" style={{ color: 'var(--ws-text)' }}>
+                Budget Preferences
+              </h2>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-medium mb-1" style={{ color: 'var(--ws-text)' }}>
-                  Display Name
-                  <RequiredMark />
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  style={inputStyle}
-                  className="w-full rounded-xl border px-3 py-2 text-xs font-medium"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium mb-1" style={{ color: 'var(--ws-text)' }}>
+                    Display Name
+                    <RequiredMark />
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    style={inputStyle}
+                    className="w-full rounded-xl border px-3 py-2 text-xs font-medium"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium mb-1" style={{ color: 'var(--ws-text)' }}>
+                    Currency
+                    <RequiredMark />
+                  </label>
+                  <CustomSelect
+                    size="sm"
+                    value={currencyCode}
+                    onChange={(v) => setCurrencyCode(v as CurrencyCode)}
+                    options={CURRENCY_OPTIONS.map((c) => ({
+                      value: c.code,
+                      label: `${c.code} (${c.symbol})`,
+                    }))}
+                  />
+                </div>
               </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium mb-1" style={{ color: 'var(--ws-text)' }}>
+                    Pay Frequency
+                  </label>
+                  <CustomSelect
+                    size="sm"
+                    value={cycle}
+                    onChange={(v) => setCycle(v as AllowanceCycle)}
+                    options={[
+                      { value: 'IRREGULAR', label: 'Flexible (no fixed schedule)' },
+                      { value: 'DAILY', label: 'Daily' },
+                      { value: 'WEEKLY', label: 'Weekly' },
+                      { value: 'BIWEEKLY', label: 'Every 2 weeks' },
+                      { value: 'MONTHLY', label: 'Monthly' },
+                    ]}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium mb-1" style={{ color: 'var(--ws-text)' }}>
+                    Next Payday
+                    <OptionalTag />
+                  </label>
+                  <CustomDatePicker
+                    size="sm"
+                    value={nextDate}
+                    onChange={setNextDate}
+                    clearable
+                    placeholder="Not set (flexible)"
+                    quickPresets={[
+                      { label: 'In 7 days', daysFromToday: 7 },
+                      { label: 'In 14 days', daysFromToday: 14 },
+                      { label: 'In 30 days', daysFromToday: 30 },
+                    ]}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium mb-1" style={{ color: 'var(--ws-text-muted)' }}>
+                    Daily Safety Floor ({sym})
+                  </label>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    value={floorPesos}
+                    onChange={(e) => setFloorPesos(e.target.value)}
+                    style={inputStyle}
+                    className="w-full rounded-xl border px-3 py-2 text-xs font-bold tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium mb-1" style={{ color: 'var(--ws-text-muted)' }}>
+                    Savings Rate Goal (%)
+                  </label>
+                  <input
+                    type="number"
+                    min="5"
+                    max="80"
+                    value={savingsTarget}
+                    onChange={(e) => setSavingsTarget(e.target.value)}
+                    style={inputStyle}
+                    className="w-full rounded-xl border px-3 py-2 text-xs font-bold tabular-nums"
+                  />
+                </div>
+              </div>
+
               <div>
-                <label className="block text-xs font-medium mb-1" style={{ color: 'var(--ws-text)' }}>
-                  Currency
-                  <RequiredMark />
+                <label className="block text-xs font-medium mb-1" style={{ color: 'var(--ws-text-muted)' }}>
+                  Leftover Daily Budget Rule
                 </label>
                 <CustomSelect
                   size="sm"
-                  value={currencyCode}
-                  onChange={(v) => setCurrencyCode(v as CurrencyCode)}
-                  options={CURRENCY_OPTIONS.map((c) => ({
-                    value: c.code,
-                    label: `${c.code} (${c.symbol})`,
-                  }))}
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-medium mb-1" style={{ color: 'var(--ws-text)' }}>
-                  Pay Frequency
-                </label>
-                <CustomSelect
-                  size="sm"
-                  value={cycle}
-                  onChange={(v) => setCycle(v as AllowanceCycle)}
+                  value={rolloverMode}
+                  onChange={(v) => setRolloverMode(v as RolloverMode)}
                   options={[
-                    { value: 'IRREGULAR', label: 'Flexible (no fixed schedule)' },
-                    { value: 'DAILY', label: 'Daily' },
-                    { value: 'WEEKLY', label: 'Weekly' },
-                    { value: 'BIWEEKLY', label: 'Every 2 weeks' },
-                    { value: 'MONTHLY', label: 'Monthly' },
+                    { value: 'SPREAD_REMAINING', label: 'Spread evenly over remaining days' },
+                    { value: 'CARRY_TOMORROW', label: "Add to tomorrow's budget" },
                   ]}
                 />
               </div>
-              <div>
-                <label className="block text-xs font-medium mb-1" style={{ color: 'var(--ws-text)' }}>
-                  Next Payday
-                  <OptionalTag />
-                </label>
-                <CustomDatePicker
-                  size="sm"
-                  value={nextDate}
-                  onChange={setNextDate}
-                  clearable
-                  placeholder="Not set (flexible)"
-                  quickPresets={[
-                    { label: 'In 7 days', daysFromToday: 7 },
-                    { label: 'In 14 days', daysFromToday: 14 },
-                    { label: 'In 30 days', daysFromToday: 30 },
-                  ]}
+
+              <div
+                style={{
+                  backgroundColor: 'var(--ws-surface-muted)',
+                  borderColor: 'var(--ws-border)',
+                }}
+                className="flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs font-medium"
+              >
+                <span style={{ color: 'var(--ws-text)' }}>Simple single-wallet mode</span>
+                <CustomSwitch
+                  checked={simpleWallet}
+                  onChange={setSimpleWallet}
+                  ariaLabel="Simple single-wallet mode"
                 />
               </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-medium mb-1" style={{ color: 'var(--ws-text-muted)' }}>
-                  Daily Safety Floor ({sym})
-                </label>
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  value={floorPesos}
-                  onChange={(e) => setFloorPesos(e.target.value)}
-                  style={inputStyle}
-                  className="w-full rounded-xl border px-3 py-2 text-xs font-bold tabular-nums"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium mb-1" style={{ color: 'var(--ws-text-muted)' }}>
-                  Savings Rate Goal (%)
-                </label>
-                <input
-                  type="number"
-                  min="5"
-                  max="80"
-                  value={savingsTarget}
-                  onChange={(e) => setSavingsTarget(e.target.value)}
-                  style={inputStyle}
-                  className="w-full rounded-xl border px-3 py-2 text-xs font-bold tabular-nums"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium mb-1" style={{ color: 'var(--ws-text-muted)' }}>
-                Leftover Daily Budget Rule
-              </label>
-              <CustomSelect
-                size="sm"
-                value={rolloverMode}
-                onChange={(v) => setRolloverMode(v as RolloverMode)}
-                options={[
-                  { value: 'SPREAD_REMAINING', label: 'Spread evenly over remaining days' },
-                  { value: 'CARRY_TOMORROW', label: "Add to tomorrow's budget" },
-                ]}
-              />
-            </div>
-
-            <div
-              style={{
-                backgroundColor: 'var(--ws-surface-muted)',
-                borderColor: 'var(--ws-border)',
-              }}
-              className="flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs font-medium"
-            >
-              <span style={{ color: 'var(--ws-text)' }}>Simple single-wallet mode</span>
-              <CustomSwitch
-                checked={simpleWallet}
-                onChange={setSimpleWallet}
-                ariaLabel="Simple single-wallet mode"
-              />
             </div>
 
             <button
@@ -583,60 +585,76 @@ export function SettingsPage({ state }: SettingsPageProps) {
           {/* All 14 Color Themes Swatch Grid */}
           <section
             style={cardStyle}
-            className="lg:col-span-7 rounded-2xl border p-5 shadow-2xs space-y-4"
+            className="lg:col-span-7 rounded-2xl border p-5 shadow-2xs flex flex-col justify-between gap-4"
           >
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <h2
-                  className="inline-flex items-center gap-2 text-sm font-semibold"
-                  style={{ color: 'var(--ws-text)' }}
-                >
-                  <Palette className="h-4 w-4" style={{ color: 'var(--ws-accent)' }} />
-                  Account Color Theme ({COLOR_THEMES.length})
-                </h2>
-                <p className="text-xs mt-0.5" style={{ color: 'var(--ws-text-muted)' }}>
-                  Saved per account — click any palette to switch immediately.
-                </p>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2
+                    className="inline-flex items-center gap-2 text-sm font-semibold"
+                    style={{ color: 'var(--ws-text)' }}
+                  >
+                    <Palette className="h-4 w-4" style={{ color: 'var(--ws-accent)' }} />
+                    Account Color Theme ({COLOR_THEMES.length})
+                  </h2>
+                  <p className="text-xs mt-0.5" style={{ color: 'var(--ws-text-muted)' }}>
+                    Saved per account — click any palette to switch immediately.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+                {COLOR_THEMES.map((theme) => {
+                  const active = state.colorTheme === theme.id;
+                  return (
+                    <button
+                      key={theme.id}
+                      type="button"
+                      onClick={() => handleSelectTheme(theme.id)}
+                      style={{
+                        borderColor: active ? theme.accent : 'var(--ws-border)',
+                        backgroundColor: active ? 'var(--ws-accent-soft)' : 'var(--ws-surface)',
+                        boxShadow: active ? `0 0 0 2px ${theme.accent}` : undefined,
+                      }}
+                      className="overflow-hidden rounded-xl border text-left transition cursor-pointer hover:-translate-y-0.5"
+                    >
+                      <div className="h-9 w-full flex">
+                        <span
+                          className="flex-[5]"
+                          style={{ backgroundColor: theme.isDark ? theme.canvas : theme.primary }}
+                        />
+                        <span className="flex-[2.5]" style={{ backgroundColor: theme.accent }} />
+                        <span
+                          className="flex-[2.5] border-l border-black/10"
+                          style={{ backgroundColor: theme.isDark ? theme.primary : theme.canvas }}
+                        />
+                      </div>
+                      <div className="px-2.5 py-2">
+                        <div
+                          className="text-[11px] font-semibold truncate"
+                          style={{ color: 'var(--ws-text)' }}
+                        >
+                          {theme.name}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
-              {COLOR_THEMES.map((theme) => {
-                const active = state.colorTheme === theme.id;
-                return (
-                  <button
-                    key={theme.id}
-                    type="button"
-                    onClick={() => handleSelectTheme(theme.id)}
-                    style={{
-                      borderColor: active ? theme.accent : 'var(--ws-border)',
-                      backgroundColor: active ? 'var(--ws-accent-soft)' : 'var(--ws-surface)',
-                      boxShadow: active ? `0 0 0 2px ${theme.accent}` : undefined,
-                    }}
-                    className="overflow-hidden rounded-xl border text-left transition cursor-pointer hover:-translate-y-0.5"
-                  >
-                    <div className="h-9 w-full flex">
-                      <span
-                        className="flex-[5]"
-                        style={{ backgroundColor: theme.isDark ? theme.canvas : theme.primary }}
-                      />
-                      <span className="flex-[2.5]" style={{ backgroundColor: theme.accent }} />
-                      <span
-                        className="flex-[2.5] border-l border-black/10"
-                        style={{ backgroundColor: theme.isDark ? theme.primary : theme.canvas }}
-                      />
-                    </div>
-                    <div className="px-2.5 py-2">
-                      <div
-                        className="text-[11px] font-semibold truncate"
-                        style={{ color: 'var(--ws-text)' }}
-                      >
-                        {theme.name}
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
+            <div
+              style={{
+                backgroundColor: 'var(--ws-surface-muted)',
+                borderColor: 'var(--ws-border)',
+                color: 'var(--ws-text-muted)',
+              }}
+              className="flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs"
+            >
+              <span>Active palette</span>
+              <span className="font-semibold" style={{ color: 'var(--ws-text)' }}>
+                {COLOR_THEMES.find((t) => t.id === state.colorTheme)?.name ?? state.colorTheme}
+              </span>
             </div>
           </section>
         </div>
@@ -644,10 +662,10 @@ export function SettingsPage({ state }: SettingsPageProps) {
 
       {/* TAB 2: FEATURES, SHORTCUTS & CATEGORIES */}
       {tab === 'FEATURES' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
           <section
             style={cardStyle}
-            className="lg:col-span-5 rounded-2xl border p-5 shadow-2xs space-y-3"
+            className="lg:col-span-5 rounded-2xl border p-5 shadow-2xs flex flex-col gap-3"
           >
             <div>
               <h2
@@ -661,7 +679,7 @@ export function SettingsPage({ state }: SettingsPageProps) {
                 Turn features on or off anytime — changes apply right away.
               </p>
             </div>
-            <div className="space-y-2">
+            <div className="space-y-2 flex-1">
               {MODULE_TOGGLES.map((item) => (
                 <div
                   key={item.key}
@@ -689,7 +707,7 @@ export function SettingsPage({ state }: SettingsPageProps) {
             </div>
           </section>
 
-          <div className="lg:col-span-7 space-y-4">
+          <div className="lg:col-span-7 flex flex-col gap-4">
             {/* Quick Shortcuts */}
             <section style={cardStyle} className="rounded-2xl border p-5 shadow-2xs space-y-3">
               <h2 className="text-sm font-semibold" style={{ color: 'var(--ws-text)' }}>
@@ -775,13 +793,17 @@ export function SettingsPage({ state }: SettingsPageProps) {
               </form>
             </section>
 
-            {/* Expense Categories */}
-            <section style={cardStyle} className="rounded-2xl border p-5 shadow-2xs space-y-3">
-              <h2 className="text-sm font-semibold" style={{ color: 'var(--ws-text)' }}>
-                Expense Categories ({state.categories.length})
-              </h2>
+            {/* Categories */}
+            <section
+              style={cardStyle}
+              className="flex-1 rounded-2xl border p-5 shadow-2xs flex flex-col justify-between gap-3"
+            >
+              <div className="space-y-3 flex-1 flex flex-col min-h-0">
+                <h2 className="text-sm font-semibold" style={{ color: 'var(--ws-text)' }}>
+                  Categories ({state.categories.length})
+                </h2>
 
-              <div className="max-h-48 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2 pr-1">
+                <div className="flex-1 min-h-48 max-h-80 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2 pr-1 content-start">
                 {state.categories.map((cat) => (
                   <div
                     key={cat.id}
@@ -817,6 +839,7 @@ export function SettingsPage({ state }: SettingsPageProps) {
                     )}
                   </div>
                 ))}
+              </div>
               </div>
 
               <form
@@ -879,106 +902,144 @@ export function SettingsPage({ state }: SettingsPageProps) {
 
       {/* TAB 3: ACCOUNT & SECURITY */}
       {tab === 'ACCOUNT' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
           <form
             onSubmit={handleUpdateIdentity}
             style={cardStyle}
-            className="lg:col-span-6 rounded-2xl border p-5 shadow-2xs space-y-4"
+            className="lg:col-span-6 rounded-2xl border p-5 shadow-2xs flex flex-col justify-between gap-4"
           >
-            <div className="flex items-center justify-between">
-              <h2
-                className="inline-flex items-center gap-2 text-sm font-semibold"
-                style={{ color: 'var(--ws-text)' }}
-              >
-                <UserRound className="h-4 w-4" style={{ color: 'var(--ws-accent)' }} />
-                Personal Details
-              </h2>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs" style={{ color: 'var(--ws-text-muted)' }}>
-                  {state.authAccount?.email}
-                </span>
-                {state.authAccount?.email_verified ? (
-                  <span
-                    style={{
-                      backgroundColor: 'var(--ws-accent-soft)',
-                      color: 'var(--ws-accent-text)',
-                    }}
-                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold"
-                  >
-                    <CheckCircle2 className="h-3 w-3" />
-                    Verified
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2
+                  className="inline-flex items-center gap-2 text-sm font-semibold"
+                  style={{ color: 'var(--ws-text)' }}
+                >
+                  <UserRound className="h-4 w-4" style={{ color: 'var(--ws-accent)' }} />
+                  Personal Details
+                </h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs" style={{ color: 'var(--ws-text-muted)' }}>
+                    {state.authAccount?.email}
                   </span>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={verifyBusy}
-                    onClick={() => void handleResendVerification()}
-                    className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-amber-700 hover:bg-amber-500/15 transition cursor-pointer disabled:opacity-50"
-                  >
-                    {verifyBusy ? 'Sending...' : 'Verify email'}
-                  </button>
-                )}
+                  {state.authAccount?.email_verified ? (
+                    <span
+                      style={{
+                        backgroundColor: 'var(--ws-accent-soft)',
+                        color: 'var(--ws-accent-text)',
+                      }}
+                      className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                    >
+                      <CheckCircle2 className="h-3 w-3" />
+                      Verified
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={verifyBusy}
+                      onClick={() => void handleResendVerification()}
+                      className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-amber-700 hover:bg-amber-500/15 transition cursor-pointer disabled:opacity-50"
+                    >
+                      {verifyBusy ? 'Sending...' : 'Verify email'}
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div>
+                  <label className="block text-xs font-medium mb-1">
+                    First Name
+                    <RequiredMark />
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                    style={inputStyle}
+                    className="w-full rounded-xl border px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium mb-1" style={{ color: 'var(--ws-text-muted)' }}>
+                    M.I.
+                    <OptionalTag />
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={2}
+                    value={middleInitial}
+                    onChange={(e) => setMiddleInitial(e.target.value)}
+                    style={inputStyle}
+                    className="w-full rounded-xl border px-3 py-2 text-xs uppercase"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium mb-1">
+                    Last Name
+                    <RequiredMark />
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={lastName}
+                    onChange={(e) => setLastName(e.target.value)}
+                    style={inputStyle}
+                    className="w-full rounded-xl border px-3 py-2 text-xs"
+                  />
+                </div>
+              </div>
+
               <div>
                 <label className="block text-xs font-medium mb-1">
-                  First Name
+                  Contact Number
                   <RequiredMark />
                 </label>
                 <input
-                  type="text"
+                  type="tel"
                   required
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
+                  value={contactNumber}
+                  onChange={(e) => setContactNumber(e.target.value)}
                   style={inputStyle}
                   className="w-full rounded-xl border px-3 py-2 text-xs"
                 />
               </div>
-              <div>
-                <label className="block text-xs font-medium mb-1" style={{ color: 'var(--ws-text-muted)' }}>
-                  M.I.
-                  <OptionalTag />
-                </label>
-                <input
-                  type="text"
-                  maxLength={2}
-                  value={middleInitial}
-                  onChange={(e) => setMiddleInitial(e.target.value)}
-                  style={inputStyle}
-                  className="w-full rounded-xl border px-3 py-2 text-xs uppercase"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium mb-1">
-                  Last Name
-                  <RequiredMark />
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  style={inputStyle}
-                  className="w-full rounded-xl border px-3 py-2 text-xs"
-                />
-              </div>
-            </div>
 
-            <div>
-              <label className="block text-xs font-medium mb-1">
-                Contact Number
-                <RequiredMark />
-              </label>
-              <input
-                type="tel"
-                required
-                value={contactNumber}
-                onChange={(e) => setContactNumber(e.target.value)}
-                style={inputStyle}
-                className="w-full rounded-xl border px-3 py-2 text-xs"
-              />
+              {/* Account Status Summary */}
+              <div
+                style={{
+                  backgroundColor: 'var(--ws-surface-muted)',
+                  borderColor: 'var(--ws-border)',
+                }}
+                className="grid grid-cols-2 gap-2.5 rounded-xl border p-3.5 text-xs"
+              >
+                <div>
+                  <p className="text-[11px]" style={{ color: 'var(--ws-text-muted)' }}>
+                    Sign-In Method
+                  </p>
+                  <p className="font-semibold mt-0.5" style={{ color: 'var(--ws-text)' }}>
+                    {state.authAccount?.google_linked && state.authAccount?.has_password !== false
+                      ? 'Email & Google'
+                      : state.authAccount?.google_linked
+                        ? 'Google Account'
+                        : 'Email & Password'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px]" style={{ color: 'var(--ws-text-muted)' }}>
+                    Account Created
+                  </p>
+                  <p className="font-semibold mt-0.5" style={{ color: 'var(--ws-text)' }}>
+                    {state.authAccount?.created_at
+                      ? new Date(state.authAccount.created_at).toLocaleDateString(undefined, {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })
+                      : 'Active'}
+                  </p>
+                </div>
+              </div>
             </div>
 
             <button
@@ -994,7 +1055,7 @@ export function SettingsPage({ state }: SettingsPageProps) {
             </button>
           </form>
 
-          <div className="lg:col-span-6 space-y-4">
+          <div className="lg:col-span-6 flex flex-col gap-4">
             <form
               onSubmit={handleChangePassword}
               style={cardStyle}
@@ -1062,15 +1123,17 @@ export function SettingsPage({ state }: SettingsPageProps) {
             <form
               onSubmit={handleDeleteAccount}
               style={cardStyle}
-              className="rounded-2xl border p-5 shadow-2xs space-y-3"
+              className="flex-1 rounded-2xl border p-5 shadow-2xs flex flex-col justify-between gap-3"
             >
-              <h2 className="inline-flex items-center gap-2 text-sm font-semibold text-rose-500">
-                <AlertTriangle className="h-4 w-4" />
-                Delete Account
-              </h2>
-              <p className="text-xs" style={{ color: 'var(--ws-text-muted)' }}>
-                Permanently remove your Allocat account and all synced budgets and transactions.
-              </p>
+              <div className="space-y-1.5">
+                <h2 className="inline-flex items-center gap-2 text-sm font-semibold text-rose-500">
+                  <AlertTriangle className="h-4 w-4" />
+                  Delete Account
+                </h2>
+                <p className="text-xs" style={{ color: 'var(--ws-text-muted)' }}>
+                  Permanently remove your Allocat account and all synced budgets and transactions.
+                </p>
+              </div>
               <div className="flex flex-col sm:flex-row gap-2">
                 <input
                   type={state.authAccount?.has_password === false ? 'text' : 'password'}
@@ -1104,53 +1167,82 @@ export function SettingsPage({ state }: SettingsPageProps) {
 
       {/* TAB 4: SYNC & BACKUP */}
       {tab === 'BACKUP' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
           <section
             style={cardStyle}
-            className="lg:col-span-6 rounded-2xl border p-5 shadow-2xs space-y-4"
+            className="lg:col-span-6 rounded-2xl border p-5 shadow-2xs flex flex-col justify-between gap-4"
           >
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-semibold" style={{ color: 'var(--ws-text)' }}>
-                  Cloud Sync
-                </h2>
-                <p className="text-xs mt-0.5" style={{ color: 'var(--ws-text-muted)' }}>
-                  {state.lastSyncedAt
-                    ? `Last synced at ${new Date(state.lastSyncedAt).toLocaleTimeString([], {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}`
-                    : 'Automatically syncs whenever you are online'}
-                </p>
+            <div className="space-y-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-semibold" style={{ color: 'var(--ws-text)' }}>
+                    Cloud Sync
+                  </h2>
+                  <p className="text-xs mt-0.5" style={{ color: 'var(--ws-text-muted)' }}>
+                    {state.lastSyncedAt
+                      ? `Last synced at ${new Date(state.lastSyncedAt).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}`
+                      : 'Automatically syncs whenever you are online'}
+                  </p>
+                </div>
+                {state.hasRemoteSession && state.pendingSyncCount === 0 ? (
+                  <span
+                    style={{
+                      backgroundColor: 'var(--ws-accent-soft)',
+                      color: 'var(--ws-accent-text)',
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Synced
+                  </span>
+                ) : state.pendingSyncCount > 0 ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-600">
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    {state.pendingSyncCount} pending
+                  </span>
+                ) : (
+                  <span
+                    style={{
+                      backgroundColor: 'var(--ws-surface-muted)',
+                      color: 'var(--ws-text-muted)',
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold"
+                  >
+                    <CloudOff className="h-3.5 w-3.5" />
+                    Local only
+                  </span>
+                )}
               </div>
-              {state.hasRemoteSession && state.pendingSyncCount === 0 ? (
-                <span
-                  style={{
-                    backgroundColor: 'var(--ws-accent-soft)',
-                    color: 'var(--ws-accent-text)',
-                  }}
-                  className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold"
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  Synced
-                </span>
-              ) : state.pendingSyncCount > 0 ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-600">
-                  <RefreshCw className="h-3.5 w-3.5" />
-                  {state.pendingSyncCount} pending
-                </span>
-              ) : (
-                <span
-                  style={{
-                    backgroundColor: 'var(--ws-surface-muted)',
-                    color: 'var(--ws-text-muted)',
-                  }}
-                  className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold"
-                >
-                  <CloudOff className="h-3.5 w-3.5" />
-                  Local only
-                </span>
-              )}
+
+              <div
+                style={{
+                  backgroundColor: 'var(--ws-surface-muted)',
+                  borderColor: 'var(--ws-border)',
+                }}
+                className="grid grid-cols-2 gap-2.5 rounded-xl border p-3.5 text-xs"
+              >
+                <div>
+                  <p className="text-[11px]" style={{ color: 'var(--ws-text-muted)' }}>
+                    Synced Records
+                  </p>
+                  <p className="font-semibold mt-0.5 tabular-nums" style={{ color: 'var(--ws-text)' }}>
+                    {state.accounts.length} wallets · {state.transactions.length} entries
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px]" style={{ color: 'var(--ws-text-muted)' }}>
+                    Pending Changes
+                  </p>
+                  <p className="font-semibold mt-0.5 tabular-nums" style={{ color: 'var(--ws-text)' }}>
+                    {state.pendingSyncCount === 0
+                      ? 'All caught up'
+                      : `${state.pendingSyncCount} waiting`}
+                  </p>
+                </div>
+              </div>
             </div>
 
             <button
@@ -1170,7 +1262,7 @@ export function SettingsPage({ state }: SettingsPageProps) {
 
           <section
             style={cardStyle}
-            className="lg:col-span-6 rounded-2xl border p-5 shadow-2xs space-y-3"
+            className="lg:col-span-6 rounded-2xl border p-5 shadow-2xs flex flex-col justify-between gap-3"
           >
             <h2 className="text-sm font-semibold" style={{ color: 'var(--ws-text)' }}>
               Export &amp; Reset

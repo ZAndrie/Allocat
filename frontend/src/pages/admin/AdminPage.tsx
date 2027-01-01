@@ -1842,81 +1842,83 @@ export function AdminPage({ state }: AdminPageProps) {
 
             {/* TAB 5: SYSTEM CONTROLS */}
             {tab === 'SYSTEM' && (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
                 <form
                   onSubmit={handleSaveBanner}
                   style={cardStyle}
-                  className="lg:col-span-7 rounded-2xl border p-5 shadow-2xs space-y-4"
+                  className="lg:col-span-7 rounded-2xl border p-5 shadow-2xs flex flex-col justify-between gap-4"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <h2 className="inline-flex items-center gap-2 text-sm font-semibold">
-                        <Megaphone className="h-4 w-4" style={{ color: 'var(--ws-accent)' }} />
-                        System Announcement Banner
-                      </h2>
-                      <p className="text-xs mt-0.5" style={{ color: 'var(--ws-text-muted)' }}>
-                        Display a calm notice at the top of signed-in workspaces (e.g., maintenance
-                        or update notices).
-                      </p>
-                    </div>
-                    <CustomSwitch
-                      checked={bannerEnabled}
-                      onChange={setBannerEnabled}
-                      ariaLabel="Enable announcement banner"
-                    />
-                  </div>
-
-                  <div className="space-y-3">
-                    <div>
-                      <label className="block text-xs font-medium mb-1">Tone</label>
-                      <CustomSelect
-                        size="sm"
-                        value={bannerTone}
-                        onChange={(v) => setBannerTone(v as 'info' | 'warning')}
-                        options={[
-                          { value: 'info', label: 'Calm Info (Theme Accent)' },
-                          { value: 'warning', label: 'Maintenance / Warning (Amber)' },
-                        ]}
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium mb-1">Banner Message</label>
-                      <input
-                        type="text"
-                        maxLength={240}
-                        placeholder="e.g., Scheduled maintenance tonight at 11:00 PM PHT."
-                        value={bannerMessage}
-                        onChange={(e) => setBannerMessage(e.target.value)}
-                        style={inputStyle}
-                        className="w-full rounded-xl border px-3.5 py-2 text-xs"
-                      />
-                    </div>
-
-                    {bannerMessage.trim() && (
-                      <div
-                        className={`rounded-xl border px-3.5 py-2.5 text-xs flex items-center gap-2 ${
-                          bannerTone === 'warning'
-                            ? 'border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300'
-                            : ''
-                        }`}
-                        style={
-                          bannerTone === 'info'
-                            ? {
-                                backgroundColor: 'var(--ws-accent-soft)',
-                                borderColor: 'var(--ws-accent-border)',
-                                color: 'var(--ws-accent-text)',
-                              }
-                            : undefined
-                        }
-                      >
-                        {bannerTone === 'warning' ? (
-                          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                        ) : (
-                          <Info className="h-3.5 w-3.5 shrink-0" />
-                        )}
-                        <span>{bannerMessage}</span>
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <h2 className="inline-flex items-center gap-2 text-sm font-semibold">
+                          <Megaphone className="h-4 w-4" style={{ color: 'var(--ws-accent)' }} />
+                          System Announcement Banner
+                        </h2>
+                        <p className="text-xs mt-0.5" style={{ color: 'var(--ws-text-muted)' }}>
+                          Display a calm notice at the top of signed-in workspaces (e.g., maintenance
+                          or update notices).
+                        </p>
                       </div>
-                    )}
+                      <CustomSwitch
+                        checked={bannerEnabled}
+                        onChange={setBannerEnabled}
+                        ariaLabel="Enable announcement banner"
+                      />
+                    </div>
+
+                    <div className="space-y-3">
+                      <div>
+                        <label className="block text-xs font-medium mb-1">Tone</label>
+                        <CustomSelect
+                          size="sm"
+                          value={bannerTone}
+                          onChange={(v) => setBannerTone(v as 'info' | 'warning')}
+                          options={[
+                            { value: 'info', label: 'Calm Info (Theme Accent)' },
+                            { value: 'warning', label: 'Maintenance / Warning (Amber)' },
+                          ]}
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium mb-1">Banner Message</label>
+                        <input
+                          type="text"
+                          maxLength={240}
+                          placeholder="e.g., Scheduled maintenance tonight at 11:00 PM PHT."
+                          value={bannerMessage}
+                          onChange={(e) => setBannerMessage(e.target.value)}
+                          style={inputStyle}
+                          className="w-full rounded-xl border px-3.5 py-2 text-xs"
+                        />
+                      </div>
+
+                      {bannerMessage.trim() && (
+                        <div
+                          className={`rounded-xl border px-3.5 py-2.5 text-xs flex items-center gap-2 ${
+                            bannerTone === 'warning'
+                              ? 'border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                              : ''
+                          }`}
+                          style={
+                            bannerTone === 'info'
+                              ? {
+                                  backgroundColor: 'var(--ws-accent-soft)',
+                                  borderColor: 'var(--ws-accent-border)',
+                                  color: 'var(--ws-accent-text)',
+                                }
+                              : undefined
+                          }
+                        >
+                          {bannerTone === 'warning' ? (
+                            <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                          ) : (
+                            <Info className="h-3.5 w-3.5 shrink-0" />
+                          )}
+                          <span>{bannerMessage}</span>
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   <button
@@ -1926,7 +1928,7 @@ export function AdminPage({ state }: AdminPageProps) {
                       backgroundColor: 'var(--ws-accent)',
                       color: isDarkTheme ? '#09090B' : '#FFFFFF',
                     }}
-                    className="rounded-full px-5 py-2 text-xs font-semibold hover:opacity-90 cursor-pointer disabled:opacity-50"
+                    className="w-fit rounded-full px-5 py-2 text-xs font-semibold hover:opacity-90 cursor-pointer disabled:opacity-50"
                   >
                     {busyKey === 'banner' ? 'Saving...' : 'Save Banner Settings'}
                   </button>
@@ -1934,33 +1936,35 @@ export function AdminPage({ state }: AdminPageProps) {
 
                 <section
                   style={cardStyle}
-                  className="lg:col-span-5 rounded-2xl border p-5 shadow-2xs space-y-4"
+                  className="lg:col-span-5 rounded-2xl border p-5 shadow-2xs flex flex-col justify-between gap-4"
                 >
-                  <div>
-                    <h2 className="inline-flex items-center gap-2 text-sm font-semibold">
-                      <Shield className="h-4 w-4" style={{ color: 'var(--ws-accent)' }} />
-                      Maintenance Cleanup
-                    </h2>
-                    <p className="text-xs mt-0.5" style={{ color: 'var(--ws-text-muted)' }}>
-                      Clean up expired idle session tokens and older security audit logs from Neon.
-                    </p>
-                  </div>
+                  <div className="space-y-4">
+                    <div>
+                      <h2 className="inline-flex items-center gap-2 text-sm font-semibold">
+                        <Shield className="h-4 w-4" style={{ color: 'var(--ws-accent)' }} />
+                        Maintenance Cleanup
+                      </h2>
+                      <p className="text-xs mt-0.5" style={{ color: 'var(--ws-text-muted)' }}>
+                        Clean up expired idle session tokens and older security audit logs from Neon.
+                      </p>
+                    </div>
 
-                  <div>
-                    <label className="block text-xs font-medium mb-1">
-                      Remove security logs older than
-                    </label>
-                    <CustomSelect
-                      size="sm"
-                      value={pruneDays}
-                      onChange={setPruneDays}
-                      options={[
-                        { value: '30', label: '30 days' },
-                        { value: '60', label: '60 days' },
-                        { value: '90', label: '90 days (Recommended)' },
-                        { value: '180', label: '180 days' },
-                      ]}
-                    />
+                    <div>
+                      <label className="block text-xs font-medium mb-1">
+                        Remove security logs older than
+                      </label>
+                      <CustomSelect
+                        size="sm"
+                        value={pruneDays}
+                        onChange={setPruneDays}
+                        options={[
+                          { value: '30', label: '30 days' },
+                          { value: '60', label: '60 days' },
+                          { value: '90', label: '90 days (Recommended)' },
+                          { value: '180', label: '180 days' },
+                        ]}
+                      />
+                    </div>
                   </div>
 
                   <button

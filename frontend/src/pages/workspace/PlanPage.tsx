@@ -421,14 +421,14 @@ export function PlanPage({ state }: PlanPageProps) {
       )}
 
       {modules.showPlan && (!modules.showDebtLedger || sectionTab === 'SPLITS') ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
           {/* Auto-Split Rules Card */}
           <section
             style={{
               backgroundColor: 'var(--ws-surface)',
               borderColor: 'var(--ws-border)',
             }}
-            className="lg:col-span-7 rounded-2xl border p-5 shadow-2xs space-y-4"
+            className="lg:col-span-7 rounded-2xl border p-5 shadow-2xs flex flex-col gap-4"
           >
             <div className="flex items-center justify-between gap-2">
               <h2
