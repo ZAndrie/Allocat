@@ -589,18 +589,24 @@ export function AdminPage({ state }: AdminPageProps) {
       {/* Left Admin Sidebar (Matches Allocat WorkspaceLayout) */}
       <aside
         style={{
-          backgroundColor: 'var(--ws-canvas)',
-          borderColor: 'var(--ws-border)',
+          backgroundColor: 'var(--ws-sidebar-bg)',
+          borderColor: 'var(--ws-sidebar-border)',
+          color: 'var(--ws-sidebar-text)',
         }}
         className="hidden md:flex md:w-56 lg:w-60 md:shrink-0 md:flex-col md:sticky md:top-0 md:h-dvh border-r"
       >
         <div className="flex items-center gap-2.5 px-5 h-16">
-          <AllocatLogo size="md" variant={isDarkTheme ? 'inverted' : 'filled'} />
-          <span className="text-xl font-normal tracking-tight leading-none">Allocat</span>
+          <AllocatLogo size="md" variant="inverted" />
+          <span
+            className="text-xl font-normal tracking-tight leading-none"
+            style={{ color: 'var(--ws-sidebar-text)' }}
+          >
+            Allocat
+          </span>
           <span
             style={{
-              backgroundColor: 'var(--ws-accent-soft)',
-              color: 'var(--ws-accent-text)',
+              backgroundColor: 'var(--ws-sidebar-badge-bg)',
+              color: 'var(--ws-sidebar-text)',
             }}
             className="rounded-full px-2 py-0.5 text-[10px] font-semibold"
           >
@@ -619,31 +625,31 @@ export function AdminPage({ state }: AdminPageProps) {
                 style={
                   isActive
                     ? {
-                        backgroundColor: 'var(--ws-surface)',
-                        color: 'var(--ws-text)',
-                        boxShadow: isDarkTheme
-                          ? 'inset 0 0 0 1px var(--ws-border)'
-                          : '0 2px 10px rgba(24, 24, 27, 0.06), inset 0 0 0 1px var(--ws-border)',
+                        backgroundColor: 'var(--ws-sidebar-active-bg)',
+                        color: 'var(--ws-sidebar-text)',
+                        boxShadow: 'inset 0 0 0 1px var(--ws-sidebar-active-border)',
                       }
-                    : { color: 'var(--ws-text-muted)' }
+                    : { color: 'var(--ws-sidebar-muted)' }
                 }
                 className={`w-full flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition cursor-pointer ${
-                  isActive ? 'shadow-sm' : 'opacity-75 hover:opacity-100'
+                  isActive ? 'shadow-sm' : 'opacity-80 hover:opacity-100 hover:bg-white/[0.06]'
                 }`}
               >
                 <Icon
                   className="h-4 w-4 shrink-0"
-                  style={{ color: isActive ? 'var(--ws-accent)' : 'var(--ws-text-muted)' }}
+                  style={{
+                    color: isActive ? 'var(--ws-sidebar-icon-active)' : 'var(--ws-sidebar-muted)',
+                  }}
                 />
                 <span className="flex-1 text-left truncate">{label}</span>
                 {typeof badge === 'number' && badge > 0 && (
                   <span
                     style={
                       badgeAlert
-                        ? { backgroundColor: 'rgba(225,29,72,0.14)', color: '#E11D48' }
+                        ? { backgroundColor: 'rgba(244,63,94,0.22)', color: '#FDA4AF' }
                         : {
-                            backgroundColor: 'var(--ws-surface-muted)',
-                            color: 'var(--ws-text-muted)',
+                            backgroundColor: 'var(--ws-sidebar-badge-bg)',
+                            color: 'var(--ws-sidebar-text)',
                           }
                     }
                     className="rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums"
@@ -655,11 +661,14 @@ export function AdminPage({ state }: AdminPageProps) {
             );
           })}
 
-          <div className="pt-4 mt-4 border-t" style={{ borderColor: 'var(--ws-border)' }}>
+          <div
+            className="pt-4 mt-4 border-t"
+            style={{ borderColor: 'var(--ws-sidebar-border)' }}
+          >
             <Link
               to="/dashboard"
-              style={{ color: 'var(--ws-text-muted)' }}
-              className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold opacity-75 hover:opacity-100 transition"
+              style={{ color: 'var(--ws-sidebar-muted)' }}
+              className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold opacity-80 hover:opacity-100 hover:bg-white/[0.06] transition"
             >
               <ArrowLeft className="h-4 w-4 shrink-0" />
               <span className="truncate">Back to App</span>
@@ -670,17 +679,15 @@ export function AdminPage({ state }: AdminPageProps) {
         {/* Bottom Quiet System Health Indicator */}
         <div
           className="px-5 py-4 border-t space-y-1.5 text-xs"
-          style={{ borderColor: 'var(--ws-border)', color: 'var(--ws-text-muted)' }}
+          style={{ borderColor: 'var(--ws-sidebar-border)', color: 'var(--ws-sidebar-muted)' }}
         >
           <div className="flex items-center gap-1.5 text-[11px] font-medium">
             <CheckCircle2
-              className="h-3.5 w-3.5 shrink-0"
-              style={{
-                color:
-                  overview?.health.db_status === 'degraded' ? '#E11D48' : 'var(--ws-accent)',
-              }}
+              className={`h-3.5 w-3.5 shrink-0 ${
+                overview?.health.db_status === 'degraded' ? 'text-rose-400' : 'text-emerald-400'
+              }`}
             />
-            <span style={{ color: 'var(--ws-text)' }}>
+            <span style={{ color: 'var(--ws-sidebar-text)' }}>
               {overview?.health.db_status === 'degraded'
                 ? 'Database degraded'
                 : 'All systems healthy'}

@@ -154,19 +154,17 @@ export function WorkspaceLayout({
 
   const sidebarLinkClass = ({ isActive }: { isActive: boolean }) =>
     `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
-      isActive ? 'shadow-sm' : 'opacity-75 hover:opacity-100'
+      isActive ? 'shadow-sm' : 'opacity-80 hover:opacity-100 hover:bg-white/[0.06]'
     }`;
 
   const sidebarLinkStyle = ({ isActive }: { isActive: boolean }) =>
     isActive
       ? {
-          backgroundColor: 'var(--ws-surface)',
-          color: 'var(--ws-text)',
-          boxShadow: isDarkTheme
-            ? 'inset 0 0 0 1px var(--ws-border)'
-            : '0 2px 10px rgba(24, 24, 27, 0.06), inset 0 0 0 1px var(--ws-border)',
+          backgroundColor: 'var(--ws-sidebar-active-bg)',
+          color: 'var(--ws-sidebar-text)',
+          boxShadow: 'inset 0 0 0 1px var(--ws-sidebar-active-border)',
         }
-      : { color: 'var(--ws-text-muted)' };
+      : { color: 'var(--ws-sidebar-muted)' };
 
   const handleLogout = async () => {
     await logoutAccount();
@@ -188,23 +186,24 @@ export function WorkspaceLayout({
       style={{ backgroundColor: 'var(--ws-canvas)' }}
       className="allocat-workspace min-h-dvh flex flex-col md:flex-row"
     >
-      {/* Calm Editorial Sidebar */}
+      {/* Distinct Theme-Matched Sidebar */}
       <aside
         style={{
-          backgroundColor: 'var(--ws-canvas)',
-          borderColor: 'var(--ws-border)',
+          backgroundColor: 'var(--ws-sidebar-bg)',
+          borderColor: 'var(--ws-sidebar-border)',
+          color: 'var(--ws-sidebar-text)',
         }}
         className="hidden md:flex md:w-56 lg:w-60 md:shrink-0 md:flex-col md:sticky md:top-0 md:h-dvh border-r"
       >
         {/* Brand — stays inside workspace */}
         <Link
           to="/dashboard"
-          className="flex items-center gap-2.5 px-5 h-16 transition hover:opacity-85"
+          className="flex items-center gap-2.5 px-5 h-16 transition hover:opacity-90"
         >
-          <AllocatLogo size="md" variant={isDarkTheme ? 'inverted' : 'filled'} />
+          <AllocatLogo size="md" variant="inverted" />
           <span
             className="text-xl font-normal tracking-tight leading-none"
-            style={{ color: 'var(--ws-text)' }}
+            style={{ color: 'var(--ws-sidebar-text)' }}
           >
             Allocat
           </span>
@@ -218,7 +217,9 @@ export function WorkspaceLayout({
                 <>
                   <Icon
                     className="h-4 w-4 shrink-0"
-                    style={{ color: isActive ? 'var(--ws-accent)' : 'var(--ws-text-muted)' }}
+                    style={{
+                      color: isActive ? 'var(--ws-sidebar-icon-active)' : 'var(--ws-sidebar-muted)',
+                    }}
                   />
                   <span className="truncate">{label}</span>
                 </>
@@ -226,20 +227,25 @@ export function WorkspaceLayout({
             </NavLink>
           ))}
 
-          <div className="pt-4 mt-4 border-t space-y-1" style={{ borderColor: 'var(--ws-border)' }}>
+          <div
+            className="pt-4 mt-4 border-t space-y-1"
+            style={{ borderColor: 'var(--ws-sidebar-border)' }}
+          >
             <NavLink to="/archive" className={sidebarLinkClass} style={sidebarLinkStyle}>
               {({ isActive }) => (
                 <>
                   <Archive
                     className="h-4 w-4 shrink-0"
-                    style={{ color: isActive ? 'var(--ws-accent)' : 'var(--ws-text-muted)' }}
+                    style={{
+                      color: isActive ? 'var(--ws-sidebar-icon-active)' : 'var(--ws-sidebar-muted)',
+                    }}
                   />
                   <span className="flex-1 truncate">Archive &amp; Trash</span>
                   {state.trashedRecords.length > 0 && (
                     <span
                       style={{
-                        backgroundColor: 'var(--ws-surface-muted)',
-                        color: 'var(--ws-text-muted)',
+                        backgroundColor: 'var(--ws-sidebar-badge-bg)',
+                        color: 'var(--ws-sidebar-text)',
                       }}
                       className="rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums"
                     >
@@ -254,7 +260,9 @@ export function WorkspaceLayout({
                 <>
                   <Settings
                     className="h-4 w-4 shrink-0"
-                    style={{ color: isActive ? 'var(--ws-accent)' : 'var(--ws-text-muted)' }}
+                    style={{
+                      color: isActive ? 'var(--ws-sidebar-icon-active)' : 'var(--ws-sidebar-muted)',
+                    }}
                   />
                   <span>Settings</span>
                 </>
@@ -266,7 +274,7 @@ export function WorkspaceLayout({
         {/* Quiet Monthly Summary & Sync Note */}
         <div
           className="px-5 py-4 border-t space-y-2 text-xs"
-          style={{ borderColor: 'var(--ws-border)', color: 'var(--ws-text-muted)' }}
+          style={{ borderColor: 'var(--ws-sidebar-border)', color: 'var(--ws-sidebar-muted)' }}
         >
           <p className="leading-relaxed">
             {monthlyEntryCount > 0
@@ -276,19 +284,21 @@ export function WorkspaceLayout({
           <div className="flex items-center gap-1.5 text-[11px]">
             {!isOnline ? (
               <>
-                <WifiOff className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                <WifiOff className="h-3.5 w-3.5 text-amber-400 shrink-0" />
                 <span>Offline — saved locally</span>
               </>
             ) : state.pendingSyncCount > 0 ? (
               <>
-                <RefreshCw className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--ws-accent)' }} />
+                <RefreshCw
+                  className="h-3.5 w-3.5 shrink-0"
+                  style={{ color: 'var(--ws-sidebar-icon-active)' }}
+                />
                 <span>Syncing {state.pendingSyncCount} changes…</span>
               </>
             ) : (
               <>
                 <CheckCircle2
-                  className="h-3.5 w-3.5 shrink-0"
-                  style={{ color: 'var(--ws-accent)' }}
+                  className="h-3.5 w-3.5 shrink-0 text-emerald-400"
                 />
                 <span>{state.hasRemoteSession ? 'Cloud synced' : 'Saved on device'}</span>
               </>

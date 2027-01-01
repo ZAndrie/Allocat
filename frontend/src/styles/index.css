@@ -231,6 +231,14 @@
   --ws-accent-text: #047857;
   --ws-text: #18181b;
   --ws-text-muted: #52525b;
+  --ws-sidebar-bg: var(--ws-primary);
+  --ws-sidebar-border: rgba(255, 255, 255, 0.11);
+  --ws-sidebar-text: var(--ws-primary-fg);
+  --ws-sidebar-muted: rgba(255, 255, 255, 0.72);
+  --ws-sidebar-active-bg: rgba(255, 255, 255, 0.14);
+  --ws-sidebar-active-border: rgba(255, 255, 255, 0.18);
+  --ws-sidebar-icon-active: var(--ws-primary-fg);
+  --ws-sidebar-badge-bg: rgba(255, 255, 255, 0.14);
   --sb-track: var(--ws-canvas);
   --sb-thumb: var(--ws-border);
   --sb-thumb-hover: var(--ws-accent);
@@ -475,6 +483,17 @@
 :root[data-theme-mode='dark'] {
   color-scheme: dark;
   background-color: var(--ws-canvas);
+}
+
+.allocat-workspace[data-theme-mode='dark'] {
+  --ws-sidebar-bg: var(--ws-surface);
+  --ws-sidebar-border: var(--ws-border);
+  --ws-sidebar-text: var(--ws-text);
+  --ws-sidebar-muted: var(--ws-text-muted);
+  --ws-sidebar-active-bg: var(--ws-surface-muted);
+  --ws-sidebar-active-border: var(--ws-border);
+  --ws-sidebar-icon-active: var(--ws-accent);
+  --ws-sidebar-badge-bg: var(--ws-surface-muted);
 }
 
 /* Harmonize primary workspace accent actions across light custom themes */
