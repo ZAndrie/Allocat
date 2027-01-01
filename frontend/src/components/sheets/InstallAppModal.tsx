@@ -1,23 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Check, Download, X } from 'lucide-react';
 import { AllocatLogo } from '../brand/AllocatLogo';
+import {
+  canTriggerNativeInstall,
+  initPwaInstallListener,
+  isPwaInstalled,
+  subscribePwaInstall,
+  triggerNativeInstallPrompt,
+} from '../../utils/pwaInstall';
 
-// Track whether the PWA was installed during this session without blocking
-// Chrome's native install indicator (calling preventDefault on `beforeinstallprompt`
-// triggers Chrome's "Banner not shown" console warning on every page load).
-let installedInSession = false;
-const listeners = new Set<() => void>();
-
-function notifyListeners() {
-  listeners.forEach((fn) => fn());
-}
-
-if (typeof window !== 'undefined') {
-  window.addEventListener('appinstalled', () => {
-    installedInSession = true;
-    notifyListeners();
-  });
-}
+initPwaInstallListener();
 
 function detectPlatform(): 'ios' | 'android' | 'desktop' {
   if (typeof navigator === 'undefined') return 'desktop';
@@ -25,16 +17,6 @@ function detectPlatform(): 'ios' | 'android' | 'desktop' {
   if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
   if (/Android/i.test(ua)) return 'android';
   return 'desktop';
-}
-
-function isRunningStandalone(): boolean {
-  if (typeof window === 'undefined') return false;
-  const nav = navigator as Navigator & { standalone?: boolean };
-  return (
-    installedInSession ||
-    window.matchMedia('(display-mode: standalone)').matches ||
-    nav.standalone === true
-  );
 }
 
 interface InstallAppModalProps {
@@ -46,27 +28,27 @@ type ModalStep = 'notice' | 'instructions' | 'installed';
 
 export function InstallAppModal({ open, onClose }: InstallAppModalProps) {
   const [step, setStep] = useState<ModalStep>('notice');
-  const [alreadyInstalled, setAlreadyInstalled] = useState<boolean>(() =>
-    isRunningStandalone()
-  );
+  const [installing, setInstalling] = useState(false);
+  const [nativeReady, setNativeReady] = useState<boolean>(() => canTriggerNativeInstall());
+  const [alreadyInstalled, setAlreadyInstalled] = useState<boolean>(() => isPwaInstalled());
 
   useEffect(() => {
     const sync = () => {
-      setAlreadyInstalled(isRunningStandalone());
-      if (installedInSession) {
+      setNativeReady(canTriggerNativeInstall());
+      const installed = isPwaInstalled();
+      setAlreadyInstalled(installed);
+      if (installed) {
         setStep('installed');
       }
     };
-    listeners.add(sync);
     sync();
-    return () => {
-      listeners.delete(sync);
-    };
+    return subscribePwaInstall(sync);
   }, []);
 
   useEffect(() => {
     if (!open) return;
-    setStep(isRunningStandalone() ? 'installed' : 'notice');
+    setNativeReady(canTriggerNativeInstall());
+    setStep(isPwaInstalled() ? 'installed' : 'notice');
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -86,11 +68,29 @@ export function InstallAppModal({ open, onClose }: InstallAppModalProps) {
 
   const platform = detectPlatform();
 
-  const handleProceedInstall = () => {
+  const handleProceedInstall = async () => {
     if (alreadyInstalled) {
       setStep('installed');
       return;
     }
+
+    if (canTriggerNativeInstall()) {
+      setInstalling(true);
+      try {
+        const outcome = await triggerNativeInstallPrompt();
+        if (outcome === 'accepted') {
+          setStep('installed');
+          return;
+        }
+        if (outcome === 'dismissed') {
+          return;
+        }
+      } finally {
+        setInstalling(false);
+      }
+    }
+
+    // Fallback for iOS Safari or browsers where the native prompt is unavailable
     setStep('instructions');
   };
 
@@ -158,11 +158,16 @@ export function InstallAppModal({ open, onClose }: InstallAppModalProps) {
             <div className="mt-6 flex w-full flex-col sm:flex-row items-center justify-center gap-2.5">
               <button
                 type="button"
-                onClick={handleProceedInstall}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[#18181B] px-6 py-2.5 text-[15px] text-white hover:bg-[#27272A] transition cursor-pointer"
+                disabled={installing}
+                onClick={() => void handleProceedInstall()}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[#18181B] px-6 py-2.5 text-[15px] text-white hover:bg-[#27272A] transition cursor-pointer disabled:opacity-50"
               >
                 <Download className="h-4 w-4 text-[#34D399]" />
-                Continue to install
+                {installing
+                  ? 'Opening installer...'
+                  : nativeReady
+                    ? 'Install app now'
+                    : 'Continue to install'}
               </button>
 
               <button
