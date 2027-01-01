@@ -232,7 +232,7 @@ export function DashboardPage({ state }: DashboardPageProps) {
           </p>
         </div>
 
-        <div className="w-full sm:w-auto flex flex-col sm:flex-row sm:items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => navigate('/settings')}
@@ -251,7 +251,7 @@ export function DashboardPage({ state }: DashboardPageProps) {
                 : `${safeToSpend.daysRemaining}d left · Next ${formatShortDate(profile.next_allowance_date)}`}
           </button>
 
-          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2">
+          <div className="hidden md:flex md:items-center gap-2">
             <button
               type="button"
               onClick={() => setIncomeOpen(true)}
@@ -259,7 +259,7 @@ export function DashboardPage({ state }: DashboardPageProps) {
                 backgroundColor: 'var(--ws-accent)',
                 color: isDarkTheme ? '#09090B' : '#FFFFFF',
               }}
-              className="inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2 sm:py-1.5 text-xs font-semibold shadow-2xs hover:opacity-90 transition cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold shadow-2xs hover:opacity-90 transition cursor-pointer"
             >
               <ArrowDownLeft className="h-3.5 w-3.5" />
               Add Money
@@ -272,7 +272,7 @@ export function DashboardPage({ state }: DashboardPageProps) {
                 backgroundColor: 'var(--ws-primary)',
                 color: 'var(--ws-primary-fg)',
               }}
-              className="inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2 sm:py-1.5 text-xs font-semibold shadow-2xs hover:opacity-90 transition cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold shadow-2xs hover:opacity-90 transition cursor-pointer"
             >
               <ArrowUpRight className="h-3.5 w-3.5" />
               Record Expense
