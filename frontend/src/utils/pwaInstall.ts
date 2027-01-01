@@ -32,6 +32,22 @@ export function initPwaInstallListener(): void {
     installedInSession = true;
     notifyListeners();
   });
+
+  // When a newly deployed service worker takes control over a previously cached
+  // version, reload once cleanly so phones/tablets never stay stuck on stale UI/manifest.
+  if ('serviceWorker' in navigator) {
+    let hadController = Boolean(navigator.serviceWorker.controller);
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController) {
+        hadController = true;
+        return;
+      }
+      if (reloaded) return;
+      reloaded = true;
+      window.location.reload();
+    });
+  }
 }
 
 export function subscribePwaInstall(listener: () => void): () => void {
