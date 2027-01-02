@@ -382,32 +382,39 @@ export function WalletsPage({ state }: WalletsPageProps) {
   return (
     <div className="space-y-4">
       {/* Header Row matching Overview */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1
-            className="text-2xl font-normal tracking-[-0.02em] leading-tight"
-            style={{ color: 'var(--ws-text)' }}
-          >
-            {modules.showSharedPots ? 'Wallets & Pots' : 'Wallets & Categories'}
-          </h1>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center justify-between sm:justify-start gap-2.5">
+            <h1
+              className="text-2xl font-normal tracking-[-0.02em] leading-tight"
+              style={{ color: 'var(--ws-text)' }}
+            >
+              {modules.showSharedPots ? 'Wallets & Pots' : 'Wallets & Categories'}
+            </h1>
+            <span
+              style={{
+                backgroundColor: 'var(--ws-accent-soft)',
+                color: 'var(--ws-accent-text)',
+              }}
+              className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              {safeToSpend.ledgerDiscrepancyCents === 0 ? 'Balanced' : 'Check balance'}
+            </span>
+          </div>
           <p className="text-xs mt-0.5" style={{ color: 'var(--ws-text-muted)' }}>
             Manage your wallets, spending categories, savings goals
             {modules.showSharedPots ? ', and shared pots' : ''}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <span
-            style={{
-              backgroundColor: 'var(--ws-accent-soft)',
-              color: 'var(--ws-accent-text)',
-            }}
-            className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold"
-          >
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            {safeToSpend.ledgerDiscrepancyCents === 0 ? 'Balanced' : 'Check balance'}
-          </span>
-
+        <div
+          className={
+            sectionTab === 'CATEGORIES'
+              ? 'flex items-center gap-2 w-full sm:w-auto'
+              : 'grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto'
+          }
+        >
           {sectionTab === 'CATEGORIES' ? (
             <button
               type="button"
@@ -416,7 +423,7 @@ export function WalletsPage({ state }: WalletsPageProps) {
                 backgroundColor: 'var(--ws-accent)',
                 color: isDarkTheme ? '#09090B' : '#FFFFFF',
               }}
-              className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold hover:opacity-90 transition cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2 sm:py-1.5 text-xs font-semibold hover:opacity-90 transition cursor-pointer whitespace-nowrap"
             >
               <Plus className="h-3.5 w-3.5" />
               Add Category
@@ -430,9 +437,9 @@ export function WalletsPage({ state }: WalletsPageProps) {
                   backgroundColor: 'var(--ws-accent)',
                   color: isDarkTheme ? '#09090B' : '#FFFFFF',
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold hover:opacity-90 transition cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 sm:px-4 py-2 sm:py-1.5 text-xs font-semibold hover:opacity-90 transition cursor-pointer whitespace-nowrap"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-3.5 w-3.5 shrink-0" />
                 Add Wallet
               </button>
 
@@ -446,9 +453,9 @@ export function WalletsPage({ state }: WalletsPageProps) {
                   backgroundColor: 'var(--ws-primary)',
                   color: 'var(--ws-primary-fg)',
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold hover:opacity-90 transition cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 sm:px-4 py-2 sm:py-1.5 text-xs font-semibold hover:opacity-90 transition cursor-pointer whitespace-nowrap"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-3.5 w-3.5 shrink-0" />
                 {sectionTab === 'SHARED' ? 'New Shared Pot' : 'New Goal'}
               </button>
             </>
@@ -456,13 +463,15 @@ export function WalletsPage({ state }: WalletsPageProps) {
         </div>
       </div>
 
-      {/* Clean Pill Section Switcher (Wallets, Categories, and Shared Pots) */}
+      {/* Clean Single-Row Pill Section Switcher (Wallets, Categories, and Shared Pots) */}
       <div
         style={{
           backgroundColor: 'var(--ws-surface-muted)',
           borderColor: 'var(--ws-border)',
         }}
-        className="inline-flex flex-wrap rounded-full border p-1 gap-0.5"
+        className={`w-full grid ${
+          modules.showSharedPots ? 'grid-cols-3' : 'grid-cols-2'
+        } sm:w-auto sm:inline-flex rounded-full border p-1 gap-1`}
       >
         <button
           type="button"
@@ -475,11 +484,12 @@ export function WalletsPage({ state }: WalletsPageProps) {
                 }
               : { color: 'var(--ws-text-muted)' }
           }
-          className={`rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
+          className={`rounded-full px-2.5 sm:px-4 py-1.5 text-[11px] sm:text-xs font-semibold text-center whitespace-nowrap transition cursor-pointer ${
             sectionTab === 'GOALS' ? 'shadow-2xs' : ''
           }`}
         >
-          Wallets &amp; Goals ({state.accounts.length})
+          <span className="sm:hidden">Wallets ({state.accounts.length})</span>
+          <span className="hidden sm:inline">Wallets &amp; Goals ({state.accounts.length})</span>
         </button>
         <button
           type="button"
@@ -492,7 +502,7 @@ export function WalletsPage({ state }: WalletsPageProps) {
                 }
               : { color: 'var(--ws-text-muted)' }
           }
-          className={`rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
+          className={`rounded-full px-2.5 sm:px-4 py-1.5 text-[11px] sm:text-xs font-semibold text-center whitespace-nowrap transition cursor-pointer ${
             sectionTab === 'CATEGORIES' ? 'shadow-2xs' : ''
           }`}
         >
@@ -510,11 +520,12 @@ export function WalletsPage({ state }: WalletsPageProps) {
                   }
                 : { color: 'var(--ws-text-muted)' }
             }
-            className={`rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
+            className={`rounded-full px-2.5 sm:px-4 py-1.5 text-[11px] sm:text-xs font-semibold text-center whitespace-nowrap transition cursor-pointer ${
               sectionTab === 'SHARED' ? 'shadow-2xs' : ''
             }`}
           >
-            Shared Pots ({sharedPots.length})
+            <span className="sm:hidden">Pots ({sharedPots.length})</span>
+            <span className="hidden sm:inline">Shared Pots ({sharedPots.length})</span>
           </button>
         )}
       </div>
@@ -685,15 +696,15 @@ export function WalletsPage({ state }: WalletsPageProps) {
             }}
             className="rounded-2xl border p-5 shadow-2xs space-y-4"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Lock className="h-4 w-4" style={{ color: 'var(--ws-accent)' }} />
-                <h2 className="text-sm font-semibold" style={{ color: 'var(--ws-text)' }}>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Lock className="h-4 w-4 shrink-0" style={{ color: 'var(--ws-accent)' }} />
+                <h2 className="text-sm font-semibold truncate" style={{ color: 'var(--ws-text)' }}>
                   Spending &amp; Savings Goals
                 </h2>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 {state.buckets.length >= 2 && (
                   <button
                     type="button"
@@ -702,9 +713,9 @@ export function WalletsPage({ state }: WalletsPageProps) {
                       borderColor: 'var(--ws-border)',
                       color: 'var(--ws-text)',
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold hover:opacity-80 transition cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold whitespace-nowrap hover:opacity-80 transition cursor-pointer"
                   >
-                    <ArrowLeftRight className="h-3.5 w-3.5" style={{ color: 'var(--ws-accent)' }} />
+                    <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--ws-accent)' }} />
                     Move money
                   </button>
                 )}
@@ -995,7 +1006,7 @@ export function WalletsPage({ state }: WalletsPageProps) {
                   backgroundColor: 'var(--ws-surface-muted)',
                   borderColor: 'var(--ws-border)',
                 }}
-                className="inline-flex flex-wrap rounded-full border p-1 gap-0.5"
+                className="flex flex-nowrap overflow-x-auto no-scrollbar max-w-full rounded-full border p-1 gap-0.5 sm:inline-flex"
               >
                 {(
                   [
@@ -1014,7 +1025,7 @@ export function WalletsPage({ state }: WalletsPageProps) {
                         ? { backgroundColor: 'var(--ws-surface)', color: 'var(--ws-text)' }
                         : { color: 'var(--ws-text-muted)' }
                     }
-                    className={`rounded-full px-3 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                    className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-semibold transition cursor-pointer ${
                       expenseCategoryFilter === f.id ? 'shadow-2xs' : ''
                     }`}
                   >

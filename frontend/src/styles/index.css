@@ -593,3 +593,11 @@ input[type='number'] {
 .allocat-workspace ::-webkit-scrollbar-thumb:active {
   background-color: var(--sb-thumb-active);
 }
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

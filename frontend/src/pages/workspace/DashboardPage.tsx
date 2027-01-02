@@ -642,7 +642,7 @@ export function DashboardPage({ state }: DashboardPageProps) {
             </div>
 
             <div
-              className="inline-flex rounded-full border p-0.5 text-[11px]"
+              className="w-full grid grid-cols-2 sm:w-auto sm:inline-flex rounded-full border p-0.5 text-[11px]"
               style={{
                 borderColor: 'var(--ws-border)',
                 backgroundColor: 'var(--ws-surface-muted)',
@@ -659,7 +659,7 @@ export function DashboardPage({ state }: DashboardPageProps) {
                       }
                     : { color: 'var(--ws-text-muted)' }
                 }
-                className="rounded-full px-2.5 py-0.5 font-semibold transition cursor-pointer"
+                className="rounded-full px-2.5 py-1 sm:py-0.5 font-semibold text-center whitespace-nowrap transition cursor-pointer"
               >
                 7-Day Chart
               </button>
@@ -674,7 +674,7 @@ export function DashboardPage({ state }: DashboardPageProps) {
                       }
                     : { color: 'var(--ws-text-muted)' }
                 }
-                className="rounded-full px-2.5 py-0.5 font-semibold transition cursor-pointer"
+                className="rounded-full px-2.5 py-1 sm:py-0.5 font-semibold text-center whitespace-nowrap transition cursor-pointer"
               >
                 Activity ({state.transactions.length})
               </button>

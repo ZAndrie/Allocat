@@ -253,7 +253,7 @@ export function PlanPage({ state }: PlanPageProps) {
   return (
     <div className="space-y-4">
       {/* Editorial Header Row */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1
             className="text-2xl font-normal tracking-[-0.02em] leading-tight"
@@ -266,7 +266,15 @@ export function PlanPage({ state }: PlanPageProps) {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div
+          className={`w-full sm:w-auto grid ${
+            modules.showPlan && modules.showDebtLedger
+              ? 'grid-cols-3'
+              : modules.showPlan
+                ? 'grid-cols-2'
+                : 'grid-cols-1'
+          } sm:flex sm:items-center gap-2`}
+        >
           {modules.showPlan && (
             <>
               <button
@@ -277,10 +285,11 @@ export function PlanPage({ state }: PlanPageProps) {
                   backgroundColor: 'var(--ws-surface)',
                   color: 'var(--ws-text)',
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold hover:opacity-85 transition cursor-pointer"
+                className="inline-flex items-center justify-center gap-1 rounded-full border px-2.5 sm:px-3.5 py-2 sm:py-1.5 text-[11px] sm:text-xs font-semibold hover:opacity-85 transition cursor-pointer whitespace-nowrap"
               >
-                <Plus className="h-3.5 w-3.5" style={{ color: 'var(--ws-accent)' }} />
-                Add Bill
+                <Plus className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--ws-accent)' }} />
+                <span className="sm:hidden">Bill</span>
+                <span className="hidden sm:inline">Add Bill</span>
               </button>
               <button
                 type="button"
@@ -292,10 +301,11 @@ export function PlanPage({ state }: PlanPageProps) {
                   backgroundColor: 'var(--ws-accent)',
                   color: isDarkTheme ? '#09090B' : '#FFFFFF',
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold hover:opacity-90 transition cursor-pointer"
+                className="inline-flex items-center justify-center gap-1 rounded-full px-2.5 sm:px-4 py-2 sm:py-1.5 text-[11px] sm:text-xs font-semibold hover:opacity-90 transition cursor-pointer whitespace-nowrap"
               >
-                <Plus className="h-3.5 w-3.5" />
-                Add Auto-Split
+                <Plus className="h-3.5 w-3.5 shrink-0" />
+                <span className="sm:hidden">Auto-Split</span>
+                <span className="hidden sm:inline">Add Auto-Split</span>
               </button>
             </>
           )}
@@ -307,34 +317,40 @@ export function PlanPage({ state }: PlanPageProps) {
                 backgroundColor: 'var(--ws-primary)',
                 color: 'var(--ws-primary-fg)',
               }}
-              className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold hover:opacity-90 transition cursor-pointer"
+              className="inline-flex items-center justify-center gap-1 rounded-full px-2.5 sm:px-4 py-2 sm:py-1.5 text-[11px] sm:text-xs font-semibold hover:opacity-90 transition cursor-pointer whitespace-nowrap"
             >
-              <Plus className="h-3.5 w-3.5" />
-              Log Debt
+              <Plus className="h-3.5 w-3.5 shrink-0" />
+              <span className="sm:hidden">Debt</span>
+              <span className="hidden sm:inline">Log Debt</span>
             </button>
           )}
         </div>
       </div>
 
       {/* Top 3-Card Bento Summary Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
         <div
           style={{
             backgroundColor: 'var(--ws-surface)',
             borderColor: 'var(--ws-border)',
           }}
-          className="rounded-2xl border p-4 shadow-2xs"
+          className="col-span-2 sm:col-span-1 rounded-2xl border p-4 shadow-2xs flex items-center justify-between sm:block gap-3"
         >
-          <div className="text-xs" style={{ color: 'var(--ws-text-muted)' }}>
-            Upcoming Bills
+          <div>
+            <div className="text-xs" style={{ color: 'var(--ws-text-muted)' }}>
+              Upcoming Bills
+            </div>
+            <div className="mt-0.5 text-[11px] sm:hidden" style={{ color: 'var(--ws-text-muted)' }}>
+              {unpaidObligations.length} unpaid {unpaidObligations.length === 1 ? 'bill' : 'bills'}
+            </div>
           </div>
           <div
-            className="mt-1 text-2xl font-normal tracking-tight tabular-nums"
+            className="sm:mt-1 text-2xl font-normal tracking-tight tabular-nums"
             style={{ color: 'var(--ws-text)' }}
           >
             {fmt(totalUpcomingBills, { omitDecimalsIfZero: true })}
           </div>
-          <div className="mt-0.5 text-[11px]" style={{ color: 'var(--ws-text-muted)' }}>
+          <div className="hidden sm:block mt-0.5 text-[11px]" style={{ color: 'var(--ws-text-muted)' }}>
             {unpaidObligations.length} unpaid {unpaidObligations.length === 1 ? 'bill' : 'bills'}
           </div>
         </div>
@@ -347,7 +363,7 @@ export function PlanPage({ state }: PlanPageProps) {
           className="rounded-2xl border p-4 shadow-2xs"
         >
           <div className="inline-flex items-center gap-1 text-xs" style={{ color: 'var(--ws-text-muted)' }}>
-            <ArrowUpRight className="h-3.5 w-3.5 text-rose-500" />
+            <ArrowUpRight className="h-3.5 w-3.5 text-rose-500 shrink-0" />
             Money I Owe
           </div>
           <div
@@ -369,7 +385,7 @@ export function PlanPage({ state }: PlanPageProps) {
           className="rounded-2xl border p-4 shadow-2xs"
         >
           <div className="inline-flex items-center gap-1 text-xs" style={{ color: 'var(--ws-text-muted)' }}>
-            <ArrowDownLeft className="h-3.5 w-3.5" style={{ color: 'var(--ws-accent)' }} />
+            <ArrowDownLeft className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--ws-accent)' }} />
             Owed to Me
           </div>
           <div
@@ -391,7 +407,7 @@ export function PlanPage({ state }: PlanPageProps) {
             backgroundColor: 'var(--ws-surface-muted)',
             borderColor: 'var(--ws-border)',
           }}
-          className="inline-flex rounded-full border p-1"
+          className="w-full grid grid-cols-2 sm:w-auto sm:inline-flex rounded-full border p-1 gap-1"
         >
           <button
             type="button"
@@ -401,7 +417,7 @@ export function PlanPage({ state }: PlanPageProps) {
                 ? { backgroundColor: 'var(--ws-surface)', color: 'var(--ws-text)' }
                 : { color: 'var(--ws-text-muted)' }
             }
-            className="rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer"
+            className="rounded-full px-3 sm:px-4 py-1.5 text-xs font-semibold text-center whitespace-nowrap transition cursor-pointer"
           >
             Bills &amp; Auto-Splits
           </button>
@@ -413,7 +429,7 @@ export function PlanPage({ state }: PlanPageProps) {
                 ? { backgroundColor: 'var(--ws-surface)', color: 'var(--ws-text)' }
                 : { color: 'var(--ws-text-muted)' }
             }
-            className="rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer"
+            className="rounded-full px-3 sm:px-4 py-1.5 text-xs font-semibold text-center whitespace-nowrap transition cursor-pointer"
           >
             Debt Ledger ({activeDebts.length})
           </button>

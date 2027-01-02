@@ -198,7 +198,7 @@ export function LedgerPage({ state }: LedgerPageProps) {
           />
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-nowrap overflow-x-auto no-scrollbar gap-1.5 sm:flex-wrap -mx-0.5 px-0.5">
           {(
             [
               { id: 'ALL', label: 'All' },
@@ -228,7 +228,7 @@ export function LedgerPage({ state }: LedgerPageProps) {
                         color: 'var(--ws-text-muted)',
                       }
                 }
-                className="rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer hover:opacity-90"
+                className="shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer hover:opacity-90"
               >
                 {tab.label}
               </button>
@@ -268,12 +268,12 @@ export function LedgerPage({ state }: LedgerPageProps) {
                   }}
                   className="border-b text-[11px] font-semibold uppercase tracking-wider"
                 >
-                  <th className="py-3 pl-5 pr-3">Date</th>
-                  <th className="py-3 px-3">Description</th>
+                  <th className="py-3 pl-3.5 sm:pl-5 pr-2 sm:pr-3">Date</th>
+                  <th className="py-3 px-2 sm:px-3">Description</th>
                   <th className="py-3 px-3 hidden sm:table-cell">Category</th>
                   <th className="py-3 px-3 hidden md:table-cell">Wallet &amp; Goal</th>
-                  <th className="py-3 px-3 text-right">Amount</th>
-                  <th className="py-3 pl-2 pr-5 text-right">Edit</th>
+                  <th className="py-3 pl-2 pr-3.5 sm:px-3 text-right">Amount</th>
+                  <th className="py-3 pl-2 pr-5 text-right hidden sm:table-cell">Edit</th>
                 </tr>
               </thead>
               <tbody className="divide-y text-xs" style={{ borderColor: 'var(--ws-border)' }}>
@@ -293,13 +293,13 @@ export function LedgerPage({ state }: LedgerPageProps) {
                       className="transition cursor-pointer hover:opacity-85"
                     >
                       <td
-                        className="py-3 pl-5 pr-3 whitespace-nowrap font-medium"
+                        className="py-3 pl-3.5 sm:pl-5 pr-2 sm:pr-3 whitespace-nowrap font-medium"
                         style={{ color: 'var(--ws-text-muted)' }}
                       >
                         {dateKey === state.todayDateKey ? 'Today' : formatShortDate(dateKey)}
                       </td>
-                      <td className="py-3 px-3">
-                        <div className="flex items-center gap-2.5">
+                      <td className="py-3 px-2 sm:px-3">
+                        <div className="flex items-center gap-2 sm:gap-2.5">
                           <span
                             style={{
                               backgroundColor: isIncome
@@ -317,7 +317,7 @@ export function LedgerPage({ state }: LedgerPageProps) {
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
                               <span
-                                className="font-semibold truncate max-w-[220px]"
+                                className="font-semibold truncate max-w-[130px] sm:max-w-[220px]"
                                 style={{ color: 'var(--ws-text)' }}
                               >
                                 {tx.note || cat?.name || tx.transaction_type}
@@ -353,13 +353,13 @@ export function LedgerPage({ state }: LedgerPageProps) {
                         {[bkt?.name, acc?.name].filter(Boolean).join(' · ') || '—'}
                       </td>
                       <td
-                        className="py-3 px-3 text-right whitespace-nowrap font-bold tabular-nums"
+                        className="py-3 pl-2 pr-3.5 sm:px-3 text-right whitespace-nowrap font-bold tabular-nums"
                         style={{ color: isIncome ? 'var(--ws-accent)' : 'var(--ws-text)' }}
                       >
                         {isIncome ? '+' : isExpense ? '-' : ''}
                         {fmt(tx.amount_cents)}
                       </td>
-                      <td className="py-3 pl-2 pr-5 text-right">
+                      <td className="py-3 pl-2 pr-5 text-right hidden sm:table-cell">
                         <button
                           type="button"
                           onClick={(e) => {

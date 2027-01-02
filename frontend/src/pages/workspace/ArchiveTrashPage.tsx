@@ -108,7 +108,7 @@ export function ArchiveTrashPage({ state }: ArchiveTrashPageProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1
             className="text-2xl font-normal tracking-[-0.02em] leading-tight"
@@ -123,7 +123,7 @@ export function ArchiveTrashPage({ state }: ArchiveTrashPageProps) {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2 w-full sm:w-auto">
           {tab === 'ARCHIVE' && (
             <button
               type="button"
@@ -133,9 +133,9 @@ export function ArchiveTrashPage({ state }: ArchiveTrashPageProps) {
                 backgroundColor: 'var(--ws-surface)',
                 color: 'var(--ws-text)',
               }}
-              className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold hover:opacity-85 transition cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-full border px-3.5 py-2 sm:py-1.5 text-xs font-semibold hover:opacity-85 transition cursor-pointer whitespace-nowrap"
             >
-              <Archive className="h-3.5 w-3.5" style={{ color: 'var(--ws-accent)' }} />
+              <Archive className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--ws-accent)' }} />
               Archive older than 90 days
             </button>
           )}
@@ -144,9 +144,9 @@ export function ArchiveTrashPage({ state }: ArchiveTrashPageProps) {
             <button
               type="button"
               onClick={() => setHardDeleteTarget({ mode: 'EMPTY_ALL' })}
-              className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 transition cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-full bg-rose-600 px-4 py-2 sm:py-1.5 text-xs font-semibold text-white hover:bg-rose-700 transition cursor-pointer whitespace-nowrap"
             >
-              <Trash2 className="h-3.5 w-3.5" />
+              <Trash2 className="h-3.5 w-3.5 shrink-0" />
               Empty Trash ({state.trashedRecords.length})
             </button>
           )}
@@ -159,7 +159,7 @@ export function ArchiveTrashPage({ state }: ArchiveTrashPageProps) {
           backgroundColor: 'var(--ws-surface-muted)',
           borderColor: 'var(--ws-border)',
         }}
-        className="inline-flex rounded-full border p-1 gap-0.5"
+        className="w-full grid grid-cols-2 sm:w-auto sm:inline-flex rounded-full border p-1 gap-1"
       >
         <button
           type="button"
@@ -169,7 +169,7 @@ export function ArchiveTrashPage({ state }: ArchiveTrashPageProps) {
               ? { backgroundColor: 'var(--ws-surface)', color: 'var(--ws-text)' }
               : { color: 'var(--ws-text-muted)' }
           }
-          className={`rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
+          className={`rounded-full px-4 py-1.5 text-xs font-semibold text-center whitespace-nowrap transition cursor-pointer ${
             tab === 'ARCHIVE' ? 'shadow-2xs' : ''
           }`}
         >
@@ -183,7 +183,7 @@ export function ArchiveTrashPage({ state }: ArchiveTrashPageProps) {
               ? { backgroundColor: 'var(--ws-surface)', color: 'var(--ws-text)' }
               : { color: 'var(--ws-text-muted)' }
           }
-          className={`rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
+          className={`rounded-full px-4 py-1.5 text-xs font-semibold text-center whitespace-nowrap transition cursor-pointer ${
             tab === 'TRASH' ? 'shadow-2xs' : ''
           }`}
         >
@@ -196,10 +196,10 @@ export function ArchiveTrashPage({ state }: ArchiveTrashPageProps) {
           backgroundColor: 'var(--ws-surface)',
           borderColor: 'var(--ws-border)',
         }}
-        className="rounded-2xl border p-5 shadow-2xs space-y-4"
+        className="rounded-2xl border p-4 sm:p-5 shadow-2xs space-y-4"
       >
-        {/* Entity kind filter pills */}
-        <div className="flex flex-wrap items-center gap-1.5">
+        {/* Entity kind filter pills — single-row scrollable strip on mobile */}
+        <div className="flex flex-nowrap overflow-x-auto no-scrollbar items-center gap-1.5 sm:flex-wrap -mx-0.5 px-0.5">
           {(
             [
               { id: 'ALL', label: 'All' },
@@ -225,7 +225,7 @@ export function ArchiveTrashPage({ state }: ArchiveTrashPageProps) {
                       color: 'var(--ws-text-muted)',
                     }
               }
-              className="rounded-full px-3 py-1 text-[11px] font-semibold transition cursor-pointer"
+              className="shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 sm:py-1 text-[11px] font-semibold transition cursor-pointer"
             >
               {f.label}
             </button>
@@ -253,8 +253,8 @@ export function ArchiveTrashPage({ state }: ArchiveTrashPageProps) {
                 style={{ borderColor: 'var(--ws-border)' }}
                 className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5"
               >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between sm:justify-start gap-2">
                     <span
                       className="text-sm font-semibold truncate"
                       style={{ color: 'var(--ws-text)' }}
@@ -263,20 +263,20 @@ export function ArchiveTrashPage({ state }: ArchiveTrashPageProps) {
                     </span>
                     {item.amountCents !== null && (
                       <span
-                        className="text-xs font-semibold tabular-nums"
+                        className="text-xs font-semibold tabular-nums shrink-0"
                         style={{ color: 'var(--ws-accent-text)' }}
                       >
                         {fmt(item.amountCents)}
                       </span>
                     )}
                   </div>
-                  <p className="text-xs mt-0.5" style={{ color: 'var(--ws-text-muted)' }}>
+                  <p className="text-xs mt-0.5 truncate" style={{ color: 'var(--ws-text-muted)' }}>
                     {item.subtitle} · {tab === 'ARCHIVE' ? 'Archived' : 'Deleted'}{' '}
                     {formatShortDate(toLocalDateKey(item.timestamp))}
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto shrink-0">
                   {tab === 'ARCHIVE' ? (
                     <>
                       <button
@@ -289,9 +289,9 @@ export function ArchiveTrashPage({ state }: ArchiveTrashPageProps) {
                           borderColor: 'var(--ws-border)',
                           color: 'var(--ws-text)',
                         }}
-                        className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold hover:opacity-80 cursor-pointer"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold hover:opacity-80 cursor-pointer whitespace-nowrap"
                       >
-                        <ArchiveRestore className="h-3.5 w-3.5" style={{ color: 'var(--ws-accent)' }} />
+                        <ArchiveRestore className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--ws-accent)' }} />
                         Restore
                       </button>
                       <button
@@ -308,9 +308,9 @@ export function ArchiveTrashPage({ state }: ArchiveTrashPageProps) {
                             });
                           }
                         }}
-                        className="inline-flex items-center gap-1 rounded-full border border-rose-500/35 px-3 py-1.5 text-xs font-semibold text-rose-500 hover:bg-rose-500/10 cursor-pointer"
+                        className="inline-flex items-center justify-center gap-1 rounded-full border border-rose-500/35 px-3 py-1.5 text-xs font-semibold text-rose-500 hover:bg-rose-500/10 cursor-pointer whitespace-nowrap"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-3.5 w-3.5 shrink-0" />
                         Trash
                       </button>
                     </>
@@ -326,17 +326,17 @@ export function ArchiveTrashPage({ state }: ArchiveTrashPageProps) {
                           borderColor: 'var(--ws-border)',
                           color: 'var(--ws-text)',
                         }}
-                        className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold hover:opacity-80 cursor-pointer"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold hover:opacity-80 cursor-pointer whitespace-nowrap"
                       >
-                        <RotateCcw className="h-3.5 w-3.5" style={{ color: 'var(--ws-accent)' }} />
+                        <RotateCcw className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--ws-accent)' }} />
                         Restore
                       </button>
                       <button
                         type="button"
                         onClick={() => setHardDeleteTarget({ mode: 'SINGLE', item })}
-                        className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 cursor-pointer"
+                        className="inline-flex items-center justify-center gap-1 rounded-full bg-rose-600 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-white hover:bg-rose-700 cursor-pointer whitespace-nowrap"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-3.5 w-3.5 shrink-0" />
                         Delete permanently
                       </button>
                     </>

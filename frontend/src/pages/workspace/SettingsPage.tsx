@@ -399,7 +399,7 @@ export function SettingsPage({ state }: SettingsPageProps) {
             backgroundColor: 'var(--ws-surface-muted)',
             borderColor: 'var(--ws-border)',
           }}
-          className="inline-flex flex-wrap rounded-full border p-0.5"
+          className="flex flex-nowrap overflow-x-auto no-scrollbar max-w-full w-full sm:w-auto sm:inline-flex rounded-full border p-1 gap-0.5"
         >
           {(
             [
@@ -418,7 +418,9 @@ export function SettingsPage({ state }: SettingsPageProps) {
                   ? { backgroundColor: 'var(--ws-surface)', color: 'var(--ws-text)' }
                   : { color: 'var(--ws-text-muted)' }
               }
-              className="rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer"
+              className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                tab === t.id ? 'shadow-2xs' : ''
+              }`}
             >
               {t.label}
             </button>

@@ -81,8 +81,8 @@ export function BurnRateChart({ data, currencyCode = 'PHP' }: BurnRateChartProps
       }}
       className="h-full rounded-2xl border p-5 shadow-2xs flex flex-col justify-between gap-3"
     >
-      <div className="flex items-start justify-between gap-2">
-        <div>
+      <div className="flex items-start justify-between gap-2.5">
+        <div className="min-w-0">
           <h2 className="text-sm font-semibold" style={{ color: 'var(--ws-text)' }}>
             Weekly Spending Pace
           </h2>
@@ -91,20 +91,28 @@ export function BurnRateChart({ data, currencyCode = 'PHP' }: BurnRateChartProps
           </p>
         </div>
         <span
-          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+          style={
+            data.status !== 'RED_OVER' && data.status !== 'AMBER_WARNING'
+              ? {
+                  backgroundColor: 'var(--ws-accent-soft)',
+                  color: 'var(--ws-accent-text)',
+                }
+              : undefined
+          }
+          className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
             data.status === 'RED_OVER'
-              ? 'bg-rose-50 text-rose-700'
+              ? 'bg-rose-500/15 text-rose-500'
               : data.status === 'AMBER_WARNING'
-                ? 'bg-amber-50 text-amber-800'
-                : 'bg-teal-50 text-teal-700'
+                ? 'bg-amber-500/15 text-amber-500'
+                : ''
           }`}
         >
           {data.status === 'RED_OVER' ? (
-            <Flame className="h-3 w-3" />
+            <Flame className="h-3 w-3 shrink-0" />
           ) : data.status === 'AMBER_WARNING' ? (
-            <AlertTriangle className="h-3 w-3" />
+            <AlertTriangle className="h-3 w-3 shrink-0" />
           ) : (
-            <CheckCircle2 className="h-3 w-3" />
+            <CheckCircle2 className="h-3 w-3 shrink-0" />
           )}
           {data.status === 'RED_OVER'
             ? 'Over cap'
@@ -116,18 +124,21 @@ export function BurnRateChart({ data, currencyCode = 'PHP' }: BurnRateChartProps
 
       {/* Selected Day Readout */}
       {activePoint && (
-        <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-xs">
-          <span className="font-semibold text-slate-600">
+        <div
+          style={{ backgroundColor: 'var(--ws-surface-muted)' }}
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs"
+        >
+          <span className="font-semibold" style={{ color: 'var(--ws-text)' }}>
             {formatShortDate(activePoint.dateKey)}
             {activePoint.isFuture ? ' (projected cap)' : ` · Day ${activePoint.dayIndex}`}
           </span>
           <div className="flex items-center gap-3 tabular-nums">
             {!activePoint.isFuture && (
-              <span className="font-extrabold" style={{ color: strokeColor }}>
+              <span className="font-bold" style={{ color: strokeColor }}>
                 Actual: {fmt(activePoint.actualCumulativeCents, { omitDecimalsIfZero: true })}
               </span>
             )}
-            <span className="font-semibold text-slate-500">
+            <span className="font-semibold" style={{ color: 'var(--ws-text-muted)' }}>
               Cap: {fmt(activePoint.plannedCumulativeCents, { omitDecimalsIfZero: true })}
             </span>
           </div>
@@ -146,7 +157,7 @@ export function BurnRateChart({ data, currencyCode = 'PHP' }: BurnRateChartProps
               y1={y}
               x2={width - padR}
               y2={y}
-              stroke="#F1F5F9"
+              stroke="var(--ws-border, #E4E4E7)"
               strokeWidth="1"
             />
           );
