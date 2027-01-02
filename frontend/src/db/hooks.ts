@@ -36,6 +36,7 @@ import {
 import {
   clearTabSessionMarkers,
   enforceBrowserSessionOnBoot,
+  LAST_ACTIVITY_STORAGE_KEY,
   LOGOUT_BROADCAST_STORAGE_KEY,
   markTabSessionActive,
   SESSION_CHANNEL_NAME,
@@ -494,11 +495,51 @@ export function useAllocatState(): AllocatState {
     };
     window.addEventListener('storage', handleStorage);
 
+    const LIVE_SYNC_INTERVAL_MS = 6_000;
+    const LIVE_SYNC_MIN_GAP_MS = 2_500;
+    const ACTIVE_SYNC_WINDOW_MS = 5 * 60 * 1000; // Pause live polling after 5 min idle so 10-min security timeout remains strict
+    let lastLiveSyncAt = 0;
+
+    const triggerLivePull = (force = false) => {
+      if (document.visibilityState !== 'visible') return;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      const now = Date.now();
+      if (!force && now - lastLiveSyncAt < LIVE_SYNC_MIN_GAP_MS) return;
+
+      // Respect the 10-minute inactivity timeout: stop background polling once user has been idle > 5 min
+      if (!force) {
+        try {
+          const rawLast =
+            typeof localStorage !== 'undefined'
+              ? localStorage.getItem(LAST_ACTIVITY_STORAGE_KEY)
+              : null;
+          const lastAct = rawLast ? Number(rawLast) : NaN;
+          if (Number.isFinite(lastAct) && lastAct > 0 && now - lastAct > ACTIVE_SYNC_WINDOW_MS) {
+            return;
+          }
+        } catch {
+          // Ignore storage errors
+        }
+      }
+
+      lastLiveSyncAt = now;
+      void syncNow();
+    };
+
+    const liveSyncInterval = window.setInterval(() => triggerLivePull(false), LIVE_SYNC_INTERVAL_MS);
+
+    const handleWindowFocus = () => {
+      triggerLivePull(false);
+    };
+    window.addEventListener('focus', handleWindowFocus);
+
     const handleVisibility = () => {
       if (document.visibilityState !== 'visible') return;
       void db.authSession.get('current').then((current) => {
         if (!current || current.user_id !== authenticatedUserId) {
           handleRemoteTabLogout(authenticatedUserId);
+        } else {
+          triggerLivePull(true);
         }
       });
     };
@@ -529,9 +570,11 @@ export function useAllocatState(): AllocatState {
 
     return () => {
       window.clearInterval(interval);
+      window.clearInterval(liveSyncInterval);
       window.removeEventListener('pagehide', stampAlive);
       window.removeEventListener('beforeunload', stampAlive);
       window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('focus', handleWindowFocus);
       document.removeEventListener('visibilitychange', handleVisibility);
       try {
         channel?.close();

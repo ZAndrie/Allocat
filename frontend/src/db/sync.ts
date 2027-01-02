@@ -22,7 +22,7 @@ let inFlightSync: Promise<SyncResult> | null = null;
 let syncDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 
 /**
- * Schedules a quiet debounced background sync (1.2s) after local mutations.
+ * Schedules a fast debounced background sync (350ms) after local mutations.
  * Never blocks UI writes and silently skips when offline or unauthenticated.
  */
 export function scheduleBackgroundSync(): void {
@@ -33,7 +33,7 @@ export function scheduleBackgroundSync(): void {
   syncDebounceTimer = setTimeout(() => {
     syncDebounceTimer = null;
     void syncNow();
-  }, 1200);
+  }, 350);
 }
 
 /**
@@ -175,8 +175,17 @@ async function runSyncInternal(options: { forceFullPull?: boolean }): Promise<Sy
       if (pending.length < 200) break;
     }
 
-    // 2. PULL remote changes in paginated chunks since last_synced_at (or full snapshot on first login)
-    const since = options.forceFullPull ? null : (session.last_synced_at ?? null);
+    // 2. PULL remote changes in paginated chunks since last_synced_at (or full snapshot on first login).
+    // Include a 60s lookback buffer on delta pulls so slight phone/PC clock skew or brief
+    // offline edits pushed from another device are never missed by strict `updated_at > since`.
+    const CLOCK_SKEW_LOOKBACK_MS = 60_000;
+    let since: string | null = null;
+    if (!options.forceFullPull && session.last_synced_at) {
+      const parsedMs = Date.parse(session.last_synced_at);
+      since = Number.isFinite(parsedMs)
+        ? new Date(Math.max(0, parsedMs - CLOCK_SKEW_LOOKBACK_MS)).toISOString()
+        : session.last_synced_at;
+    }
     let pulledCount = 0;
     let page = 1;
     let finalServerTime: string | undefined;
