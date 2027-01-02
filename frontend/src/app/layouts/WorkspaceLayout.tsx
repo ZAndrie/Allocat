@@ -41,8 +41,21 @@ export function WorkspaceLayout({
   const location = useLocation();
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine !== false : true
+  );
   const isDarkTheme = isColorThemeDark(state.colorTheme);
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
   const [systemNotice, setSystemNotice] = useState<SystemNoticeDto | null>(() => {
     try {
       const raw = sessionStorage.getItem(SYSTEM_NOTICE_STORAGE_KEY);
@@ -285,7 +298,16 @@ export function WorkspaceLayout({
             {!isOnline ? (
               <>
                 <WifiOff className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-                <span>Offline — saved locally</span>
+                <span>
+                  {state.pendingSyncCount > 0
+                    ? `Offline · ${state.pendingSyncCount} saved locally`
+                    : 'Offline — saved locally'}
+                </span>
+              </>
+            ) : state.pendingSyncCount > 0 && !state.hasRemoteSession ? (
+              <>
+                <RefreshCw className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                <span>Sign in online to sync ({state.pendingSyncCount})</span>
               </>
             ) : state.pendingSyncCount > 0 ? (
               <>
@@ -316,14 +338,23 @@ export function WorkspaceLayout({
           }}
           className="sticky top-0 z-30 h-16 border-b px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3"
         >
-          {/* Left: Mobile Logo */}
-          <div className="flex items-center gap-3 flex-1 min-w-0">
+          {/* Left: Mobile Logo + Offline pill */}
+          <div className="flex items-center gap-2.5 flex-1 min-w-0">
             <Link to="/dashboard" className="flex md:hidden items-center gap-2 shrink-0">
               <AllocatLogo size="sm" variant={isDarkTheme ? 'inverted' : 'filled'} />
               <span className="text-base font-normal" style={{ color: 'var(--ws-text)' }}>
                 Allocat
               </span>
             </Link>
+            {!isOnline && (
+              <span
+                className="md:hidden inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-300 shrink-0"
+                title="Working offline — changes are saved on this device"
+              >
+                <WifiOff className="h-3 w-3 shrink-0" />
+                Offline
+              </span>
+            )}
           </div>
 
           {/* Right: Mobile Archive, Settings, Account Pill & Immediately Accessible Log Out */}

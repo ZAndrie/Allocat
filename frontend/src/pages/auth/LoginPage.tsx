@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, ArrowLeft, CheckCircle2, Eye, EyeOff } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CheckCircle2, Eye, EyeOff, WifiOff } from 'lucide-react';
 import {
   GOOGLE_AUTH_SCOPES,
   preloadGoogleIdentityScript,
@@ -31,12 +31,27 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
   const [wakingServer, setWakingServer] = useState(false);
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator === 'undefined' ? true : navigator.onLine !== false
+  );
 
-  // Pre-warm Azure Container Apps, Neon PostgreSQL, and Google's sign-in script while the user types
   useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
+  // Pre-warm Azure Container Apps, Neon PostgreSQL, and Google's sign-in script while online
+  useEffect(() => {
+    if (!isOnline) return;
     warmUpApi();
     preloadGoogleIdentityScript();
-  }, []);
+  }, [isOnline]);
 
   useEffect(() => {
     if (!busy) {
@@ -149,6 +164,18 @@ export function LoginPage() {
               Sign in
             </h2>
 
+            {!isOnline && (
+              <div
+                role="status"
+                className="mt-5 flex items-start gap-2.5 border-l-2 border-[#71717A] bg-[#F4F4F5] px-4 py-2.5 text-[14px] text-[#3F3F46]"
+              >
+                <WifiOff className="h-4 w-4 shrink-0 text-[#52525B] mt-0.5" />
+                <span>
+                  You’re offline — sign in with your email and password to open your saved workspace.
+                </span>
+              </div>
+            )}
+
             {(justRegistered || justReset) && !error && (
               <div
                 role="status"
@@ -260,9 +287,9 @@ export function LoginPage() {
               </div>
 
               <GoogleAuthButton
-                label="Continue with Google"
+                label={isOnline ? 'Continue with Google' : 'Google Sign-In requires internet'}
                 busy={googleBusy}
-                disabled={busy}
+                disabled={busy || !isOnline}
                 onClick={() => void handleGoogleSignIn()}
               />
 

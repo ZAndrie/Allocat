@@ -40,6 +40,20 @@ export type SessionBootStatus = 'none' | 'kept' | 'expired_exit' | 'expired_idle
 
 let bootEnforcementPromise: Promise<SessionBootStatus> | null = null;
 
+/**
+ * Returns true when running inside an installed standalone PWA (phone/tablet/desktop app)
+ * rather than a regular (potentially shared) browser tab.
+ */
+export function isStandalonePwa(): boolean {
+  if (typeof window === 'undefined') return false;
+  const nav = navigator as Navigator & { standalone?: boolean };
+  return (
+    window.matchMedia?.('(display-mode: standalone)').matches === true ||
+    window.matchMedia?.('(display-mode: window-controls-overlay)').matches === true ||
+    nav.standalone === true
+  );
+}
+
 export function touchSessionActivity(ts = Date.now()): void {
   try {
     if (typeof localStorage !== 'undefined') {
@@ -539,8 +553,9 @@ export async function registerAccount(input: {
     throw new Error('Please read and accept the Terms of Service and Privacy Policy.');
   }
 
-  // Primary path: authenticate & register via Laravel 13 Sanctum API when reachable
-  if (isApiConfigured()) {
+  // Primary path: authenticate & register via Laravel 13 Sanctum API when online & reachable
+  const isBrowserOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  if (isApiConfigured() && !isBrowserOffline) {
     try {
       const response = await apiRegister({
         lastName,
@@ -650,10 +665,11 @@ export async function loginAccount(input: {
   password: string;
 }): Promise<AuthAccountRecord> {
   const normalizedEmail = input.email.trim().toLowerCase();
-  let fellBackOffline = false;
+  const isBrowserOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  let fellBackOffline = isBrowserOffline;
 
-  // Primary path: verify credentials against Laravel 13 Sanctum API when reachable
-  if (isApiConfigured()) {
+  // Primary path: verify credentials against Laravel 13 Sanctum API when online & reachable
+  if (isApiConfigured() && !isBrowserOffline) {
     try {
       const response = await apiLogin({
         email: normalizedEmail,
@@ -794,7 +810,9 @@ export async function verifyRemoteSession(): Promise<boolean> {
       clearSessionActivity();
       clearTabSessionMarkers();
       await db.authSession.delete('current');
-      await wipeLocalFinancialCache(session.user_id);
+      if (!isStandalonePwa()) {
+        await wipeLocalFinancialCache(session.user_id);
+      }
       broadcastSessionLogout(session.user_id);
       return false;
     }
@@ -1004,25 +1022,39 @@ export async function logoutAccount(opts?: {
   const session = await db.authSession.get('current');
   const token = session?.token ?? null;
   const userId = session?.user_id;
+  const standalone = isStandalonePwa();
 
   clearSessionActivity();
   clearTabSessionMarkers();
-  await db.transaction('rw', [db.authSession, db.syncOutbox], async () => {
-    await db.syncOutbox.clear();
-    await db.authSession.delete('current');
-  });
 
-  // Shared-computer privacy: clear cached financial tables & receipts from IndexedDB
-  // whenever the account is backed by the cloud server (re-pulled automatically on next sign-in).
-  if (token && isApiConfigured()) {
-    await wipeLocalFinancialCache(userId);
+  if (standalone) {
+    // Installed standalone PWA (personal phone/tablet/desktop app):
+    // Keep cached financial data and unsynced offline mutations on-device
+    // so the user can sign back in offline and continue using every feature,
+    // then sync queued changes automatically once back online.
+    await db.authSession.delete('current');
+  } else {
+    // Regular web browser (potentially shared computer):
+    // Wipe pending outbox and cached financial records on logout.
+    await db.transaction('rw', [db.authSession, db.syncOutbox], async () => {
+      await db.syncOutbox.clear();
+      await db.authSession.delete('current');
+    });
+
+    if (token && isApiConfigured()) {
+      await wipeLocalFinancialCache(userId);
+    }
   }
 
   // Notify every other open tab AFTER local session + cache are cleared so sibling tabs
   // immediately re-read IndexedDB as signed-out and redirect to /login with zero race condition.
   broadcastSessionLogout(userId);
 
-  if (token && isApiConfigured()) {
+  if (
+    token &&
+    isApiConfigured() &&
+    (typeof navigator === 'undefined' || navigator.onLine !== false)
+  ) {
     const revokePromise = apiLogout(token).catch(() => {
       // Best-effort token revocation; local session is already cleared
     });

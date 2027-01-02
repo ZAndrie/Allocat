@@ -110,19 +110,31 @@ async function runSyncInternal(options: { forceFullPull?: boolean }): Promise<Sy
       }
     }
 
-    // 1. PUSH pending local outbox mutations in strict FIFO seq order
+    // 1. PUSH pending local outbox mutations belonging to the active user in strict FIFO seq order
+    let lastCheckedSeq = 0;
     while (true) {
       const pending = await db.syncOutbox
-        .filter((item) => item.synced_at === null)
+        .filter((item) => item.synced_at === null && (item.seq ?? 0) > lastCheckedSeq)
         .limit(200)
         .toArray();
 
       if (pending.length === 0) break;
+      lastCheckedSeq = pending[pending.length - 1]?.seq ?? lastCheckedSeq + 1;
 
       const mutations: SyncMutationDto[] = [];
       for (const item of pending) {
         try {
           const parsed = JSON.parse(item.payload_json) as Record<string, unknown>;
+          const payloadUserId =
+            typeof parsed.user_id === 'string'
+              ? parsed.user_id
+              : item.entity_type === 'user_profile'
+                ? item.entity_id
+                : null;
+          // Preserve unsynced offline mutations belonging to another account on this device
+          if (payloadUserId && payloadUserId !== session.user_id) {
+            continue;
+          }
           mutations.push({
             seq: item.seq,
             entity_type: item.entity_type,
@@ -138,7 +150,10 @@ async function runSyncInternal(options: { forceFullPull?: boolean }): Promise<Sy
         }
       }
 
-      if (mutations.length === 0) break;
+      if (mutations.length === 0) {
+        if (pending.length < 200) break;
+        continue;
+      }
 
       const pushRes = await apiSyncPush(token, mutations);
       const syncedAt = pushRes.server_time || new Date().toISOString();
