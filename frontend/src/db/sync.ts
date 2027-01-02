@@ -8,6 +8,7 @@ import {
   type SyncMutationDto,
 } from '../api';
 import { DEFAULT_TRACKER_MODULES, type UserProfile } from '../core';
+import { isPersistentDevice } from '../utils/device';
 import { db } from './database';
 
 export interface SyncResult {
@@ -335,7 +336,20 @@ async function runSyncInternal(options: { forceFullPull?: boolean }): Promise<Sy
       return { status: 'offline', pushedCount, pulledCount: 0 };
     }
     if (err instanceof ApiHttpError && err.status === 401) {
-      // Token expired or revoked server-side — clear session and tab/idle markers cleanly
+      // On personal phones, tablets, and installed PWA apps, NEVER kick the user out
+      // automatically. Drop only the expired remote token while keeping their local
+      // session and workspace active until they explicitly log out.
+      if (isPersistentDevice()) {
+        await db.authSession.update('current', { token: null });
+        return {
+          status: 'unauthenticated',
+          pushedCount,
+          pulledCount: 0,
+          message: 'Cloud sync paused. Sign in while online to resume syncing.',
+        };
+      }
+
+      // Desktop PC web browser: token expired or revoked server-side — clear session cleanly
       try {
         if (typeof localStorage !== 'undefined') {
           localStorage.removeItem('allocat_last_activity_at');

@@ -24,6 +24,14 @@ import {
 import { db, type AuthAccountRecord, type AuthSessionRecord } from './database';
 import { newId } from './repository';
 import { syncNow } from './sync';
+import {
+  getClientDeviceName,
+  isMobileOrTabletDevice,
+  isPersistentDevice,
+  isStandalonePwa,
+} from '../utils/device';
+
+export { getClientDeviceName, isMobileOrTabletDevice, isPersistentDevice, isStandalonePwa };
 
 export const LAST_ACTIVITY_STORAGE_KEY = 'allocat_last_activity_at';
 export const TAB_SESSION_USER_KEY = 'allocat_tab_session_user';
@@ -39,49 +47,6 @@ const TAB_PING_TIMEOUT_MS = 150;
 export type SessionBootStatus = 'none' | 'kept' | 'expired_exit' | 'expired_idle';
 
 let bootEnforcementPromise: Promise<SessionBootStatus> | null = null;
-
-/**
- * Returns true when running inside an installed standalone PWA (phone/tablet/desktop app)
- * rather than a regular (potentially shared) browser tab.
- */
-export function isStandalonePwa(): boolean {
-  if (typeof window === 'undefined') return false;
-  const nav = navigator as Navigator & { standalone?: boolean };
-  return (
-    window.matchMedia?.('(display-mode: standalone)').matches === true ||
-    window.matchMedia?.('(display-mode: window-controls-overlay)').matches === true ||
-    nav.standalone === true
-  );
-}
-
-/**
- * Returns true on personal touch mobile/tablet devices (Android phones & tablets, iPhone, iPad).
- */
-export function isMobileOrTabletDevice(): boolean {
-  if (typeof navigator === 'undefined') return false;
-  const nav = navigator as Navigator & { userAgentData?: { mobile?: boolean } };
-  if (nav.userAgentData?.mobile === true) return true;
-  const ua = navigator.userAgent || '';
-  if (/Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(ua)) return true;
-  // iPadOS 13+ reports Macintosh in userAgent with multi-touch screen
-  if (navigator.maxTouchPoints > 1 && /Macintosh/i.test(ua)) return true;
-  return false;
-}
-
-/**
- * Personal phone, tablet, and installed PWA app sessions stay signed in until
- * the user explicitly taps Log out (unlike desktop PC web browsers which
- * auto-logout after 10 minutes of inactivity or closing the browser).
- */
-export function isPersistentDevice(): boolean {
-  return isStandalonePwa() || isMobileOrTabletDevice();
-}
-
-export function getClientDeviceName(): string {
-  if (isStandalonePwa()) return 'allocat-app';
-  if (isMobileOrTabletDevice()) return 'allocat-mobile';
-  return 'allocat-web';
-}
 
 export function touchSessionActivity(ts = Date.now()): void {
   try {
@@ -896,12 +861,18 @@ export async function verifyRemoteSession(): Promise<boolean> {
     return true;
   } catch (err) {
     if (err instanceof ApiHttpError && err.status === 401) {
+      // On personal phones, tablets, and installed PWA apps, NEVER auto-logout the user.
+      // Clear only the expired cloud token so the app stays signed in locally & works offline
+      // until the user explicitly taps Log out (or reconnects in Settings).
+      if (isPersistentDevice()) {
+        await db.authSession.update('current', { token: null });
+        return true;
+      }
+
       clearSessionActivity();
       clearTabSessionMarkers();
       await db.authSession.delete('current');
-      if (!isStandalonePwa()) {
-        await wipeLocalFinancialCache(session.user_id);
-      }
+      await wipeLocalFinancialCache(session.user_id);
       broadcastSessionLogout(session.user_id);
       return false;
     }
@@ -1111,13 +1082,13 @@ export async function logoutAccount(opts?: {
   const session = await db.authSession.get('current');
   const token = session?.token ?? null;
   const userId = session?.user_id;
-  const standalone = isStandalonePwa();
+  const persistent = isPersistentDevice();
 
   clearSessionActivity();
   clearTabSessionMarkers();
 
-  if (standalone) {
-    // Installed standalone PWA (personal phone/tablet/desktop app):
+  if (persistent) {
+    // Personal phone, tablet, or installed standalone PWA:
     // Keep cached financial data and unsynced offline mutations on-device
     // so the user can sign back in offline and continue using every feature,
     // then sync queued changes automatically once back online.
