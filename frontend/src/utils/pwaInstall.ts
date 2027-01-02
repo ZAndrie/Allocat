@@ -61,6 +61,98 @@ export function canTriggerNativeInstall(): boolean {
   return deferredInstallPrompt !== null;
 }
 
+export interface InAppBrowserInfo {
+  isInApp: boolean;
+  appName: string | null;
+}
+
+/**
+ * Detects restricted in-app WebViews (Messenger, Facebook, Instagram, TikTok, Viber, etc.)
+ * where Android/iOS block native PWA install prompts (`beforeinstallprompt`).
+ */
+export function detectInAppBrowser(): InAppBrowserInfo {
+  if (typeof navigator === 'undefined') {
+    return { isInApp: false, appName: null };
+  }
+  const ua = navigator.userAgent || '';
+  if (/FBAN\/Messenger|MessengerForAndroid|MessengerForiOS|\bOrca-Android\b/i.test(ua)) {
+    return { isInApp: true, appName: 'Messenger' };
+  }
+  if (/FBAN|FBAV|FB_IAB|FBIOS/i.test(ua)) {
+    return { isInApp: true, appName: 'Facebook' };
+  }
+  if (/Instagram/i.test(ua)) {
+    return { isInApp: true, appName: 'Instagram' };
+  }
+  if (/TikTok|BytedanceWebview|musical_ly/i.test(ua)) {
+    return { isInApp: true, appName: 'TikTok' };
+  }
+  if (/Viber/i.test(ua)) {
+    return { isInApp: true, appName: 'Viber' };
+  }
+  if (/Line\//i.test(ua)) {
+    return { isInApp: true, appName: 'LINE' };
+  }
+  if (/Twitter|X-Client/i.test(ua)) {
+    return { isInApp: true, appName: 'X' };
+  }
+  if (/Snapchat/i.test(ua)) {
+    return { isInApp: true, appName: 'Snapchat' };
+  }
+  // Generic Android WebView marker (`; wv)`)
+  if (/Android/i.test(ua) && /; wv\)/i.test(ua)) {
+    return { isInApp: true, appName: 'this app' };
+  }
+  return { isInApp: false, appName: null };
+}
+
+/**
+ * Launches Android Google Chrome directly to Allocat with `?install=1` using
+ * Android's standard `intent://` deep link so users inside Messenger/Facebook
+ * break out of the restricted WebView in one tap.
+ */
+export function openInAndroidChromeForInstall(): void {
+  if (typeof window === 'undefined') return;
+  const host = window.location.host;
+  const fallbackUrl = `${window.location.origin}/?install=1`;
+  const intentUrl = `intent://${host}/?install=1#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(
+    fallbackUrl
+  )};end`;
+  window.location.href = intentUrl;
+}
+
+/**
+ * Waits briefly for Chrome/Edge to finish registering the Service Worker and
+ * fire `beforeinstallprompt` when the user taps "Install app" right after page load.
+ */
+export function waitForNativeInstallPrompt(timeoutMs = 3500): Promise<boolean> {
+  if (deferredInstallPrompt !== null) {
+    return Promise.resolve(true);
+  }
+  if (typeof window === 'undefined') {
+    return Promise.resolve(false);
+  }
+
+  return new Promise<boolean>((resolve) => {
+    let settled = false;
+    const finish = (ready: boolean) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      unsubscribe();
+      resolve(ready);
+    };
+
+    const unsubscribe = subscribePwaInstall(() => {
+      if (deferredInstallPrompt !== null) {
+        finish(true);
+      }
+    });
+
+    const timer = window.setTimeout(() => finish(deferredInstallPrompt !== null), timeoutMs);
+  });
+}
+
 export function isPwaInstalled(): boolean {
   if (typeof window === 'undefined') return false;
   const nav = navigator as Navigator & { standalone?: boolean };

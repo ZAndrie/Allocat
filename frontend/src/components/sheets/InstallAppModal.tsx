@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Check, Download, X } from 'lucide-react';
+import { Check, Copy, Download, ExternalLink, X } from 'lucide-react';
 import { AllocatLogo } from '../brand/AllocatLogo';
 import {
   canTriggerNativeInstall,
+  detectInAppBrowser,
   initPwaInstallListener,
   isPwaInstalled,
+  openInAndroidChromeForInstall,
   subscribePwaInstall,
   triggerNativeInstallPrompt,
+  waitForNativeInstallPrompt,
 } from '../../utils/pwaInstall';
 
 initPwaInstallListener();
@@ -24,11 +27,12 @@ interface InstallAppModalProps {
   onClose: () => void;
 }
 
-type ModalStep = 'notice' | 'instructions' | 'installed';
+type ModalStep = 'notice' | 'in-app' | 'instructions' | 'installed';
 
 export function InstallAppModal({ open, onClose }: InstallAppModalProps) {
   const [step, setStep] = useState<ModalStep>('notice');
   const [installing, setInstalling] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [nativeReady, setNativeReady] = useState<boolean>(() => canTriggerNativeInstall());
   const [alreadyInstalled, setAlreadyInstalled] = useState<boolean>(() => isPwaInstalled());
 
@@ -48,6 +52,7 @@ export function InstallAppModal({ open, onClose }: InstallAppModalProps) {
   useEffect(() => {
     if (!open) return;
     setNativeReady(canTriggerNativeInstall());
+    setCopiedLink(false);
     setStep(isPwaInstalled() ? 'installed' : 'notice');
 
     const previousOverflow = document.body.style.overflow;
@@ -67,6 +72,18 @@ export function InstallAppModal({ open, onClose }: InstallAppModalProps) {
   if (!open) return null;
 
   const platform = detectPlatform();
+  const inApp = detectInAppBrowser();
+
+  const handleCopyInstallLink = async () => {
+    const url = `${window.location.origin}/?install=1`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 2500);
+    } catch {
+      // Fallback: ignore clipboard error in restricted WebViews
+    }
+  };
 
   const handleProceedInstall = async () => {
     if (alreadyInstalled) {
@@ -74,9 +91,28 @@ export function InstallAppModal({ open, onClose }: InstallAppModalProps) {
       return;
     }
 
-    if (canTriggerNativeInstall()) {
-      setInstalling(true);
-      try {
+    // In-app browsers (Messenger, Facebook, Instagram, etc.) block Android/iOS install popups.
+    // On Android, launch Google Chrome directly in 1 tap so Chrome shows the real Install popup.
+    if (inApp.isInApp) {
+      if (platform === 'android') {
+        openInAndroidChromeForInstall();
+        setStep('in-app');
+        return;
+      }
+      setStep('in-app');
+      return;
+    }
+
+    setInstalling(true);
+    try {
+      // Give Chrome/Edge up to 3.5s to finish firing `beforeinstallprompt` if the user tapped early
+      const ready = canTriggerNativeInstall()
+        ? true
+        : platform !== 'ios'
+          ? await waitForNativeInstallPrompt(3500)
+          : false;
+
+      if (ready) {
         const outcome = await triggerNativeInstallPrompt();
         if (outcome === 'accepted') {
           setStep('installed');
@@ -85,12 +121,12 @@ export function InstallAppModal({ open, onClose }: InstallAppModalProps) {
         if (outcome === 'dismissed') {
           return;
         }
-      } finally {
-        setInstalling(false);
       }
+    } finally {
+      setInstalling(false);
     }
 
-    // Fallback for iOS Safari or browsers where the native prompt is unavailable
+    // Fallback for iOS Safari or browsers where the native prompt is unsupported
     setStep('instructions');
   };
 
@@ -152,7 +188,9 @@ export function InstallAppModal({ open, onClose }: InstallAppModalProps) {
             </p>
 
             <div className="mt-5 w-full border-l-2 border-[#10B981] bg-[#ECFDF5] px-4 py-3 text-left text-sm text-[#065F46] leading-relaxed">
-              Works offline and syncs automatically to your account whenever you are online.
+              {inApp.isInApp
+                ? `${inApp.appName ?? 'This app'}’s built-in browser blocks app installs. Tap below to open in ${platform === 'ios' ? 'Safari' : 'Chrome'} and install in one tap.`
+                : 'Works offline and syncs automatically to your account whenever you are online.'}
             </div>
 
             <div className="mt-6 flex w-full flex-col sm:flex-row items-center justify-center gap-2.5">
@@ -162,12 +200,18 @@ export function InstallAppModal({ open, onClose }: InstallAppModalProps) {
                 onClick={() => void handleProceedInstall()}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[#18181B] px-6 py-2.5 text-[15px] text-white hover:bg-[#27272A] transition cursor-pointer disabled:opacity-50"
               >
-                <Download className="h-4 w-4 text-[#34D399]" />
+                {inApp.isInApp && platform === 'android' ? (
+                  <ExternalLink className="h-4 w-4 text-[#34D399]" />
+                ) : (
+                  <Download className="h-4 w-4 text-[#34D399]" />
+                )}
                 {installing
                   ? 'Opening installer...'
-                  : nativeReady
-                    ? 'Install app now'
-                    : 'Continue to install'}
+                  : inApp.isInApp && platform === 'android'
+                    ? 'Open in Chrome to install'
+                    : nativeReady
+                      ? 'Install app now'
+                      : 'Install app'}
               </button>
 
               <button
@@ -176,6 +220,76 @@ export function InstallAppModal({ open, onClose }: InstallAppModalProps) {
                 className="w-full sm:w-auto inline-flex items-center justify-center rounded-full border border-[#D4D4D8] bg-white px-6 py-2.5 text-[15px] text-[#18181B] hover:bg-[#F4F4F5] transition cursor-pointer"
               >
                 Not now
+              </button>
+            </div>
+          </div>
+        )}
+
+        {step === 'in-app' && (
+          <div className="flex flex-col items-center">
+            <AllocatLogo size="lg" />
+
+            <p className="mt-4 text-sm italic text-[#059669]">
+              Opened inside {inApp.appName ?? 'an in-app browser'}
+            </p>
+
+            <h2
+              id="install-modal-title"
+              className="mt-1.5 text-3xl font-normal tracking-[-0.02em] text-[#18181B] leading-tight"
+            >
+              Open in {platform === 'ios' ? 'Safari' : 'Chrome'}
+            </h2>
+
+            <p className="mt-3 text-[15px] text-[#52525B] leading-relaxed">
+              {inApp.appName ?? 'This app'} doesn’t allow installing apps directly inside chat.
+              Open Allocat in {platform === 'ios' ? 'Safari' : 'Chrome'} to see the one-tap
+              Install popup:
+            </p>
+
+            <ol className="mt-5 w-full divide-y divide-[#E4E4E7] border-y border-[#E4E4E7] text-left">
+              <li className="flex items-baseline gap-3.5 py-3.5 text-[15px]">
+                <span className="text-xs italic text-[#059669] tabular-nums">01</span>
+                <span className="text-[#18181B] leading-relaxed">
+                  Tap <strong>•••</strong> in the top-right corner of {inApp.appName ?? 'this screen'}.
+                </span>
+              </li>
+              <li className="flex items-baseline gap-3.5 py-3.5 text-[15px]">
+                <span className="text-xs italic text-[#059669] tabular-nums">02</span>
+                <span className="text-[#18181B] leading-relaxed">
+                  Tap <strong>Open in external browser</strong> (or{' '}
+                  <strong>Open in {platform === 'ios' ? 'Safari' : 'Chrome'}</strong>), then tap{' '}
+                  <strong>Install app</strong>.
+                </span>
+              </li>
+            </ol>
+
+            <div className="mt-6 flex w-full flex-col sm:flex-row items-center justify-center gap-2.5">
+              {platform === 'android' && (
+                <button
+                  type="button"
+                  onClick={() => openInAndroidChromeForInstall()}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[#18181B] px-6 py-2.5 text-[15px] text-white hover:bg-[#27272A] transition cursor-pointer"
+                >
+                  <ExternalLink className="h-4 w-4 text-[#34D399]" />
+                  Try opening Chrome
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => void handleCopyInstallLink()}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full border border-[#D4D4D8] bg-white px-5 py-2.5 text-[15px] text-[#18181B] hover:bg-[#F4F4F5] transition cursor-pointer"
+              >
+                {copiedLink ? (
+                  <>
+                    <Check className="h-4 w-4 text-[#059669]" />
+                    Link copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-4 w-4 text-[#52525B]" />
+                    Copy link
+                  </>
+                )}
               </button>
             </div>
           </div>

@@ -235,6 +235,15 @@ export function LandingPage({ state }: LandingPageProps) {
 
   useEffect(() => {
     warmUpApi();
+
+    // Auto-open the install modal when handed off from Messenger / in-app browsers via /?install=1
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('install') === '1') {
+      setInstallModalOpen(true);
+      params.delete('install');
+      const nextUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ''}${window.location.hash}`;
+      window.history.replaceState({}, '', nextUrl);
+    }
   }, []);
 
   useEffect(() => {
