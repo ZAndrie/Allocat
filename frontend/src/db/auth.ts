@@ -650,6 +650,7 @@ export async function loginAccount(input: {
   password: string;
 }): Promise<AuthAccountRecord> {
   const normalizedEmail = input.email.trim().toLowerCase();
+  let fellBackOffline = false;
 
   // Primary path: verify credentials against Laravel 13 Sanctum API when reachable
   if (isApiConfigured()) {
@@ -673,6 +674,7 @@ export async function loginAccount(input: {
         throw err;
       }
       // Backend unreachable / offline: fall back gracefully to local IndexedDB auth
+      fellBackOffline = true;
     }
   }
 
@@ -682,7 +684,19 @@ export async function loginAccount(input: {
     .first();
 
   if (!account) {
-    throw new Error('No account found for that email. Please create an account first.');
+    throw new Error(
+      fellBackOffline
+        ? 'You are offline and this account has not signed in on this device yet. Connect to the internet to sign in first.'
+        : 'No account found for that email. Please create an account first.'
+    );
+  }
+
+  if (!account.password_hash) {
+    throw new Error(
+      account.google_linked
+        ? 'Offline sign-in is not set up on this device yet. Connect to the internet and sign in once with your email and password (or use Google while online).'
+        : 'Offline sign-in is not cached on this device yet. Connect to the internet and sign in once with your email and password.'
+    );
   }
 
   const validPassword = await verifyPasswordHash(
