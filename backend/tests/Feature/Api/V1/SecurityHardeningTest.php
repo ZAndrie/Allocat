@@ -376,4 +376,58 @@ class SecurityHardeningTest extends TestCase
             ->postJson('/api/v1/receipts', ['receipt' => $fakeFile])
             ->assertUnprocessable();
     }
+
+    public function test_mobile_and_app_sessions_stay_signed_in_while_desktop_web_idle_expires(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'devices@example.com',
+            'password' => 'StrongPass123',
+        ]);
+
+        $webLogin = $this->postJson('/api/v1/auth/login', [
+            'email' => 'devices@example.com',
+            'password' => 'StrongPass123',
+            'device_name' => 'allocat-web',
+        ])->assertOk();
+        $webToken = (string) $webLogin->json('token');
+
+        $appLogin = $this->postJson('/api/v1/auth/login', [
+            'email' => 'devices@example.com',
+            'password' => 'StrongPass123',
+            'device_name' => 'allocat-app',
+        ])->assertOk();
+        $appToken = (string) $appLogin->json('token');
+
+        $mobileLogin = $this->postJson('/api/v1/auth/login', [
+            'email' => 'devices@example.com',
+            'password' => 'StrongPass123',
+            'device_name' => 'allocat-mobile',
+        ])->assertOk();
+        $mobileToken = (string) $mobileLogin->json('token');
+
+        // Backdate all 3 tokens by 2 days to simulate long inactivity
+        $twoDaysAgo = now()->subDays(2);
+        $user->tokens()->update([
+            'created_at' => $twoDaysAgo,
+            'last_used_at' => $twoDaysAgo,
+        ]);
+
+        // Desktop PC web session expires on inactivity (401)
+        $this->withToken($webToken)->getJson('/api/v1/auth/me')->assertUnauthorized();
+
+        // Reset Sanctum in-memory guard cache between requests in same test
+        $this->app['auth']->forgetGuards();
+
+        // Installed app & personal mobile sessions remain valid (200)
+        $this->withToken($appToken)->getJson('/api/v1/auth/me')->assertOk();
+        $this->app['auth']->forgetGuards();
+        $this->withToken($mobileToken)->getJson('/api/v1/auth/me')->assertOk();
+
+        // Pruning removes only expired desktop tokens, keeping mobile & app active
+        $user->pruneExpiredIdleTokens();
+        $remainingNames = $user->tokens()->pluck('name')->all();
+        $this->assertNotContains('allocat-web', $remainingNames);
+        $this->assertContains('allocat-app', $remainingNames);
+        $this->assertContains('allocat-mobile', $remainingNames);
+    }
 }

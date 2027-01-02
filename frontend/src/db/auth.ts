@@ -54,6 +54,35 @@ export function isStandalonePwa(): boolean {
   );
 }
 
+/**
+ * Returns true on personal touch mobile/tablet devices (Android phones & tablets, iPhone, iPad).
+ */
+export function isMobileOrTabletDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const nav = navigator as Navigator & { userAgentData?: { mobile?: boolean } };
+  if (nav.userAgentData?.mobile === true) return true;
+  const ua = navigator.userAgent || '';
+  if (/Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(ua)) return true;
+  // iPadOS 13+ reports Macintosh in userAgent with multi-touch screen
+  if (navigator.maxTouchPoints > 1 && /Macintosh/i.test(ua)) return true;
+  return false;
+}
+
+/**
+ * Personal phone, tablet, and installed PWA app sessions stay signed in until
+ * the user explicitly taps Log out (unlike desktop PC web browsers which
+ * auto-logout after 10 minutes of inactivity or closing the browser).
+ */
+export function isPersistentDevice(): boolean {
+  return isStandalonePwa() || isMobileOrTabletDevice();
+}
+
+export function getClientDeviceName(): string {
+  if (isStandalonePwa()) return 'allocat-app';
+  if (isMobileOrTabletDevice()) return 'allocat-mobile';
+  return 'allocat-web';
+}
+
 export function touchSessionActivity(ts = Date.now()): void {
   try {
     if (typeof localStorage !== 'undefined') {
@@ -194,6 +223,13 @@ export function enforceBrowserSessionOnBoot(): Promise<SessionBootStatus> {
       }
 
       const now = Date.now();
+
+      // Personal phones, tablets, and installed PWA apps stay signed in across app closes
+      // and idle periods until the user explicitly logs out.
+      if (isPersistentDevice()) {
+        markTabSessionActive(session.user_id, now);
+        return 'kept';
+      }
 
       // 1. Check 10-minute idle expiry across browser restarts / tab closes
       try {
@@ -568,6 +604,7 @@ export async function registerAccount(input: {
         acceptedTerms: input.acceptedTerms,
         termsVersion: input.termsVersion,
         autoLogin: autoSignIn,
+        deviceName: getClientDeviceName(),
       });
 
       if (!autoSignIn || !response.token) {
@@ -674,6 +711,7 @@ export async function loginAccount(input: {
       const response = await apiLogin({
         email: normalizedEmail,
         password: input.password,
+        deviceName: getClientDeviceName(),
       });
       const record = await persistRemoteAuthSession(response.user, response.token, input.password);
       // On a fresh/wiped browser with no local wallets yet, await the initial cloud pull
@@ -752,7 +790,10 @@ export async function loginWithGoogleAccount(
     throw new Error('Google Sign-In requires an active connection to the Allocat server.');
   }
 
-  const response = await apiGoogleAuthenticate(code, options);
+  const response = await apiGoogleAuthenticate(code, {
+    ...options,
+    deviceName: getClientDeviceName(),
+  });
   const record = await persistRemoteAuthSession(response.user, response.token);
   const hasLocalAccounts = (await db.accounts.where('user_id').equals(record.id).count()) > 0;
   if (!hasLocalAccounts) {

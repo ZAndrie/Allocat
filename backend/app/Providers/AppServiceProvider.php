@@ -36,7 +36,7 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(180)->by($key);
         });
 
-        // Enforce sliding idle session timeout (default 10 minutes) and account suspension check
+        // Enforce suspension check, hard token expiry, and desktop-web sliding idle timeout
         Sanctum::authenticateAccessTokensUsing(function (PersonalAccessToken $accessToken, bool $isValid): bool {
             if (! $isValid) {
                 return false;
@@ -49,6 +49,26 @@ class AppServiceProvider extends ServiceProvider
                 return false;
             }
 
+            // Personal phone, tablet, and installed PWA app sessions stay signed in
+            // (subject only to their long-lived expires_at, explicit logout, or revocation).
+            if (\App\Models\User::isPersistentDeviceTokenName($accessToken->name)) {
+                return true;
+            }
+
+            // Desktop PC web sessions: enforce hard max lifetime (for legacy tokens without expires_at)
+            $webMaxMinutes = (int) config('sanctum.web_expiration_minutes', 1440);
+            if (
+                $accessToken->expires_at === null &&
+                $webMaxMinutes > 0 &&
+                $accessToken->created_at !== null &&
+                $accessToken->created_at->lt(now()->subMinutes($webMaxMinutes))
+            ) {
+                $accessToken->delete();
+
+                return false;
+            }
+
+            // Desktop PC web sessions: enforce sliding idle timeout (default 10 minutes)
             $idleMinutes = (int) config('sanctum.idle_timeout_minutes', 10);
             if ($idleMinutes <= 0) {
                 return true;

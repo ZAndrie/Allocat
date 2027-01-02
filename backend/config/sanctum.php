@@ -50,8 +50,12 @@ return [
     |
     */
 
-    // Hard 24-hour maximum session lifetime (paired with the 10-minute sliding idle timeout)
-    'expiration' => (int) env('SANCTUM_EXPIRATION_MINUTES', 1440),
+    // Token lifetime is enforced per device type via expires_at:
+    // - Desktop web ('allocat-web'): 24h max + 10-minute sliding idle timeout
+    // - Personal phone / installed app ('allocat-mobile', 'allocat-app'): 90 days, no idle auto-logout
+    'expiration' => null,
+    'web_expiration_minutes' => (int) env('SANCTUM_EXPIRATION_MINUTES', 1440),
+    'mobile_expiration_days' => (int) env('SANCTUM_MOBILE_EXPIRATION_DAYS', 90),
 
     /*
     |--------------------------------------------------------------------------

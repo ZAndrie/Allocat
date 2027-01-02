@@ -115,7 +115,7 @@ class GoogleAuthController extends Controller
 
         $user->pruneExpiredIdleTokens();
         $tokenName = trim((string) ($validated['device_name'] ?? 'allocat-web')) ?: 'allocat-web';
-        $sanctumToken = $user->createToken($tokenName)->plainTextToken;
+        $sanctumToken = $user->issueDeviceToken($tokenName)->plainTextToken;
 
         SecurityEvent::record(
             $request,

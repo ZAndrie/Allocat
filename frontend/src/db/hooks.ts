@@ -36,6 +36,7 @@ import {
 import {
   clearTabSessionMarkers,
   enforceBrowserSessionOnBoot,
+  isPersistentDevice,
   LAST_ACTIVITY_STORAGE_KEY,
   LOGOUT_BROADCAST_STORAGE_KEY,
   markTabSessionActive,
@@ -506,8 +507,9 @@ export function useAllocatState(): AllocatState {
       const now = Date.now();
       if (!force && now - lastLiveSyncAt < LIVE_SYNC_MIN_GAP_MS) return;
 
-      // Respect the 10-minute inactivity timeout: stop background polling once user has been idle > 5 min
-      if (!force) {
+      // On desktop PC browsers, stop background polling once user has been idle > 5 min
+      // so the strict 10-minute inactivity timeout remains enforced.
+      if (!force && !isPersistentDevice()) {
         try {
           const rawLast =
             typeof localStorage !== 'undefined'

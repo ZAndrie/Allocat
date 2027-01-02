@@ -53,7 +53,7 @@ class AuthController extends Controller
         $token = null;
         if ($autoLogin) {
             $tokenName = $validated['device_name'] ?? 'allocat-web';
-            $token = $user->createToken($tokenName)->plainTextToken;
+            $token = $user->issueDeviceToken($tokenName)->plainTextToken;
         }
 
         SecurityEvent::record($request, $user, 'account_registered', 'Created account');
@@ -121,7 +121,7 @@ class AuthController extends Controller
         RateLimiter::clear($lockKey);
         $user->pruneExpiredIdleTokens();
         $tokenName = $validated['device_name'] ?? 'allocat-web';
-        $token = $user->createToken($tokenName)->plainTextToken;
+        $token = $user->issueDeviceToken($tokenName)->plainTextToken;
 
         SecurityEvent::record($request, $user, 'login_success', 'Signed in with email and password');
 

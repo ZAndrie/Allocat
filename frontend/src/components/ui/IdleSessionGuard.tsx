@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Clock, LogOut } from 'lucide-react';
 import {
   clearSessionActivity,
+  isPersistentDevice,
   LAST_ACTIVITY_STORAGE_KEY,
   logoutAccount,
   touchSessionActivity,
@@ -99,7 +100,8 @@ export function IdleSessionGuard({ enabled }: IdleSessionGuardProps) {
   }, [performLogout]);
 
   useEffect(() => {
-    if (!enabled) {
+    // Personal phones, tablets, and installed PWA apps do not auto-logout on inactivity
+    if (!enabled || isPersistentDevice()) {
       warningOpenRef.current = false;
       setSecondsLeft(null);
       return;

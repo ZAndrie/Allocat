@@ -62,19 +62,63 @@ class User extends Authenticatable
     }
 
     /**
-     * Opportunistically prune this user's personal access tokens that have
-     * already exceeded the configured sliding idle timeout.
+     * Personal phone, tablet, and installed PWA app tokens stay signed in across
+     * idle periods until explicitly signed out or revoked (unlike shared PC web sessions).
+     */
+    public static function isPersistentDeviceTokenName(?string $name): bool
+    {
+        $normalized = strtolower(trim((string) $name));
+
+        return str_starts_with($normalized, 'allocat-mobile')
+            || str_starts_with($normalized, 'allocat-app');
+    }
+
+    /**
+     * Issue a Sanctum personal access token with device-appropriate lifetime.
+     */
+    public function issueDeviceToken(string $deviceName): \Laravel\Sanctum\NewAccessToken
+    {
+        $cleanName = trim($deviceName) !== '' ? trim($deviceName) : 'allocat-web';
+
+        $expiresAt = self::isPersistentDeviceTokenName($cleanName)
+            ? now()->addDays(max(1, (int) config('sanctum.mobile_expiration_days', 90)))
+            : now()->addMinutes(max(1, (int) config('sanctum.web_expiration_minutes', 1440)));
+
+        return $this->createToken($cleanName, ['*'], $expiresAt);
+    }
+
+    /**
+     * Opportunistically prune expired tokens and desktop-web tokens that have
+     * exceeded the configured sliding idle timeout. Personal mobile/app tokens
+     * remain active until explicitly revoked or expired.
      */
     public function pruneExpiredIdleTokens(): void
     {
+        $now = now();
+
+        // 1. Always prune tokens whose explicit expires_at has passed
+        $this->tokens()
+            ->whereNotNull('expires_at')
+            ->where('expires_at', '<', $now)
+            ->delete();
+
+        // 2. Prune desktop-web tokens that exceeded the 10-minute sliding idle timeout
         $idleMinutes = (int) config('sanctum.idle_timeout_minutes', 10);
         if ($idleMinutes <= 0) {
             return;
         }
 
-        $cutoff = now()->subMinutes($idleMinutes);
+        $cutoff = $now->copy()->subMinutes($idleMinutes);
 
         $this->tokens()
+            ->where(function ($query): void {
+                $query
+                    ->whereNull('name')
+                    ->orWhere(function ($q): void {
+                        $q->where('name', 'not like', 'allocat-mobile%')
+                            ->where('name', 'not like', 'allocat-app%');
+                    });
+            })
             ->where(function ($query) use ($cutoff): void {
                 $query
                     ->where(function ($q) use ($cutoff): void {

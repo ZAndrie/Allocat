@@ -161,7 +161,7 @@ export function SecurityCenterPanel() {
               Signed-In Devices ({sessions.length})
             </h2>
             <p className="text-xs mt-0.5" style={{ color: 'var(--ws-text-muted)' }}>
-              Sessions auto-expire after 10 minutes of inactivity or 24 hours max.
+              Desktop browser sessions auto-expire after 10 minutes of inactivity. Personal phone, tablet, and installed app sessions stay signed in until you log out.
             </p>
           </div>
 

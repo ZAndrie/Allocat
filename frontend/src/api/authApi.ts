@@ -64,6 +64,7 @@ export async function apiRegister(input: {
   acceptedTerms: boolean;
   termsVersion?: string;
   autoLogin?: boolean;
+  deviceName?: string;
 }): Promise<ApiRegisterResponse> {
   return apiRequest<ApiRegisterResponse>('/auth/register', {
     method: 'POST',
@@ -78,7 +79,7 @@ export async function apiRegister(input: {
       accepted_terms: input.acceptedTerms,
       terms_version: input.termsVersion,
       auto_login: input.autoLogin ?? true,
-      device_name: 'allocat-web',
+      device_name: input.deviceName || 'allocat-web',
     },
   });
 }
@@ -86,13 +87,14 @@ export async function apiRegister(input: {
 export async function apiLogin(input: {
   email: string;
   password: string;
+  deviceName?: string;
 }): Promise<ApiAuthResponse> {
   return apiRequest<ApiAuthResponse>('/auth/login', {
     method: 'POST',
     body: {
       email: input.email,
       password: input.password,
-      device_name: 'allocat-web',
+      device_name: input.deviceName || 'allocat-web',
     },
   });
 }
