@@ -28,7 +28,8 @@ RUN cp docker/Caddyfile /etc/caddy/Caddyfile \
     && chmod +x docker/start.sh \
     && mkdir -p storage/app/public storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
     && ln -sfn /var/www/html/storage/app/public /var/www/html/public/storage \
-    && composer dump-autoload --optimize --no-dev
+    && composer dump-autoload --optimize --no-dev \
+    && rm -f /usr/bin/composer
 
 # Default port for Azure Container Apps, Azure App Service (WEBSITES_PORT=8000), Render, Railway & Compose
 EXPOSE 8000

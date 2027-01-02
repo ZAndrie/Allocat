@@ -77,8 +77,17 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
     periodDays === 7 ? '7 days' : periodDays === 30 ? '30 days' : '4 months';
 
   const handlePrintDigest = () => {
+    const esc = (raw: string) =>
+      raw
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
     const win = window.open('', '_blank', 'width=760,height=860');
     if (!win) return;
+    win.opener = null;
     win.document.write(`<!doctype html>
 <html>
 <head>
@@ -96,18 +105,18 @@ export function AnalyticsPage({ state }: AnalyticsPageProps) {
 <body>
   <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #18181b;padding-bottom:12px;">
     <div>
-      <div style="font-size:11px;color:#059669;text-transform:uppercase;letter-spacing:0.1em;">Allocat · ${semesterDigest.periodLabel}</div>
-      <h1 style="margin:4px 0 0;font-size:24px;font-weight:400;">${profile.display_name}’s Financial Summary</h1>
+      <div style="font-size:11px;color:#059669;text-transform:uppercase;letter-spacing:0.1em;">Allocat · ${esc(semesterDigest.periodLabel)}</div>
+      <h1 style="margin:4px 0 0;font-size:24px;font-weight:400;">${esc(profile.display_name)}’s Financial Summary</h1>
     </div>
     <button class="no-print" onclick="window.print()" style="background:#18181b;color:#fff;border:none;border-radius:999px;padding:10px 18px;font-size:12px;cursor:pointer;">Save / Print PDF</button>
   </div>
   <div class="grid">
-    <div class="box"><div class="label">Total Income</div><div class="val">${fmt(semesterDigest.grossPersonalInflowsCents)}</div></div>
-    <div class="box"><div class="label">Total Spent</div><div class="val">${fmt(semesterDigest.totalPersonalExpensesCents)}</div></div>
-    <div class="box"><div class="label">Total Saved</div><div class="val" style="color:#059669;">${fmt(semesterDigest.totalSavedAndSweptCents)} (${semesterDigest.netSavingsRatePercent}%)</div></div>
-    <div class="box"><div class="label">Top Category</div><div class="val">${semesterDigest.topCategoryName ?? 'N/A'} (${fmt(semesterDigest.topCategoryCents)})</div></div>
+    <div class="box"><div class="label">Total Income</div><div class="val">${esc(fmt(semesterDigest.grossPersonalInflowsCents))}</div></div>
+    <div class="box"><div class="label">Total Spent</div><div class="val">${esc(fmt(semesterDigest.totalPersonalExpensesCents))}</div></div>
+    <div class="box"><div class="label">Total Saved</div><div class="val" style="color:#059669;">${esc(fmt(semesterDigest.totalSavedAndSweptCents))} (${semesterDigest.netSavingsRatePercent}%)</div></div>
+    <div class="box"><div class="label">Top Category</div><div class="val">${esc(semesterDigest.topCategoryName ?? 'N/A')} (${esc(fmt(semesterDigest.topCategoryCents))})</div></div>
     <div class="box"><div class="label">Goals Reached / Active</div><div class="val">${semesterDigest.goalsReachedCount} / ${semesterDigest.activeGoalsCount}</div></div>
-    <div class="box"><div class="label">Shared Pots Isolated</div><div class="val">${fmt(semesterDigest.sharedPotProtectedCents)}</div></div>
+    <div class="box"><div class="label">Shared Pots Isolated</div><div class="val">${esc(fmt(semesterDigest.sharedPotProtectedCents))}</div></div>
   </div>
 </body>
 </html>`);

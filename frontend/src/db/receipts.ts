@@ -162,6 +162,10 @@ export async function openPrintableSharedPotReport(input: {
 }): Promise<boolean> {
   const win = window.open('', '_blank', 'width=820,height=920');
   if (!win) return false;
+  win.opener = null;
+
+  const isSafeImageUrl = (raw: string) =>
+    /^(https?:\/\/|data:image\/(jpeg|jpg|png|webp);base64,|blob:)/i.test(raw.trim());
 
   const totalCollected = input.transactions
     .filter((t) => t.transaction_type === 'INCOME')
@@ -174,13 +178,13 @@ export async function openPrintableSharedPotReport(input: {
   for (const tx of input.transactions) {
     if (!tx.receipt_local_id && !tx.receipt_remote_url) continue;
     const url = await resolveReceiptUrl(tx);
-    if (url) {
+    if (url && isSafeImageUrl(url)) {
       receiptsHtml.push(`
         <div style="border:1px solid #e2e8f0;border-radius:12px;padding:12px;break-inside:avoid;">
           <div style="font-size:12px;font-weight:700;margin-bottom:6px;">
             ${escapeHtml(tx.note || 'Group Expense')} — ${formatPHP(tx.amount_cents)} (${toLocalDateKey(tx.occurred_at)})
           </div>
-          <img src="${url}" loading="lazy" decoding="async" style="max-width:100%;max-height:300px;border-radius:8px;object-fit:contain;" />
+          <img src="${escapeHtml(url)}" loading="lazy" decoding="async" style="max-width:100%;max-height:300px;border-radius:8px;object-fit:contain;" />
         </div>
       `);
     }

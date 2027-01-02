@@ -42,8 +42,13 @@ class AdminController extends Controller
         $activeCutoff = $now->copy()->subMinutes($idleMinutes);
 
         $activeSessions = PersonalAccessToken::query()
+            ->where(function ($q) use ($now): void {
+                $q->whereNull('expires_at')->orWhere('expires_at', '>', $now);
+            })
             ->where(function ($q) use ($activeCutoff): void {
-                $q->where('last_used_at', '>=', $activeCutoff)
+                $q->where('name', 'like', 'allocat-mobile%')
+                    ->orWhere('name', 'like', 'allocat-app%')
+                    ->orWhere('last_used_at', '>=', $activeCutoff)
                     ->orWhere(function ($inner) use ($activeCutoff): void {
                         $inner->whereNull('last_used_at')->where('created_at', '>=', $activeCutoff);
                     });
