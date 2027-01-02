@@ -74,11 +74,27 @@ class User extends Authenticatable
     }
 
     /**
-     * Issue a Sanctum personal access token with device-appropriate lifetime.
+     * Issue a Sanctum personal access token with device-appropriate lifetime
+     * and enforce a per-account maximum active session cap (pruning oldest).
      */
     public function issueDeviceToken(string $deviceName): \Laravel\Sanctum\NewAccessToken
     {
-        $cleanName = trim($deviceName) !== '' ? trim($deviceName) : 'allocat-web';
+        $cleanName = trim($deviceName) !== '' ? substr(trim($deviceName), 0, 80) : 'allocat-web';
+
+        // Enforce a reasonable per-user cap on concurrent active sessions (max 10)
+        $maxSessions = max(1, (int) config('sanctum.max_active_sessions', 10));
+        $existingIds = $this->tokens()
+            ->orderByDesc('last_used_at')
+            ->orderByDesc('created_at')
+            ->pluck('id')
+            ->all();
+
+        if (count($existingIds) >= $maxSessions) {
+            $idsToRemove = array_slice($existingIds, $maxSessions - 1);
+            if ($idsToRemove !== []) {
+                $this->tokens()->whereIn('id', $idsToRemove)->delete();
+            }
+        }
 
         $expiresAt = self::isPersistentDeviceTokenName($cleanName)
             ? now()->addDays(max(1, (int) config('sanctum.mobile_expiration_days', 90)))

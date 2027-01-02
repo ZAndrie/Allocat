@@ -30,6 +30,7 @@ import {
   type SharedPotContributor,
   type SplitRule,
   type SplitType,
+  type SyncOutboxItem,
   type TrackerModulesConfig,
   type TrackerPresetId,
   type Transaction,
@@ -1676,19 +1677,43 @@ export async function exportBackupJson(): Promise<string> {
   return JSON.stringify(payload, null, 2);
 }
 
+const MAX_BACKUP_JSON_BYTES = 5 * 1024 * 1024; // 5 MB safety cap
+
 export async function importBackupJson(rawText: string): Promise<void> {
+  if (rawText.length > MAX_BACKUP_JSON_BYTES) {
+    throw new Error('Backup file is too large (maximum 5 MB).');
+  }
+
   const parsed = backupPayloadSchema.parse(JSON.parse(rawText));
   const uid = await getActiveUserId();
   if (uid) {
     await clearUserFinancialData(uid);
   }
 
+  const ts = nowIso();
   const remapUser = <T extends Record<string, unknown>>(rows: T[]): T[] =>
-    uid ? rows.map((r) => ({ ...r, user_id: uid })) : rows;
+    rows.map((r) => ({
+      ...r,
+      ...(uid ? { user_id: uid } : {}),
+      updated_at: ts,
+    }));
 
-  const remappedProfiles = parsed.userProfile.map((p) =>
-    uid ? { ...p, id: uid } : p
-  );
+  const remappedProfiles = parsed.userProfile.map((p) => ({
+    ...p,
+    ...(uid ? { id: uid } : {}),
+    updated_at: ts,
+  }));
+  const remappedAccounts = remapUser(parsed.accounts) as unknown as Account[];
+  const remappedBuckets = remapUser(parsed.buckets) as unknown as Bucket[];
+  const remappedCategories = remapUser(parsed.categories) as unknown as Category[];
+  const remappedTransactions = remapUser(parsed.transactions) as unknown as Transaction[];
+  const remappedSplitRules = remapUser(parsed.splitRules) as unknown as SplitRule[];
+  const remappedPresets = remapUser(parsed.quickLogPresets) as unknown as QuickLogPreset[];
+  const remappedObligations = remapUser(parsed.fixedObligations) as unknown as FixedObligation[];
+  const remappedDebts = remapUser(parsed.debts) as unknown as Debt[];
+  const remappedContributors = remapUser(
+    parsed.sharedPotContributors
+  ) as unknown as SharedPotContributor[];
 
   await db.transaction(
     'rw',
@@ -1705,38 +1730,66 @@ export async function importBackupJson(rawText: string): Promise<void> {
       db.streaks,
       db.dailySnapshots,
       db.sharedPotContributors,
+      db.syncOutbox,
     ],
     async () => {
-      if (remappedProfiles.length)
+      if (remappedProfiles.length) {
         await db.userProfile.bulkPut(remappedProfiles as unknown as UserProfile[]);
-      if (parsed.accounts.length)
-        await db.accounts.bulkPut(remapUser(parsed.accounts) as unknown as Account[]);
-      if (parsed.buckets.length)
-        await db.buckets.bulkPut(remapUser(parsed.buckets) as unknown as Bucket[]);
-      if (parsed.categories.length)
-        await db.categories.bulkPut(remapUser(parsed.categories) as unknown as Category[]);
-      if (parsed.transactions.length)
-        await db.transactions.bulkPut(
-          remapUser(parsed.transactions) as unknown as Transaction[]
-        );
-      if (parsed.splitRules.length)
-        await db.splitRules.bulkPut(remapUser(parsed.splitRules) as unknown as SplitRule[]);
-      if (parsed.quickLogPresets.length)
-        await db.quickLogPresets.bulkPut(
-          remapUser(parsed.quickLogPresets) as unknown as QuickLogPreset[]
-        );
-      if (parsed.fixedObligations.length)
-        await db.fixedObligations.bulkPut(
-          remapUser(parsed.fixedObligations) as unknown as FixedObligation[]
-        );
-      if (parsed.debts.length)
-        await db.debts.bulkPut(remapUser(parsed.debts) as unknown as Debt[]);
-      if (parsed.sharedPotContributors.length)
-        await db.sharedPotContributors.bulkPut(
-          parsed.sharedPotContributors as unknown as SharedPotContributor[]
-        );
+      }
+      if (remappedAccounts.length) await db.accounts.bulkPut(remappedAccounts);
+      if (remappedBuckets.length) await db.buckets.bulkPut(remappedBuckets);
+      if (remappedCategories.length) await db.categories.bulkPut(remappedCategories);
+      if (remappedTransactions.length) await db.transactions.bulkPut(remappedTransactions);
+      if (remappedSplitRules.length) await db.splitRules.bulkPut(remappedSplitRules);
+      if (remappedPresets.length) await db.quickLogPresets.bulkPut(remappedPresets);
+      if (remappedObligations.length) await db.fixedObligations.bulkPut(remappedObligations);
+      if (remappedDebts.length) await db.debts.bulkPut(remappedDebts);
+      if (remappedContributors.length) await db.sharedPotContributors.bulkPut(remappedContributors);
+
+      // Enqueue restored records so cloud storage & other devices stay in sync
+      const outboxItems: Array<{
+        entity_type: SyncOutboxItem['entity_type'];
+        entity_id: string;
+        operation: 'UPSERT';
+        payload_json: string;
+        created_at: string;
+        synced_at: null;
+      }> = [];
+
+      const enqueueAll = <T extends { id: string }>(
+        entityType: SyncOutboxItem['entity_type'],
+        rows: T[]
+      ) => {
+        for (const row of rows) {
+          outboxItems.push({
+            entity_type: entityType,
+            entity_id: row.id,
+            operation: 'UPSERT',
+            payload_json: JSON.stringify(row),
+            created_at: ts,
+            synced_at: null,
+          });
+        }
+      };
+
+      enqueueAll('user_profile', remappedProfiles as unknown as Array<{ id: string }>);
+      enqueueAll('accounts', remappedAccounts);
+      enqueueAll('buckets', remappedBuckets);
+      enqueueAll('categories', remappedCategories);
+      enqueueAll('transactions', remappedTransactions);
+      enqueueAll('split_rules', remappedSplitRules);
+      enqueueAll('quick_log_presets', remappedPresets);
+      enqueueAll('fixed_obligations', remappedObligations);
+      enqueueAll('debts', remappedDebts);
+      enqueueAll('shared_pot_contributors', remappedContributors);
+
+      if (outboxItems.length > 0) {
+        await db.syncOutbox.bulkAdd(outboxItems);
+      }
     }
   );
+
+  scheduleBackgroundSync();
 }
 
 // ===== Phase 2: Bi-Directional Debt & Borrowing Ledger =====
@@ -2053,7 +2106,12 @@ export async function exportTransactionsCsv(): Promise<string> {
   const bktMap = new Map(buckets.map((b) => [b.id, b.name]));
   const catMap = new Map(categories.map((c) => [c.id, c.name]));
 
-  const escapeCsv = (val: string) => `"${val.replace(/"/g, '""')}"`;
+  // Neutralize spreadsheet formula injection (=, +, -, @, tab, CR) on text cells
+  const escapeCsv = (val: string) => {
+    const safe =
+      /^[=+\-@\t\r]/.test(val) && !/^-?\d+(\.\d+)?$/.test(val) ? `'${val}` : val;
+    return `"${safe.replace(/"/g, '""')}"`;
+  };
 
   const header = [
     'Date',

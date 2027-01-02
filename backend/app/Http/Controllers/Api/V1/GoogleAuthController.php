@@ -97,16 +97,40 @@ class GoogleAuthController extends Controller
                 ], 403);
             }
 
+            $wasUnverifiedPreRegistered = ($user->google_id === null || $user->google_id === '')
+                && $user->email_verified_at === null;
+
             $updates = [
                 'google_id' => $profile['google_id'],
                 'google_email' => $profile['email'],
                 'avatar_url' => $profile['avatar_url'] ?? $user->avatar_url,
-                'auth_provider' => $user->has_password ? 'both' : 'google',
             ];
-            if ($user->email_verified_at === null) {
+
+            if ($wasUnverifiedPreRegistered) {
+                // Pre-account takeover defense: an unverified email/password signup cannot retain
+                // password access or active sessions once the verified Google owner signs in.
+                $updates['password'] = Str::password(48);
+                $updates['has_password'] = false;
+                $updates['auth_provider'] = 'google';
                 $updates['email_verified_at'] = now();
+            } else {
+                $updates['auth_provider'] = $user->has_password ? 'both' : 'google';
+                if ($user->email_verified_at === null) {
+                    $updates['email_verified_at'] = now();
+                }
             }
+
             $user->forceFill($updates)->save();
+
+            if ($wasUnverifiedPreRegistered) {
+                $user->tokens()->delete();
+                SecurityEvent::record(
+                    $request,
+                    $user,
+                    'unverified_password_cleared',
+                    'Cleared unverified password and revoked prior sessions upon verified Google sign-in'
+                );
+            }
         }
 
         if (is_array($tokens)) {
@@ -121,7 +145,10 @@ class GoogleAuthController extends Controller
             $request,
             $user,
             'google_login',
-            $isNewUser ? 'Created account with Google' : 'Signed in with Google'
+            $isNewUser
+                ? "Created account with Google ({$tokenName})"
+                : "Signed in with Google ({$tokenName})",
+            ['device_name' => $tokenName]
         );
 
         return response()->json([

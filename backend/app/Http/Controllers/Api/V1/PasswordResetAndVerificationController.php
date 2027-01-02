@@ -103,9 +103,9 @@ class PasswordResetAndVerificationController extends Controller
                 'error' => $e->getMessage(),
             ]);
 
-            return response()->json([
-                'message' => 'Email delivery is currently unavailable. Please try again shortly or sign in with Google.',
-            ], 503);
+            // Return the same generic 200 response even if mail fails so outages cannot be
+            // used to enumerate which email addresses have registered accounts.
+            return $genericResponse;
         }
 
         SecurityEvent::record($request, $user, 'password_reset_requested', 'Requested a password reset email');

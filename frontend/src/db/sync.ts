@@ -135,6 +135,20 @@ async function runSyncInternal(options: { forceFullPull?: boolean }): Promise<Sy
           if (payloadUserId && payloadUserId !== session.user_id) {
             continue;
           }
+          // For brand-new records created while offline (created_at === updated_at and older than 30s),
+          // refresh updated_at to the online sync time so other active devices always catch them on delta pull
+          // while preserving original created_at / occurred_at and strict Last-Write-Wins on edits.
+          if (
+            item.operation === 'UPSERT' &&
+            typeof parsed.created_at === 'string' &&
+            typeof parsed.updated_at === 'string' &&
+            parsed.created_at === parsed.updated_at
+          ) {
+            const ageMs = Date.now() - Date.parse(parsed.updated_at);
+            if (Number.isFinite(ageMs) && ageMs > 30_000) {
+              parsed.updated_at = new Date().toISOString();
+            }
+          }
           mutations.push({
             seq: item.seq,
             entity_type: item.entity_type,

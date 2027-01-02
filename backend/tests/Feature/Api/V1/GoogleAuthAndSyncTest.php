@@ -128,6 +128,51 @@ class GoogleAuthAndSyncTest extends TestCase
         $this->assertDatabaseCount('users', 1);
     }
 
+    public function test_google_login_neutralizes_unverified_pre_registered_password_and_revokes_sessions(): void
+    {
+        $preRegistered = User::factory()->create([
+            'email' => 'victim.owner@gmail.com',
+            'password' => 'AttackerPass123',
+            'has_password' => true,
+            'email_verified_at' => null,
+        ]);
+
+        $attackerToken = $preRegistered->issueDeviceToken('allocat-web')->plainTextToken;
+
+        Http::fake([
+            'https://oauth2.googleapis.com/token' => Http::response([
+                'access_token' => 'google-access-victim',
+                'expires_in' => 3600,
+                'scope' => 'openid email profile',
+            ]),
+            'https://openidconnect.googleapis.com/v1/userinfo' => Http::response([
+                'sub' => 'google-sub-victim-777',
+                'email' => 'victim.owner@gmail.com',
+                'email_verified' => true,
+                'given_name' => 'Real',
+                'family_name' => 'Owner',
+                'name' => 'Real Owner',
+            ]),
+        ]);
+
+        $this->postJson('/api/v1/auth/google', ['code' => 'victim-code'])
+            ->assertOk()
+            ->assertJsonPath('user.id', $preRegistered->id)
+            ->assertJsonPath('user.google_linked', true)
+            ->assertJsonPath('user.has_password', false)
+            ->assertJsonPath('user.auth_provider', 'google');
+
+        // Attacker's pre-existing session token is immediately revoked
+        $this->app['auth']->forgetGuards();
+        $this->withToken($attackerToken)->getJson('/api/v1/auth/me')->assertUnauthorized();
+
+        // Attacker's pre-registered password can no longer sign in
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'victim.owner@gmail.com',
+            'password' => 'AttackerPass123',
+        ])->assertUnprocessable();
+    }
+
     public function test_user_can_connect_and_sync_google_drive_sheets_and_calendar(): void
     {
         $user = User::factory()->create([

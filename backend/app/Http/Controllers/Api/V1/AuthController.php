@@ -123,7 +123,13 @@ class AuthController extends Controller
         $tokenName = $validated['device_name'] ?? 'allocat-web';
         $token = $user->issueDeviceToken($tokenName)->plainTextToken;
 
-        SecurityEvent::record($request, $user, 'login_success', 'Signed in with email and password');
+        SecurityEvent::record(
+            $request,
+            $user,
+            'login_success',
+            "Signed in with email and password ({$tokenName})",
+            ['device_name' => $tokenName]
+        );
 
         return response()->json([
             'token' => $token,

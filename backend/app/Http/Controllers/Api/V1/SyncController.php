@@ -650,6 +650,29 @@ class SyncController extends Controller
             }
         }
 
+        // Sanitize optional UUID reference columns so malformed strings never trigger PostgreSQL 500s
+        $nullableUuidFields = [
+            'transfer_group_id',
+            'account_id',
+            'destination_account_id',
+            'bucket_id',
+            'destination_bucket_id',
+            'category_id',
+            'debt_id',
+            'linked_bucket_id',
+            'linked_debt_id',
+            'default_account_id',
+            'default_bucket_id',
+            'paid_transaction_id',
+        ];
+
+        foreach ($nullableUuidFields as $uuidField) {
+            if (array_key_exists($uuidField, $attributes) && $attributes[$uuidField] !== null) {
+                $val = is_string($attributes[$uuidField]) ? trim($attributes[$uuidField]) : '';
+                $attributes[$uuidField] = ($val !== '' && Str::isUuid($val)) ? $val : null;
+            }
+        }
+
         return $attributes;
     }
 
@@ -672,7 +695,8 @@ class SyncController extends Controller
             return false;
         }
 
-        $incomingUpdatedAt = $this->parseTimestamp($payload['updated_at'] ?? null) ?? CarbonImmutable::now('UTC');
+        $serverNow = CarbonImmutable::now('UTC');
+        $incomingUpdatedAt = $this->parseTimestamp($payload['updated_at'] ?? null) ?? $serverNow;
 
         // Last-Write-Wins guard: skip stale offline mutations older than current server row
         if (
@@ -684,6 +708,20 @@ class SyncController extends Controller
         }
 
         $attributes = $this->sanitizeEntityAttributes(Arr::only($payload, $allowedColumns));
+
+        // Reject mutations missing required non-nullable UUID references cleanly instead of DB 500
+        $requiredUuidColumns = match ($modelClass) {
+            SplitRule::class => ['destination_bucket_id'],
+            QuickLogPreset::class => ['category_id', 'default_bucket_id'],
+            SharedPotContributor::class => ['bucket_id'],
+            default => [],
+        };
+        foreach ($requiredUuidColumns as $reqUuidCol) {
+            $effectiveVal = $attributes[$reqUuidCol] ?? $existing?->getAttribute($reqUuidCol);
+            if (! is_string($effectiveVal) || ! Str::isUuid($effectiveVal)) {
+                return false;
+            }
+        }
 
         // Enforce cross-user ownership on shared_pot_contributors.bucket_id
         if ($modelClass === SharedPotContributor::class) {
@@ -706,7 +744,7 @@ class SyncController extends Controller
 
         if ($modelClass === Transaction::class) {
             if (isset($attributes['occurred_at'])) {
-                $attributes['occurred_at'] = $this->parseTimestamp($attributes['occurred_at']) ?? CarbonImmutable::now('UTC');
+                $attributes['occurred_at'] = $this->parseTimestamp($attributes['occurred_at']) ?? $serverNow;
             }
             if (array_key_exists('receipt_remote_url', $attributes)) {
                 $attributes['receipt_remote_url'] = $this->sanitizeHttpUrl($attributes['receipt_remote_url']);
@@ -714,10 +752,10 @@ class SyncController extends Controller
         }
 
         $deletedAt = $operation === 'DELETE'
-            ? ($this->parseTimestamp($payload['deleted_at'] ?? null) ?? CarbonImmutable::now('UTC'))
+            ? ($this->parseTimestamp($payload['deleted_at'] ?? null) ?? $serverNow)
             : $this->parseTimestamp($payload['deleted_at'] ?? null);
 
-        $createdAt = $this->parseTimestamp($payload['created_at'] ?? null) ?? CarbonImmutable::now('UTC');
+        $createdAt = $this->parseTimestamp($payload['created_at'] ?? null) ?? $serverNow;
 
         if ($existing === null) {
             /** @var Model $model */

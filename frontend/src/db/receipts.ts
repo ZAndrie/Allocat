@@ -109,7 +109,12 @@ export function buildSharedPotCsv(input: {
   contributors: SharedPotContributor[];
   transactions: Transaction[];
 }): string {
-  const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+  // Neutralize spreadsheet formula injection (=, +, -, @, tab, CR) on text cells
+  const esc = (v: string) => {
+    const safe =
+      /^[=+\-@\t\r]/.test(v) && !/^-?\d+(\.\d+)?$/.test(v) ? `'${v}` : v;
+    return `"${safe.replace(/"/g, '""')}"`;
+  };
   const lines: string[] = [];
 
   lines.push(['SHARED GROUP POT REPORT', input.pot.name].map(esc).join(','));

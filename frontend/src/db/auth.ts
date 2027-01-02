@@ -753,13 +753,61 @@ export async function loginAccount(input: {
     );
   }
 
+  const OFFLINE_LOCK_KEY = 'allocat_offline_lock';
+  const MAX_OFFLINE_ATTEMPTS = 5;
+  const OFFLINE_LOCK_MS = 5 * 60 * 1000;
+
+  type OfflineLockEntry = { count: number; lockedUntil: number };
+  const readOfflineLock = (): Record<string, OfflineLockEntry> => {
+    try {
+      const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(OFFLINE_LOCK_KEY) : null;
+      return raw ? (JSON.parse(raw) as Record<string, OfflineLockEntry>) : {};
+    } catch {
+      return {};
+    }
+  };
+  const writeOfflineLock = (map: Record<string, OfflineLockEntry>) => {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(OFFLINE_LOCK_KEY, JSON.stringify(map));
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const locks = readOfflineLock();
+  const lockEntry = locks[normalizedEmail];
+  if (lockEntry && lockEntry.lockedUntil > Date.now()) {
+    const secs = Math.ceil((lockEntry.lockedUntil - Date.now()) / 1000);
+    throw new Error(
+      `Too many failed sign-in attempts. Please wait ${secs} seconds before trying again.`
+    );
+  }
+
   const validPassword = await verifyPasswordHash(
     input.password,
     normalizedEmail,
     account.password_hash
   );
   if (!validPassword) {
+    const nextCount = (lockEntry && lockEntry.lockedUntil <= Date.now() ? 0 : lockEntry?.count ?? 0) + 1;
+    locks[normalizedEmail] = {
+      count: nextCount,
+      lockedUntil: nextCount >= MAX_OFFLINE_ATTEMPTS ? Date.now() + OFFLINE_LOCK_MS : 0,
+    };
+    writeOfflineLock(locks);
+    if (nextCount >= MAX_OFFLINE_ATTEMPTS) {
+      throw new Error(
+        'Too many failed sign-in attempts. Offline sign-in is locked for 5 minutes.'
+      );
+    }
     throw new Error('Incorrect password. Please try again.');
+  }
+
+  if (locks[normalizedEmail]) {
+    delete locks[normalizedEmail];
+    writeOfflineLock(locks);
   }
 
   // Transparently upgrade legacy SHA-256 local hash to PBKDF2-SHA256

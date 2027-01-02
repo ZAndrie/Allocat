@@ -181,6 +181,6 @@ class SharedPotPublicController extends Controller
                 'receipt_remote_url' => $tx->receipt_remote_url,
                 'occurred_at' => $tx->occurred_at?->toISOString(),
             ])->values(),
-        ])->header('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
+        ])->header('Cache-Control', 'no-store, max-age=0');
     }
 }

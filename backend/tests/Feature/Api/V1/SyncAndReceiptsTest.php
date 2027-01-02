@@ -343,7 +343,7 @@ class SyncAndReceiptsTest extends TestCase
             ->assertJsonPath('transactions.0.receipt_remote_url', (string) $upload->json('receipt_remote_url'));
 
         $this->assertStringNotContainsString('My Personal Secret Wallet', $public->getContent());
-        $this->assertStringContainsString('max-age=30', (string) $public->headers->get('Cache-Control'));
+        $this->assertStringContainsString('no-store', (string) $public->headers->get('Cache-Control'));
     }
 
     public function test_paginated_transactions_and_sync_pull_pagination(): void

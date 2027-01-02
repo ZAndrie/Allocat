@@ -430,4 +430,81 @@ class SecurityHardeningTest extends TestCase
         $this->assertContains('allocat-app', $remainingNames);
         $this->assertContains('allocat-mobile', $remainingNames);
     }
+
+    public function test_session_cap_late_offline_sync_uuid_sanitization_and_public_cache_headers(): void
+    {
+        $user = User::factory()->create();
+
+        // 1. Per-account active session cap (max 10)
+        for ($i = 0; $i < 12; $i++) {
+            $user->issueDeviceToken('allocat-app');
+        }
+        $this->assertSame(10, $user->tokens()->count());
+
+        $token = $user->issueDeviceToken('allocat-web')->plainTextToken;
+        $this->assertSame(10, $user->tokens()->count());
+
+        // 2. Malformed optional UUIDs sanitize cleanly to null while invalid required UUIDs are rejected cleanly.
+        $offlineTxId = (string) Str::uuid();
+        $badRuleId = (string) Str::uuid();
+        $nowIso = now('UTC')->toISOString();
+
+        $pushRes = $this->withToken($token)->postJson('/api/v1/sync/push', [
+            'mutations' => [
+                [
+                    'seq' => 1,
+                    'entity_type' => 'transactions',
+                    'entity_id' => $offlineTxId,
+                    'operation' => 'UPSERT',
+                    'payload' => [
+                        'transaction_type' => 'EXPENSE',
+                        'amount_cents' => 12500,
+                        'account_id' => 'not-a-valid-uuid',
+                        'category_id' => 'also-invalid',
+                        'note' => 'Offline snack',
+                        'occurred_at' => $nowIso,
+                        'created_at' => $nowIso,
+                        'updated_at' => $nowIso,
+                    ],
+                ],
+                [
+                    'seq' => 2,
+                    'entity_type' => 'split_rules',
+                    'entity_id' => $badRuleId,
+                    'operation' => 'UPSERT',
+                    'payload' => [
+                        'rule_name' => 'Broken Rule',
+                        'trigger_type' => 'INCOME',
+                        'split_type' => 'PERCENTAGE',
+                        'allocation_value' => 1000,
+                        'destination_bucket_id' => 'invalid-uuid',
+                        'created_at' => $nowIso,
+                        'updated_at' => $nowIso,
+                    ],
+                ],
+            ],
+        ])->assertOk();
+
+        $this->assertContains($offlineTxId, $pushRes->json('accepted_ids'));
+        $this->assertCount(1, $pushRes->json('rejected'));
+
+        $savedTx = Transaction::query()->findOrFail($offlineTxId);
+        $this->assertNull($savedTx->account_id);
+        $this->assertNull($savedTx->category_id);
+
+        // 3. Public Shared Pot response uses no-store so revocations take effect immediately
+        $potId = (string) Str::uuid();
+        Bucket::query()->create([
+            'id' => $potId,
+            'user_id' => $user->id,
+            'name' => 'Instant Revoke Pot',
+            'bucket_type' => 'SHARED_POT',
+            'current_balance_cents' => 1000,
+            'share_token' => 'TestPublicToken1234567890abcd',
+        ]);
+
+        $publicRes = $this->getJson('/api/v1/public/shared-pots/TestPublicToken1234567890abcd')
+            ->assertOk();
+        $this->assertStringContainsString('no-store', (string) $publicRes->headers->get('Cache-Control'));
+    }
 }
