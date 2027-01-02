@@ -4,6 +4,7 @@ import { ArrowRight, ArrowUp, ChevronDown, Download, Menu, X } from 'lucide-reac
 import { warmUpApi } from '../../api';
 import type { AllocatState } from '../../db';
 import { AllocatLogo, InstallAppModal } from '../../components';
+import { shouldShowInstallButton, subscribePwaInstall } from '../../utils/pwaInstall';
 
 interface LandingPageProps {
   state: AllocatState;
@@ -230,8 +231,15 @@ export function LandingPage({ state }: LandingPageProps) {
   const [activeSection, setActiveSection] = useState<SectionId>('top');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [installModalOpen, setInstallModalOpen] = useState(false);
+  const [showInstallBtn, setShowInstallBtn] = useState(() => shouldShowInstallButton());
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [hasScrolled, setHasScrolled] = useState(false);
+
+  useEffect(() => {
+    const syncInstallBtn = () => setShowInstallBtn(shouldShowInstallButton());
+    syncInstallBtn();
+    return subscribePwaInstall(syncInstallBtn);
+  }, []);
 
   useEffect(() => {
     warmUpApi();
@@ -547,14 +555,16 @@ export function LandingPage({ state }: LandingPageProps) {
                       </button>
                     </>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => setInstallModalOpen(true)}
-                    className="group inline-flex items-center gap-2 rounded-full border border-[#D4D4D8] bg-white px-7 py-3 text-base text-[#18181B] hover:border-[#10B981]/60 hover:bg-[#F4F4F5] transition cursor-pointer"
-                  >
-                    <Download className="h-4 w-4 text-[#10B981] transition-transform duration-200 group-hover:translate-y-0.5" />
-                    Install app
-                  </button>
+                  {showInstallBtn && (
+                    <button
+                      type="button"
+                      onClick={() => setInstallModalOpen(true)}
+                      className="group inline-flex items-center gap-2 rounded-full border border-[#D4D4D8] bg-white px-7 py-3 text-base text-[#18181B] hover:border-[#10B981]/60 hover:bg-[#F4F4F5] transition cursor-pointer"
+                    >
+                      <Download className="h-4 w-4 text-[#10B981] transition-transform duration-200 group-hover:translate-y-0.5" />
+                      Install app
+                    </button>
+                  )}
                 </div>
 
                 {/* Drawing Emerald-Tinted Ledger Hairline & Footnote */}

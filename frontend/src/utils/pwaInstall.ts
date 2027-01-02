@@ -4,6 +4,13 @@ export interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
 }
 
+declare global {
+  interface Window {
+    __allocatDeferredInstallPrompt?: BeforeInstallPromptEvent | null;
+    __allocatAppInstalled?: boolean;
+  }
+}
+
 let deferredInstallPrompt: BeforeInstallPromptEvent | null = null;
 let installedInSession = false;
 let initialized = false;
@@ -14,22 +21,32 @@ function notifyListeners(): void {
 }
 
 /**
- * Attaches global PWA install listeners early on app boot so `beforeinstallprompt`
- * is never missed while lazy routes load.
+ * Attaches global PWA install listeners early on app boot and hydrates any
+ * `beforeinstallprompt` event already captured by `/pwa-early.js` in `<head>`.
  */
 export function initPwaInstallListener(): void {
   if (initialized || typeof window === 'undefined') return;
   initialized = true;
 
+  if (window.__allocatDeferredInstallPrompt) {
+    deferredInstallPrompt = window.__allocatDeferredInstallPrompt;
+  }
+  if (window.__allocatAppInstalled) {
+    installedInSession = true;
+  }
+
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
     deferredInstallPrompt = event as BeforeInstallPromptEvent;
+    window.__allocatDeferredInstallPrompt = deferredInstallPrompt;
     notifyListeners();
   });
 
   window.addEventListener('appinstalled', () => {
     deferredInstallPrompt = null;
+    window.__allocatDeferredInstallPrompt = null;
     installedInSession = true;
+    window.__allocatAppInstalled = true;
     notifyListeners();
   });
 
@@ -58,7 +75,24 @@ export function subscribePwaInstall(listener: () => void): () => void {
 }
 
 export function canTriggerNativeInstall(): boolean {
+  if (!deferredInstallPrompt && typeof window !== 'undefined' && window.__allocatDeferredInstallPrompt) {
+    deferredInstallPrompt = window.__allocatDeferredInstallPrompt;
+  }
   return deferredInstallPrompt !== null;
+}
+
+export function isAndroidInAppBrowser(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /Android/i.test(navigator.userAgent) && detectInAppBrowser().isInApp;
+}
+
+/**
+ * True only when automatic 1-tap installation is supported right now
+ * (native browser install prompt ready, or 1-tap Chrome handoff from Android Messenger/FB/IG).
+ */
+export function shouldShowInstallButton(): boolean {
+  if (isPwaInstalled()) return false;
+  return canTriggerNativeInstall() || isAndroidInAppBrowser();
 }
 
 export interface InAppBrowserInfo {
@@ -179,8 +213,14 @@ export async function triggerNativeInstallPrompt(): Promise<
     await promptEvent.prompt();
     const { outcome } = await promptEvent.userChoice;
     deferredInstallPrompt = null;
+    if (typeof window !== 'undefined') {
+      window.__allocatDeferredInstallPrompt = null;
+    }
     if (outcome === 'accepted') {
       installedInSession = true;
+      if (typeof window !== 'undefined') {
+        window.__allocatAppInstalled = true;
+      }
     }
     notifyListeners();
     return outcome;
